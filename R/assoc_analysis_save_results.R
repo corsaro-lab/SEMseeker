@@ -40,7 +40,7 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
     # replaced: a file written before this release carries it, and leaving it
     # there would put a column whose family nobody can name next to three that
     # say theirs.
-    stale_adj <- grepl("_ADJ_KEY_|_ADJ_SCOPE_|_ADJ_ALL_", colnames(results)) |
+    stale_adj <- grepl("_ADJ_KEY_|_ADJ_SCOPE_|_ADJ_ALL_|^PI0_", colnames(results)) |
       colnames(results) == "PVALUE_ADJ"
     results <- unique(results[, !stale_adj, drop = FALSE])
 
@@ -56,10 +56,15 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
       for (p in seq_along(pvalue_columns))
       {
         col_p <- core_name_cleaning(paste0(pvalue_columns[p], "_ADJ_ALL_", multiple_test_adj))
-        results[, col_p] <- .assoc_adjust_vector(results[, pvalue_columns[p]],
-                                                 method = ssEnv$multiple_test_adj,
-                                                 alpha = ssEnv$alpha,
-                                                 what = col_p)
+        adjusted <- .assoc_adjust_vector(results[, pvalue_columns[p]],
+                                         method = ssEnv$multiple_test_adj,
+                                         alpha = ssEnv$alpha,
+                                         what = col_p)
+        results[, col_p] <- as.numeric(adjusted)
+        if (identical(pvalue_columns[p], "PVALUE") && !is.null(attr(adjusted, "pi0"))) {
+          results[, .assoc_pi0_colname(col_p)] <- attr(adjusted, "pi0")
+          .assoc_warn_pi0_fallback(col_p, as.integer(isTRUE(attr(adjusted, "pi0_fallback"))), 1L)
+        }
         colnames(results) <- core_name_cleaning(colnames(results))
       }
 
@@ -91,8 +96,12 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
     # replace empty with NA
     results[results == ""] <- NA
     results[results == " "] <- NA
-    # remove columns where all rows are NA
-    results <- results[, colSums(is.na(results)) < nrow(results)]
+    # remove columns where all rows are NA, except the adjusted p-values: an
+    # adjusted column that is entirely NA says the correction was attempted and
+    # could not be computed, and dropping it made that indistinguishable from a
+    # run that never asked for one.
+    keep_column <- colSums(is.na(results)) < nrow(results) | grepl("_ADJ_|^PI0_", colnames(results))
+    results <- results[, keep_column, drop = FALSE]
 
     # check if exists at least a column with PVALUE
     if(!any(grepl("PVALUE", colnames(results))))
@@ -142,7 +151,7 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
     results <- results |>
       dplyr::group_by(dplyr::across(dplyr::all_of(group_column))) |>
       dplyr::summarise(dplyr::across(dplyr::everything(),
-                                     ~ max(.x, na.rm = TRUE)),
+                                     .assoc_max_or_na),
                        .groups = 'drop')
 
     utils::write.csv2(.assoc_key_first(results), fileNameResults, row.names = FALSE)
@@ -230,12 +239,22 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
       as.character(results[[cl]])), list(sep = "\r")))
 
     adjusted <- rep(NA_real_, length(pvalues))
+    pi0_used <- rep(NA_real_, length(pvalues))
+    fallback_families <- 0L
     for (fam in unique(families)) {
       idx <- which(families == fam)
-      adjusted[idx] <- .assoc_adjust_vector(pvalues[idx], method = method,
-                                            alpha = alpha, what = col_name)
+      family_adjusted <- .assoc_adjust_vector(pvalues[idx], method = method,
+                                              alpha = alpha, what = col_name)
+      adjusted[idx] <- as.numeric(family_adjusted)
+      if (!is.null(attr(family_adjusted, "pi0")))
+        pi0_used[idx] <- attr(family_adjusted, "pi0")
+      fallback_families <- fallback_families + as.integer(isTRUE(attr(family_adjusted, "pi0_fallback")))
     }
     results[[col_name]] <- adjusted
+    if (!all(is.na(pi0_used))) {
+      results[[.assoc_pi0_colname(col_name)]] <- pi0_used
+      .assoc_warn_pi0_fallback(col_name, fallback_families, length(unique(families)))
+    }
   }
 
   results
@@ -249,17 +268,29 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
 #' `ssEnv$multiple_test_adj`: a run asking for `q` got a column named for BH's
 #' sibling and computed as BH, with nothing to show for it.
 #'
-#' `qvalue()` needs enough p-values to estimate pi0, and the narrow families are
-#' small by construction - a `SCOPE = SAMPLE` key holds one row. When it cannot
-#' estimate, the answer is `NA` and a line in the log: a family too small for the
-#' estimator is a fact about the request, and substituting a different estimator
-#' would make the column name a lie.
+#' `qvalue()` needs enough p-values to estimate pi0, the proportion of true
+#' nulls, and the narrow families are small by construction - a
+#' `SCOPE = SAMPLE` key holds one row. When it cannot estimate (or `qvalue` is
+#' not installed), the q-value is computed with pi0 = 1, its conservative bound.
+#' That is not another estimator under the q name: with pi0 = 1 the q-value is
+#' the Benjamini-Hochberg adjustment, as the `qvalue` manual states for its
+#' `pi0` argument ("set it equal to 1 for the BH procedure"; Storey 2002, JRSS-B
+#' 64:479-498), so it is computed with `stats::p.adjust(method = "BH")`, which
+#' does not need the package. The substitution is declared with a warning and
+#' recorded: the pi0 used goes into the attribute `pi0`, which the callers write
+#' into a `PI0_<LEVEL>_<method>` column next to the adjusted one, and the attribute
+#' `pi0_fallback` marks the substitution, so that the caller warns once per
+#' column with the number of families concerned instead of once per family. Leaving the column NA,
+#' as before, emptied the default run on a small study: the flag built on it
+#' could never be TRUE and `filter_p_value` discarded every row.
 #'
 #' @param pvalues numeric vector.
 #' @param method the method as declared (`BH`, `fdr`, `q`, ...).
 #' @param alpha significance level, used by the `q` estimator.
-#' @param what the column being computed, for the log line.
-#' @return numeric vector of the same length, `NA` where it cannot be estimated.
+#' @param what the column being computed, for the warning and the log line.
+#' @return numeric vector of the same length. For `q` it carries the attribute
+#'   `pi0`: the estimate, or 1 when the estimate could not be made. For the
+#'   other methods the attribute is absent.
 #' @keywords internal
 #' @noRd
 .assoc_adjust_vector <- function(pvalues, method, alpha, what = "") {
@@ -269,20 +300,76 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
     return(numeric(0))
 
   if (identical(core_name_cleaning(method), "Q")) {
-    estimated <- try(qvalue::qvalue(pvalues, fdr.level = as.numeric(alpha),
-                                    pi0.method = "bootstrap",
-                                    na.rm = TRUE)$qvalues, silent = TRUE)
+    estimated <- if (requireNamespace("qvalue", quietly = TRUE))
+      try(qvalue::qvalue(pvalues, fdr.level = as.numeric(alpha),
+                         pi0.method = "bootstrap", na.rm = TRUE), silent = TRUE)
+    else
+      structure("qvalue is not installed", class = "try-error")
     if (inherits(estimated, "try-error")) {
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " ", what, ": qvalue could not estimate pi0 on a family of ",
-                length(pvalues), " - left NA rather than substituting another ",
-                "estimator, which would make the column name wrong.")
-      return(rep(NA_real_, length(pvalues)))
+                sum(!is.na(pvalues)), " p-values (", trimws(as.character(estimated)),
+                "); computed with pi0 = 1 (Benjamini-Hochberg).")
+      return(structure(stats::p.adjust(pvalues, method = "BH"), pi0 = 1, pi0_fallback = TRUE))
     }
-    return(as.numeric(estimated))
+    return(structure(as.numeric(estimated$qvalues), pi0 = as.numeric(estimated$pi0)))
   }
 
   stats::p.adjust(pvalues, method = method)
+}
+
+#' Name of the column that records the pi0 of a q-value column (internal)
+#'
+#' The q-value depends on pi0, estimated or set to 1 when the estimate fails;
+#' the number has to travel with the adjusted column so that a reader can tell
+#' which of the two produced it. The name carries the level and the method but
+#' not `PVALUE` nor the `_ADJ_<LEVEL>_<method>` suffix: the summary and the
+#' metric ranking take every column containing `PVALUE` for a p-value, and the
+#' significance flag takes every column ending with that suffix, and a pi0 is
+#' neither.
+#'
+#' @param adjusted_column name of the adjusted column, e.g. `PVALUE_ADJ_KEY_Q`.
+#' @return the name of its pi0 column, e.g. `PI0_KEY_Q`.
+#' @keywords internal
+#' @noRd
+.assoc_pi0_colname <- function(adjusted_column) {
+  sub("^.*_ADJ_(KEY|SCOPE|ALL)_", "PI0_\\1_", adjusted_column)
+}
+
+#' Declare the q-value families computed with pi0 = 1 (internal)
+#'
+#' One warning per adjusted column, not one per family: at `SCOPE = SAMPLE`
+#' every key is a family of one p-value, and the estimate fails for each.
+#'
+#' @param adjusted_column name of the adjusted column.
+#' @param fallback_families number of families computed with pi0 = 1.
+#' @param total_families number of families of the column.
+#' @return `NULL`, invisibly; called for the warning.
+#' @keywords internal
+#' @noRd
+.assoc_warn_pi0_fallback <- function(adjusted_column, fallback_families, total_families) {
+  if (fallback_families > 0)
+    warning(adjusted_column, ": the q-value could not estimate pi0 in ", fallback_families,
+            " of ", total_families, " families, too small for the estimator; they were computed ",
+            "with pi0 = 1, which is the Benjamini-Hochberg adjustment. The pi0 used is in ",
+            .assoc_pi0_colname(adjusted_column), ".", call. = FALSE)
+  invisible(NULL)
+}
+
+#' Maximum of a column inside a group, NA when the group holds no value (internal)
+#'
+#' The duplicate collapse keeps the largest value of every non-key column.
+#' `max(na.rm = TRUE)` on a group of NAs returns `-Inf` with a warning, which
+#' turned an absent flag into `-Inf` in a logical column.
+#'
+#' @param values one column of one group: numeric, logical or character.
+#' @return the maximum, or `NA` of the same type when every value is NA.
+#' @keywords internal
+#' @noRd
+.assoc_max_or_na <- function(values) {
+  if (all(is.na(values)))
+    return(values[1])
+  max(values, na.rm = TRUE)
 }
 
 #' The adjusted columns of one level (internal)

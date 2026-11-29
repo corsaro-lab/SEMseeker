@@ -522,7 +522,7 @@ test_that("the level a flag answers for is named, not matched by the method stri
   expect_true(all(is.na(SEMseeker:::.assoc_all_below(results, "NOSUCH", 0.05))))
 })
 
-test_that("one estimator serves the three levels, and an unnameable one yields NA", {
+test_that("one estimator serves the three levels, and q falls back to pi0 = 1", {
   # The narrow level used to have method = "BH" written into it while
   # the global level honoured the run's setting, so a run asking for something
   # else got a column named for one estimator and computed with another.
@@ -534,13 +534,16 @@ test_that("one estimator serves the three levels, and an unnameable one yields N
   expect_equal(SEMseeker:::.assoc_adjust_vector(p, method = "BH", alpha = 0.05),
                stats::p.adjust(p, method = "BH"))
 
-  # qvalue cannot estimate pi0 on a family this small. NA is the honest answer:
-  # substituting another estimator would leave the column name wrong.
-  skip_if_not_installed("qvalue")
+  # qvalue cannot estimate pi0 on a family this small. The q-value is then
+  # computed with pi0 = 1, which is the Benjamini-Hochberg adjustment (qvalue
+  # manual, argument pi0), and the substitution is marked, not hidden.
   # suppressWarnings: qvalue's own internals partial-match an argument, and
   # testthat turns that into a warning of ours. Not our call site to fix.
-  expect_true(all(is.na(suppressWarnings(
-    SEMseeker:::.assoc_adjust_vector(c(0.01, 0.4), method = "q", alpha = 0.05)))))
+  small <- suppressWarnings(
+    SEMseeker:::.assoc_adjust_vector(c(0.01, 0.4), method = "q", alpha = 0.05))
+  expect_equal(as.numeric(small), stats::p.adjust(c(0.01, 0.4), method = "BH"))
+  expect_identical(attr(small, "pi0"), 1)
+  expect_true(isTRUE(attr(small, "pi0_fallback")))
 })
 
 test_that("VALUE carries the per-position values, unreduced", {
