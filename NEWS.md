@@ -201,6 +201,22 @@
   adjusted column that cannot be computed is kept as `NA` instead of being
   dropped, and a flag without values is `NA`, not `-Inf`.
 
+- **The volcano plot is drawn for the two-group tests and for the burden.**
+  `association_analysis()` draws a volcano after every marker, and for most
+  requests it drew nothing: its default p-value column was
+  `PVALUE_ADJ_ALL_FDR`, which a run writes only when it asks for `fdr`, and
+  the x axis looked only for a regression coefficient, which `t.test` and
+  `wilcoxon` do not estimate. The default column is now the widest adjusted
+  one of the run's method, and the two-group tests are drawn on a signed
+  effect that is zero under the null: the difference of the means for
+  `t.test`, the rank-biserial correlation for `wilcoxon`. At
+  `scope = "INSTANCE"` a plot holds one region class and one figure, so hypo
+  and hyper calls of the same gene are no longer mixed; at `scope = "SAMPLE"`
+  the burden is one plot whose points are the region classes and figures. The
+  rows of the request's scope and aggregation are the only ones drawn, and
+  `assoc_volcano_plot_inference()` called on its own opens the session it
+  needs. The example of its help page runs on the demo results.
+
 - **A request without `transformation_x` no longer stops
   `association_analysis()`.** The column is optional, and an absent optional
   column is filled with `NA`; building the result file name compared that `NA`
