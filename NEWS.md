@@ -85,6 +85,18 @@
 
 ## Bug fixes
 
+- **The default `q` correction no longer empties the results of a small
+  study.** When `qvalue()` cannot estimate pi0, the proportion of true nulls,
+  because a family holds too few p-values, the adjusted column was left `NA`;
+  the save step then dropped it as empty, the significance flag became `-Inf`,
+  and `filter_p_value = TRUE`, also a default, discarded every row. The q-value
+  is now computed with pi0 = 1 in that case, which is the Benjamini-Hochberg
+  adjustment (Storey 2002, as the `qvalue` manual states for its `pi0`
+  argument). A warning names the column and the number of families concerned,
+  and the pi0 used is written in `PI0_KEY_Q`, `PI0_SCOPE_Q` and `PI0_ALL_Q`. An
+  adjusted column that cannot be computed is kept as `NA` instead of being
+  dropped, and a flag without values is `NA`, not `-Inf`.
+
 - **A request without `transformation_x` no longer stops
   `association_analysis()`.** The column is optional, and an absent optional
   column is filled with `NA`; building the result file name compared that `NA`
