@@ -47,13 +47,11 @@ install_github("corsaro-lab/SEMseeker")
 
 #### macOS
 
-R 4.6's base `tcltk` package is linked against XQuartz's
-`/opt/X11/lib/libX11.6.dylib` at install time. Plain SEMseeker usage
-(`library(SEMseeker)`, `semseeker(...)`, `association_analysis(...)`)
-does NOT load tcltk and works without XQuartz. But some Bioconductor
-optional features (e.g. annotation chains pulling `minfi` / `GEOquery`)
-transitively load tcltk, and without XQuartz the load segfaults with
-`invalid permissions`. To avoid the surprise:
+XQuartz is needed on macOS by SEMseeker 0.99.6, the current release, and is
+no longer needed from 0.99.7. In 0.99.6 the SQL conditions run through
+`sqldf`, which loads R's base `tcltk` package; `tcltk` is linked against
+XQuartz's `/opt/X11/lib/libX11.6.dylib`, and without XQuartz the load
+segfaults with `invalid permissions`. For 0.99.6, install it once:
 
 ```sh
 brew install --cask xquartz
@@ -61,6 +59,10 @@ brew install --cask xquartz
 
 or download the installer from <https://www.xquartz.org/>. A logout/login
 may be required for the path to be picked up.
+
+Version 0.99.7, now in development, runs the SQL conditions in DuckDB and
+no longer depends on `sqldf`, so it does not load `tcltk` and works without
+XQuartz.
 
 #### Linux (build-from-source)
 
