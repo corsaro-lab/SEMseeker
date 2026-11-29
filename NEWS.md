@@ -72,6 +72,16 @@
 
 ## New features
 
+- **A demo result folder ships with the package.** `inst/extdata/demo_results`
+  is the output of a small `semseeker()` run on the bundled GSE133774
+  fixture (the probes of two imprinting regions, 16 sample-sheet rows of a
+  Beckwith-Wiedemann family and controls), so the vignettes and the help-page
+  examples can show `association_analysis()` and its plots on real results
+  without running the pipeline first. `inst/scripts/build_demo_results.R`
+  rebuilds it, and a test runs the same recipe and compares every pivot
+  with the shipped one, so the folder cannot drift from what the code
+  produces.
+
 - **Charts and readers reopen a previous run with `result_folder`.**
   `sem_marker_heatmap_plot()`, `sem_marker_value_per_area_plot()`,
   `sem_marker_value_per_probe_plot()`, `sem_marker_value_per_sample_plot()`,

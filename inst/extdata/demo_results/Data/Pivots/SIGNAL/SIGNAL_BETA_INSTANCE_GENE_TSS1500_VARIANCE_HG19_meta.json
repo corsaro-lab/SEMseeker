@@ -1,0 +1,7 @@
+{
+  "genome_build": "hg19",
+  "tech": "K850",
+  "semseeker_version": "0.99.6",
+  "pivot_file": "SIGNAL_BETA_INSTANCE_GENE_TSS1500_VARIANCE_HG19.parquet",
+  "created": "2026-11-29T17:07:44"
+}

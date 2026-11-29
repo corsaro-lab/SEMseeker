@@ -1,0 +1,7 @@
+{
+  "genome_build": "hg19",
+  "tech": "K850",
+  "semseeker_version": "0.99.6",
+  "pivot_file": "1_SIGNAL_THRESHOLDS.parquet",
+  "created": "2026-11-29T17:07:44"
+}
