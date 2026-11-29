@@ -1,0 +1,7 @@
+{
+  "genome_build": "hg19",
+  "tech": "K850",
+  "semseeker_version": "0.99.6",
+  "pivot_file": "DELTAR_HYPO_INSTANCE_PROBE_WHOLE_VALUE_HG19.parquet",
+  "created": "2026-11-29T17:07:44"
+}

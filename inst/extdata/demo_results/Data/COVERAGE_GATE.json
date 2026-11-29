@@ -1,0 +1,9 @@
+{
+  "tech": "K850",
+  "genome_build": "hg19",
+  "input_positions": 77,
+  "covered_positions": 77,
+  "coverage_percent": 100,
+  "coverage_minimum": 80,
+  "gate": "pass"
+}
