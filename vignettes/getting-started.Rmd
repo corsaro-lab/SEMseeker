@@ -105,22 +105,6 @@ remotes::install_github("corsaro-lab/SEMseeker")
 
 ### System dependencies
 
-**macOS — XQuartz.** R 4.6's base `tcltk` package is linked against
-`/opt/X11/lib/libX11.6.dylib` at install time. Plain SEMseeker usage
-(`library(SEMseeker)`, `semseeker(...)`, `association_analysis(...)`)
-does not load tcltk. However, some Bioconductor optional features
-that transitively pull `minfi` or `GEOquery` (e.g. running the
-annotation-concordance checks) load tcltk and segfault if XQuartz is
-not installed. Install XQuartz once via:
-
-```sh
-brew install --cask xquartz
-```
-
-or download from <https://www.xquartz.org/>. You may need to log out
-and back in for the path to be picked up. Linux and Windows users do
-not need XQuartz.
-
 **Linux — libuv.** Building from source on Linux pulls `fs` which
 needs `libuv` ≥ 1 at compile time. Install via
 `sudo apt-get install libuv1-dev` (Debian/Ubuntu) or
@@ -230,6 +214,39 @@ semseeker(
 )
 ```
 
+### Genome assembly
+
+SEMseeker keys every result by its coordinates, so the assembly is part of what
+each position means. Four rules follow.
+
+- **One assembly per run.** It names every pivot (`..._HG19.parquet`) and is
+  recorded in the session of the result folder.
+- **Who sets it depends on the input.** Illumina probe ids are placed on
+  their coordinates through the Bioconductor manifest of the array, and the
+  manifest fixes the assembly: hg19 for the 27k, 450k and EPIC manifests, so
+  `genome_build` can be omitted, and a different value is refused. Coordinate
+  input (bedmethyl files, WGBS or long-read data frames) carries no assembly
+  SEMseeker could read: only whoever aligned the reads knows it, so
+  `genome_build` has no default and must be given.
+- **A result folder keeps its assembly for good.** A later run on the same
+  folder that declares another assembly is refused before anything is
+  written, `start_fresh = TRUE` included; another assembly takes another
+  folder. A run that declares none uses the recorded one.
+- **No conversion between assemblies.** SEMseeker never lifts coordinates
+  over from one assembly to another. Data on another assembly are lifted over
+  before the run and passed as coordinates.
+
+```{r genome_build, eval=FALSE}
+# Long reads aligned to GRCh38: the assembly is declared.
+semseeker(
+  input         = list.files("bedmethyl/", pattern = "\\.bed$", full.names = TRUE),
+  sample_sheet  = sample_sheet,
+  result_folder = "~/semseeker_longreads/",
+  tech          = "LONGREAD",
+  genome_build  = "hg38"
+)
+```
+
 ### Genomic areas & subareas
 
 After per-probe markers are computed, SEMseeker annotates each probe to the
@@ -238,10 +255,9 @@ can be aggregated region-by-region. The available subareas per area:
 
 | Area | Subareas |
 |---|---|
-| `GENE` | `BODY`, `TSS1500`, `TSS200`, `1STEXON`, `5UTR`, `3UTR`, `EXONBND`, `WHOLE` |
+| `GENE` | `BODY`, `TSS1500`, `TSS200`, `1STEXON`, `5UTR`, `3UTR`, `EXONBND`, `PROMOTER`, `WHOLE` |
 | `ISLAND` | `ISLAND`, `N_SHORE`, `S_SHORE`, `N_SHELF`, `S_SHELF`, `OPENSEA`, `WHOLE` |
-| `CHR` | `WHOLE`, `CYTOBAND` |
-| `DMR` | `WHOLE`, `DMR` |
+| `CHR` | `WHOLE` |
 | `PROBE` | `WHOLE` |
 
 #### CpG-island context mapping (`ISLAND`)
@@ -310,7 +326,7 @@ one answers a different question:
 |---|---|
 | `MARKER` | which quantity |
 | `FIGURE` | which side of it (`HYPER`/`HYPO`), or for `SIGNAL` the **scale** of the value: `BETA` for a proportion bounded in [0,1], `MVALUE` for the logit-transformed one |
-| `SCOPE` | `SAMPLE` = one number per sample, so the file is **one row tall**; `INSTANCE` = one row per gene, island, cytoband or probe |
+| `SCOPE` | `SAMPLE` = one number per sample, so the file is **one row tall**; `INSTANCE` = one row per gene, island, chromosome or probe |
 | `AREA`, `SUBAREA` | the region class: which positions take part |
 | `AGGREGATION` | how those positions are reduced — `SUM`, `MEAN`, `MEDIAN`, `VARIANCE`, `IQR`, and `VALUE` when the row is already a single position so nothing is reduced |
 

@@ -10,7 +10,8 @@ sem_marker_value_per_sample_plot(
   probe,
   sample_sheet,
   samples_selection = NULL,
-  overwrite = FALSE
+  overwrite = FALSE,
+  result_folder = NULL
 )
 }
 \arguments{
@@ -18,7 +19,9 @@ sem_marker_value_per_sample_plot(
 
 \item{figure}{character. The figure whose values go on the y axis.}
 
-\item{probe}{character. The probe held fixed, e.g. `"cg11680158"`.}
+\item{probe}{character. The probe held fixed, by its position, as `CHR_START` (e.g. `"11_2721619"`), the AREA of the PROBE
+pivots. SEMseeker indexes its results by coordinates only; a probe id of a
+manufacturer (`"cg..."`) is refused.}
 
 \item{sample_sheet}{data.frame carrying `Sample_ID` and `Sample_Group`.}
 
@@ -26,6 +29,12 @@ sem_marker_value_per_sample_plot(
 the samples the pivot carries.}
 
 \item{overwrite}{logical. Redraw when the file exists.}
+
+\item{result_folder}{character. The folder a previous `semseeker()` run
+wrote, to reopen its results in a new R session; the chart is written
+under its `Chart/` folder. `NULL` (the default) uses the session already
+open, as right after `semseeker()`. A folder without
+`Log/session_info.rds` is refused.}
 }
 \value{
 Invisibly the path of the file written, or `NULL` when there was

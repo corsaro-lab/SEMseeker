@@ -9,7 +9,96 @@
   The files on disk are unchanged: pivots are still parquet, so results written
   by earlier versions are read as they are.
 
+- **`start_fresh = TRUE` deletes only folders SEMseeker created.** It used to
+  delete whatever `result_folder` named, so a mistyped path or a folder holding
+  other work was removed without a question. A result folder is now deleted
+  only when it is empty or carries the session file SEMseeker writes
+  (`Log/session_info.rds`); otherwise the run stops before anything is touched,
+  naming the folder. The home directory, the working directory, the root and
+  any folder containing them are always refused. The examples in the help
+  pages write under `tempdir()`.
+
+- **The DMR area and the CYTOBAND subarea of CHR are gone.** Both were built
+  from data bundled in the package and fixed on hg19, whatever the assembly of
+  the run: the DMR labels were tied to EPIC probe ids and took their
+  coordinates from the hg19 manifest, and the band boundaries were
+  approximated from EPIC probe positions. A run on hg38 crossed hg38
+  positions with hg19 regions. The datasets `dmr_annotation` and
+  `cytoband_hg19` are removed with them. Asking for either area, or for any
+  area or subarea SEMseeker does not build, now stops before the result
+  folder is created, naming the values allowed; it used to stop at the end of
+  the session setup with an "unrecognised argument" message, after the
+  folder had been created.
+
+- **The genome assembly is fixed once per result folder.** `genome_build`
+  has no default any more. For coordinate input (bedmethyl files, WGBS or
+  long-read data frames) it must be given, because only whoever aligned the
+  reads knows it; a silent hg19 used to label the coordinates of another
+  assembly. For an Illumina matrix it is taken from the array manifest (hg19)
+  and a different value is refused: the probe coordinates kept the manifest's
+  assembly while the areas were built on the declared one. A result folder
+  keeps the assembly of its first run: a later run on it that declares
+  another one is refused before anything is written, `start_fresh = TRUE`
+  included, where it used to rewrite the folder on the new assembly.
+  `strict_build_check` is gone, together with the warning it controlled.
+
+- **SQL conditions run in DuckDB, not SQLite.** The WHERE fragments given in
+  the inference details and in the sample, area and pathway selections used to
+  run through `sqldf`. Three things now behave differently: double quotes name
+  a column, so a string must be written in single quotes
+  (`Sample_Group = 'Case'`), and a condition holding double quotes stops with
+  a message saying so; `LIKE` is case-sensitive, and `ILIKE` ignores case; and
+  dividing two integers keeps the fraction (`5 / 2` is 2.5, not 2). `sqldf` is
+  no longer a dependency, and with it XQuartz is no longer needed on macOS:
+  it was required only because `sqldf` loaded `tcltk`.
+
+- **Results are indexed by coordinates only.** The SIGNAL pivot at PROBE level
+  and the signal thresholds (`1_SIGNAL_THRESHOLDS.parquet`) kept the Illumina
+  probe id, while every marker pivot at PROBE level was already keyed by the
+  position `CHR_START`: a probe picked on one could not be looked up on the
+  other. Both are now keyed by position and the thresholds no longer carry a
+  `PROBE` column, so nothing SEMseeker writes depends on how a manufacturer
+  names its probes. `sem_marker_value_per_sample_plot()`,
+  `sem_signal_threshold_per_sample_plot()` and the `probes_selection` of
+  `sem_marker_value_per_probe_plot()` take positions such as `11_2721619`, and
+  refuse a probe id such as `cg11680158` instead of drawing nothing.
+
+- **`meta_enrichment_compare_studies()` is removed.** It stopped on its first
+  line in every call: it read the enrichment results to compare from an object
+  nothing supplied, and four of the arguments it used were not in its
+  signature. Comparing enrichment across cohorts will come back as a designed
+  function once the enrichment backends are settled;
+  `meta_enrichment_overlaps_subsamples()` is unchanged.
+
+## New features
+
+- **Charts and readers reopen a previous run with `result_folder`.**
+  `sem_marker_heatmap_plot()`, `sem_marker_value_per_area_plot()`,
+  `sem_marker_value_per_probe_plot()`, `sem_marker_value_per_sample_plot()`,
+  `sem_signal_threshold_per_sample_plot()`, `sem_probe_select_by_statistic()`,
+  `enrich_term_lollipop_plot()` and `enrich_circos_plot()` used the session
+  left in memory by `semseeker()`, so in a new R session they stopped with
+  "called without result folder!". Naming the folder opens its session; the
+  folder may have been moved or copied, and the options of the run, such as
+  the plot format, are kept. A folder SEMseeker did not write is refused.
+  Without the argument they behave as before.
+
 ## Bug fixes
+
+- **The signal threshold chart draws its delta labels in PDF.**
+  `sem_signal_threshold_per_sample_plot()` labels each excursion with a Greek
+  delta, which the default PDF device cannot encode: with `plot_format = "pdf"`
+  the label came out with a substituted glyph and a warning, or the call
+  stopped where warnings are errors. The delta is now drawn as a plotmath
+  symbol, which every graphics device can render, so a PDF is correct on any
+  system without cairo or XQuartz; the other formats are unchanged.
+
+- **An object called `existing_db` in the workspace no longer stops the
+  enrichment.** The ctdR, STRINGdb, Phenolyzer with STRINGdb and pathfindR
+  backends of `enrichment_analysis()` looked for a name `existing_db` up to the
+  global environment and, when they found one, read a table that nothing
+  defined. The branch is removed; resuming an enrichment already on disk works
+  as before.
 
 - **bedMethyl input reads the 5mC rows only.** `modkit pileup` writes one row
   per modification at the same position, 5mC (`m`) and 5hmC (`h`). Every row

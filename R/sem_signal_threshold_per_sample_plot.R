@@ -25,13 +25,20 @@
 #' zero length rather than a line down to the axis, because it has no excursion
 #' to show.
 #'
-#' @param probe character. The probe held fixed, e.g. `"cg11680158"`.
+#' @param probe character. The probe held fixed, by its position, as `CHR_START` (e.g. `"11_2721619"`), the AREA of the PROBE
+#'   pivots. SEMseeker indexes its results by coordinates only; a probe id of a
+#'   manufacturer (`"cg..."`) is refused.
 #' @param sample_sheet data.frame carrying `Sample_ID` and `Sample_Group`.
 #' @param samples_selection character vector of sample names, or `NULL` for all.
 #' @param show_labels logical. Draw the names of the envelope lines. The deltas
 #'   are drawn either way: they are the content, not a decoration.
 #' @param label_font_size numeric. Size of the delta labels.
 #' @param overwrite logical. Redraw when the file exists.
+#' @param result_folder character. The folder a previous `semseeker()` run
+#'   wrote, to reopen its results in a new R session; the chart is written
+#'   under its `Chart/` folder. `NULL` (the default) uses the session already
+#'   open, as right after `semseeker()`. A folder without
+#'   `Log/session_info.rds` is refused.
 #'
 #' @return Invisibly the path of the file written, or `NULL` when the signal
 #'   pivot or the thresholds of that probe are not there.
@@ -54,8 +61,12 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
                                                 samples_selection = NULL,
                                                 show_labels = TRUE,
                                                 label_font_size = 3,
-                                                overwrite = FALSE) {
+                                                overwrite = FALSE,
+                                                result_folder = NULL) {
 
+  .sem_position_ids_check(probe, "probe")
+  if (core_results_open(result_folder))
+    on.exit(core_close_env(), add = TRUE)
   ssEnv <- core_get_session_info()
 
   chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
@@ -109,7 +120,9 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
     return(NULL)
 
   thresholds <- io_read_parquet_frame(thresholds_file)
-  row_index <- which(toupper(as.character(thresholds$PROBE)) == toupper(probe))
+  # The thresholds are indexed by coordinates, like every other result.
+  position <- io_probe_id_to_coord(probe)
+  row_index <- which(as.character(thresholds$CHR) == position$CHR & as.integer(thresholds$START) == position$START)
   if (length(row_index) == 0L)
     return(NULL)
 
@@ -163,20 +176,23 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
   reference_lines <- reference_lines[is.finite(reference_lines$VALUE), ,
                                      drop = FALSE]
 
-  # The label is the distance outside the envelope, prefixed with a delta.
-  # The character is written as a \u escape and not literally: R CMD check
-  # tolerates non-ASCII in a comment and refuses it in code, and this one is in
-  # a string.
+  # The label is the distance outside the envelope, prefixed with a delta, for
   # excursions only: writing one for every sample would annotate "0" across the
   # whole axis.
+  # The delta is plotmath (`delta`), drawn from the symbol font, and not the
+  # Unicode character U+03B4. The base pdf() device writes text in a single-byte
+  # encoding that has no delta and fails on it, and the devices that do have it
+  # are not always there: cairo_pdf() on macOS needs XQuartz. The symbol font is
+  # available to every device. The number is quoted so plotmath prints it as
+  # written, 1.5e-01, instead of reading it as 0.15.
   distance <- ifelse(class_of_sample == "Hyper",
                      signal$VALUE - envelope$superior,
                      envelope$inferior - signal$VALUE)
   annotations <- data.frame(
     X = signal$SAMPLE[is_excursion],
     VALUE = signal$VALUE[is_excursion],
-    LABEL = paste0("\u03B4 ", format(distance[is_excursion],
-                                     scientific = TRUE, digits = 2)),
+    LABEL = paste0("delta~\"", format(distance[is_excursion],
+                                      scientific = TRUE, digits = 2), "\""),
     COLOUR = palette[class_of_sample[is_excursion]],
     stringsAsFactors = FALSE)
 
@@ -185,6 +201,7 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
     class_colours = palette,
     reference_lines = reference_lines,
     annotations = if (nrow(annotations) > 0L) annotations else NULL,
+    annotations_parse = TRUE,
     label_font_size = label_font_size,
     title = paste("Signal against the reference envelope at", probe))
 }

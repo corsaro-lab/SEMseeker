@@ -75,20 +75,17 @@ jobs:
 
       - uses: r-lib/actions/setup-pandoc@v2
 
-      # gdtools (transitive dep via ctdR → clusterProfiler) requires cairo + fontconfig.
-      # XQuartz is installed only on macOS to provide /opt/X11/lib/libX11.6.dylib,
-      # which R 4.6's tcltk was linked against at install time. Without XQuartz,
-      # loading tcltk segfaults at first use (the cause of the test_check crash
-      # root cause not yet found). This is the test that confirms whether the
-      # segfault is actually in tcltk/X11 or somewhere else.
+      # cairo + fontconfig: graphics devices and font rendering.
       - name: Install system libraries (macOS)
         if: runner.os == 'macOS'
         run: |
           brew install cairo fontconfig pkg-config libomp
           # libomp is keg-only → symlink so dyld finds it when loading Rfast.so
           sudo ln -sf "$(brew --prefix libomp)/lib/libomp.dylib" "$(brew --prefix)/lib/libomp.dylib"
-          brew install --cask xquartz
 
+      # libmagick++-dev: the P3M binary of magick links libMagick++, and magick is
+      # pulled in by ctdR -> GSVA -> SpatialExperiment. Without it ctdR installs
+      # but cannot load.
       - name: Install system libraries (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -97,7 +94,7 @@ jobs:
             libcurl4-openssl-dev libssl-dev libxml2-dev \
             libfontconfig1-dev libharfbuzz-dev libfribidi-dev \
             libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev \
-            libcairo2-dev libgit2-dev libsodium-dev
+            libcairo2-dev libgit2-dev libsodium-dev libmagick++-dev
 
       - uses: r-lib/actions/setup-r@v2
         with:
@@ -177,7 +174,15 @@ jobs:
           # installs stopped one package from being load-tested before another
           # was built, but it does not make BiocManager order a vector
           # topologically: the order asked for is the order used.
-          BiocManager::install(c("limma", "KEGGREST"), ask = FALSE, update = FALSE)
+          #
+          # GenomicFeatures joins them for the same reason (Bioconductor 3.24).
+          # The annotation packages load it while they are load-tested, through
+          # minfi and bumphunter. While Bioconductor has no macOS binary of the
+          # current GenomicFeatures, the runner builds it from source, and in
+          # the vector below it was built after the three Illumina annotation
+          # packages: they failed with "there is no package called
+          # 'GenomicFeatures'", and 39 tests failed on macOS only.
+          BiocManager::install(c("limma", "KEGGREST", "GenomicFeatures"), ask = FALSE, update = FALSE)
           BiocManager::install(
             c(
               "IlluminaHumanMethylationEPICanno.ilm10b4.hg19",
@@ -197,14 +202,19 @@ jobs:
               #          .assoc_adjust_vector(). Without it the test skips, and
               #          test-pkg_suggests_installed.R fails on purpose: a silent
               #          skip hides a coverage gap instead of reporting one.
-              "qvalue"
+              "qvalue",
+              # ctdR     test-enrich_result_resume.R: the resume path of
+              #          enrich_ctdR(), which refuses to start without ctdR.
+              #          On Bioconductor since 3.24; its imports (fgsea, GSVA,
+              #          limma, SummarizedExperiment) no longer pull clusterProfiler.
+              "ctdR"
             ),
             ask = FALSE, update = FALSE
           )
           # Install CRAN Suggests that are exercised by the test suite. These
           # are deliberately enumerated (rather than installed via
           # dependencies = "Suggests") because the full Suggests set pulls
-          # in heavy chains (pathfindR → ggkegg, ctdR, etc.) that are not
+          # in heavy chains (pathfindR → ggkegg, etc.) that are not
           # needed for R CMD check and that have repeatedly broken CI.
           #   Rfast     test-assoc_glm_model_bulk.R (binomial_bulk)
           #   mockery   test-assoc_model_limma.R (mocked bindings)

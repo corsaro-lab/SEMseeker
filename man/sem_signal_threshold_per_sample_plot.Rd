@@ -10,11 +10,14 @@ sem_signal_threshold_per_sample_plot(
   samples_selection = NULL,
   show_labels = TRUE,
   label_font_size = 3,
-  overwrite = FALSE
+  overwrite = FALSE,
+  result_folder = NULL
 )
 }
 \arguments{
-\item{probe}{character. The probe held fixed, e.g. `"cg11680158"`.}
+\item{probe}{character. The probe held fixed, by its position, as `CHR_START` (e.g. `"11_2721619"`), the AREA of the PROBE
+pivots. SEMseeker indexes its results by coordinates only; a probe id of a
+manufacturer (`"cg..."`) is refused.}
 
 \item{sample_sheet}{data.frame carrying `Sample_ID` and `Sample_Group`.}
 
@@ -26,6 +29,12 @@ are drawn either way: they are the content, not a decoration.}
 \item{label_font_size}{numeric. Size of the delta labels.}
 
 \item{overwrite}{logical. Redraw when the file exists.}
+
+\item{result_folder}{character. The folder a previous `semseeker()` run
+wrote, to reopen its results in a new R session; the chart is written
+under its `Chart/` folder. `NULL` (the default) uses the session already
+open, as right after `semseeker()`. A folder without
+`Log/session_info.rds` is refused.}
 }
 \value{
 Invisibly the path of the file written, or `NULL` when the signal

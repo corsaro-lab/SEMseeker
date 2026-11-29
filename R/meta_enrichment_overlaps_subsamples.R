@@ -1,8 +1,7 @@
 #' @title Enrichment stability across random subsamples of a study
 #' @description Tests the stability of enrichment (pathway/term) results under
 #'   random subsampling of a single cohort, quantifying how robust the enriched
-#'   terms are to sample variability. The intra-study counterpart of
-#'   [meta_enrichment_compare_studies()].
+#'   terms are to sample variability.
 #' @param inference_details Data frame describing the enrichment analyses to run
 #'   (one row per analysis).
 #' @param pathways_sql_selection Optional SQL WHERE fragment to restrict the
@@ -21,7 +20,6 @@
 #' @param ... Additional arguments forwarded to [core_init_env()].
 #' @return Invisibly `NULL`; stability tables and plots are written under
 #'   `result_folder`.
-#' @seealso [meta_enrichment_compare_studies()]
 #' @examples
 #' # See vignette("pathway-analysis", package = "SEMseeker") for a runnable
 #' # enrichment-stability (subsampling) workflow on real result folders.
@@ -75,7 +73,7 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
     column_of_enrichment <- key_enrichment_format[pt,"column_of_enrichment"]
     enrichment_package <- key_enrichment_format[pt,"label"]
     signal_suffixes <-c("","with_signal","without_signal")
-    for (s in 1:3)
+    for (s in seq_len(3))
     {
       for (z in seq_along(association_results_sql_conditions))
       {
