@@ -30,7 +30,8 @@
 #'   result_folder = file.path(tempdir(), "semseeker_results")
 #' )
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 sem_coverage_analysis_report <- function (signal_data, result_folder, maxResources = 90, parallel_strategy  = "multisession", ...)
 {
 

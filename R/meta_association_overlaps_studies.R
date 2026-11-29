@@ -46,7 +46,8 @@
 #'   result_folder       = tempdir()
 #' )
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 0.05, adjust_per_area = FALSE,
   adjust_globally = FALSE,pvalue_column="PVALUE_ADJ_ALL_BH",statistic_parameter, adjustment_method = "BH",
   result_folder, ...)
