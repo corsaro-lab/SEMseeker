@@ -140,6 +140,17 @@ assoc_validate_family <- function(inference_details) {
            "log, which left a result file that could not be told apart from ",
            "one where the test had run and found nothing.", call. = FALSE)
 
+    # Two mediation families are named in the vocabulary but have never run:
+    # mediation-linear read the wrong object and misread the result of
+    # mediate(), mediation-quantreg failed on every area. They are refused
+    # until they are rebuilt; mediation-ridge works and answers the same
+    # question.
+    if (any(grepl("^mediation-(linear|quantreg)", family_test)))
+      stop("inference_details row ", z, ": family_test = '", paste(family_test, collapse = ", "),
+           "' is not available in this version: the model has never produced a ",
+           "result. Use mediation-ridge_<lambda>_<tests>_<permutations> for a ",
+           "mediation analysis.", call. = FALSE)
+
     # The vocabulary lives in assoc_validate_family_test() and stays there; it
     # also logs the value it refused, which is worth keeping.
     if (!assoc_validate_family_test(family_test))

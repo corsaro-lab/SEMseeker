@@ -104,6 +104,14 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
   # resolves HGNC symbols correctly; resume match is exact.
   real_cols <- colnames(tempDataFrame)
   safe_cols <- gsub("[^A-Za-z0-9_.]", "_", real_cols)
+  # A name must also start with a letter to stand in a formula. The position
+  # ids of sequencing data are "<chromosome>_<start>" ("1_10000"), and
+  # "1_10000 ~ x" does not parse: every area failed and was skipped, so a
+  # per-position analysis of WGBS or long-read data never produced a result.
+  # The prefix is the one make.names() uses; safe_to_real restores the real
+  # name in the output.
+  needs_prefix <- !grepl("^[A-Za-z]", safe_cols)
+  safe_cols[needs_prefix] <- paste0("X", safe_cols[needs_prefix])
   # Disambiguate if sanitisation collapses distinct real names onto the
   # same safe form (rare in practice for HGNC, but possible for noisy
   # annotations): append a numeric suffix to the duplicates.
@@ -261,8 +269,17 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
     core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " Skipping area '", if(exists("burdenValue")) burdenValue else "?",
               "': ", conditionMessage(e))
-    NULL
+    # A row carrying only the error, instead of NULL: rbind.fill drops NULL
+    # without a trace, so a model that failed on every area left a run that
+    # finished with no result and no error. The rows are separated again
+    # right after the loop.
+    data.frame(.AREA_MODEL_ERROR = conditionMessage(e), stringsAsFactors = FALSE, check.names = FALSE)
   })
+
+  model_failures <- .assoc_split_area_failures(result_temp)
+  result_temp <- model_failures$results
+  .assoc_report_area_failures(family_test, key, model_failures$messages,
+                              n_succeeded = if (is.null(result_temp)) 0L else nrow(result_temp))
 
 
   # Report the actual count of non-NULL fits, not the chunk upper bound.
@@ -304,4 +321,57 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
     return(result_temp)
   }
   return(NULL)
+}
+
+#' Separate the areas whose model failed from those it fitted (internal)
+#'
+#' The per-area loop returns a row holding only `.AREA_MODEL_ERROR` for an area
+#' whose model stopped, so that the failure survives the row binding that
+#' collects the areas.
+#'
+#' @param result_temp the rows collected by the per-area loop, or `NULL`.
+#' @return a list: `results`, the fitted rows without the error column (`NULL`
+#'   when there are none), and `messages`, the error messages of the failed
+#'   areas (empty when none failed).
+#' @keywords internal
+#' @noRd
+.assoc_split_area_failures <- function(result_temp) {
+  failure_column <- ".AREA_MODEL_ERROR"
+  if (is.null(result_temp) || !(failure_column %in% colnames(result_temp)))
+    return(list(results = result_temp, messages = character(0)))
+  failed <- !is.na(result_temp[[failure_column]])
+  messages <- as.character(result_temp[[failure_column]][failed])
+  fitted <- result_temp[!failed, setdiff(colnames(result_temp), failure_column), drop = FALSE]
+  list(results = if (nrow(fitted) == 0) NULL else fitted, messages = messages)
+}
+
+#' Stop when no area could be fitted, warn when some could not (internal)
+#'
+#' An area whose model fails used to be skipped with a line in the log, which
+#' is right for one area whose data the model cannot take. When the model
+#' fails on every area, the defect is in the model or in the request, and the
+#' run used to finish with an empty result and no error: that is how two
+#' mediation families went unnoticed although they had never run.
+#'
+#' @param family_test the family of the request, for the message.
+#' @param key the region class being fitted (`MARKER`, `FIGURE`, `AREA`,
+#'   `SUBAREA`), for the message.
+#' @param failure_messages the error messages of the failed areas.
+#' @param n_succeeded number of areas the model fitted.
+#' @return `NULL`, invisibly; called for the error or the warning.
+#' @keywords internal
+#' @noRd
+.assoc_report_area_failures <- function(family_test, key, failure_messages, n_succeeded) {
+  n_failed <- length(failure_messages)
+  if (n_failed == 0)
+    return(invisible(NULL))
+  where <- paste(c(as.character(key$MARKER), as.character(key$FIGURE),
+                   as.character(key$AREA), as.character(key$SUBAREA)), collapse = " ")
+  if (n_succeeded == 0)
+    stop("family_test '", family_test, "' failed on all ", n_failed, " areas of ", where,
+         "; the first error was: ", failure_messages[1], call. = FALSE)
+  warning("family_test '", family_test, "' failed on ", n_failed, " of ", n_failed + n_succeeded,
+          " areas of ", where, "; they are missing from the result. The first error was: ",
+          failure_messages[1], call. = FALSE)
+  invisible(NULL)
 }
