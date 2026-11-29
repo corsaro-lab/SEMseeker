@@ -138,6 +138,18 @@
   longer matched `DESCRIPTION`, is gone: the installer resolves the
   dependencies.
 
+- **The getting-started vignette matches the code.** The table of
+  `semseeker()` parameters gives the real defaults (`parallel_strategy`
+  `"sequential"`, `sex_chromosome_remove` `FALSE`, every area and every
+  marker) and the argument name `markers`, where `marker` was refused as
+  unknown; it adds `subareas`, `LESIONS_BP` and `coverage_minimum`. The
+  output section describes what a run writes, without the per-sample BED
+  files the default engine does not produce, and the examples read the pivots
+  by their real names with `nanoparquet`. The association example uses `scope`
+  and `aggregation` in place of the removed `depth_analysis`, and names the
+  marker through `markers`. The sample sheet section drops `Sample_Name`,
+  which is not required, and states the minimum of four samples per group.
+
 # semseeker 0.99.6
 
 ## Breaking changes
