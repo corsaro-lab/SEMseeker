@@ -29,6 +29,15 @@
   the coverage charts it was meant to draw are written by every `semseeker()`
   run. They stay in the package as internal code until they are rebuilt.
 
+- **`core_check_session_compatibility()` and `util_exploratory_analysis()`
+  are no longer exported.** Neither belongs to the three steps the package
+  offers (epimutation detection, association, enrichment).
+  `core_check_session_compatibility()` served the cross-study functions,
+  which are no longer exported, and is still called inside the package
+  before results of different studies are compared.
+  `util_exploratory_analysis()` is a general exploration of a sample sheet
+  and a signal matrix, outside the scope of the package.
+
 - **SEMseeker no longer depends on `polars`.** Every query over the pivots, the
   population markers and the association batch path now runs in DuckDB, which
   is on CRAN; `polars` and the extra repository it needed are gone from
