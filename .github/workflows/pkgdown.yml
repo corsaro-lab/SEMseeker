@@ -1,9 +1,13 @@
-# Build pkgdown site and deploy to gh-pages
-# Triggered on push to main/master (production) or manually
+# Build the pkgdown site and deploy it to gh-pages.
+#
+# The site lives on this branch only (docs-site), not on the package branches:
+# Bioconductor asks for no site content on the package branch. To publish, merge
+# main into docs-site and push; the push is the trigger. There is no manual run:
+# workflow_dispatch only works for workflows on the default branch, and the
+# default branch no longer carries this file.
 on:
   push:
-    branches: [main, master]
-  workflow_dispatch:
+    branches: [docs-site]
 
 name: pkgdown
 
@@ -45,8 +49,13 @@ jobs:
               CRAN    = "https://packagemanager.posit.co/cran/latest"
             )
           )
-          # Bioconductor annotation packages — needed by probe_annotation_build()
-          # and examples in the reference documentation
+          # limma, KEGGREST and GenomicFeatures first and on their own: the
+          # annotation packages below load them during their install test, and
+          # BiocManager builds a vector in the order given, so inside the
+          # vector they could be built after the packages that need them.
+          BiocManager::install(c("limma", "KEGGREST", "GenomicFeatures"), ask = FALSE, update = FALSE)
+          # Bioconductor annotation packages, needed by probe_annotation_build()
+          # and by the examples in the reference documentation
           BiocManager::install(
             c(
               "IlluminaHumanMethylationEPICanno.ilm10b4.hg19",
