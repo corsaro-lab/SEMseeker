@@ -207,8 +207,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
   for (z in seq_len(nrow(inference_details))) {
     start_time <- Sys.time()
     inference_detail <- inference_details[z, ]
-    filter_p_value <- if (!is.null(inference_detail$filter_p_value))
-      inference_detail$filter_p_value else TRUE
+    filter_p_value <- .assoc_filter_p_value(inference_detail)
 
     core_log_inference_header(inference_detail)
 
@@ -303,4 +302,26 @@ association_analysis <- function(inference_details, result_folder, maxResources 
   }
 
   core_close_env()
+}
+
+#' Whether a request keeps only its significant results
+#'
+#' `filter_p_value` is optional in a request, and absent it means TRUE. The
+#' schema validator fills an absent optional column with NA, so a test for NULL
+#' alone let NA through, and NA stopped the run at the very end, when the
+#' results were saved ("missing value where TRUE/FALSE needed"). A request with
+#' only the required columns could not complete.
+#'
+#' @param inference_detail one row of the validated `inference_details`; its
+#'   `filter_p_value` field may be missing, NULL, NA, or a logical (or a value
+#'   `as.logical()` reads, such as "TRUE").
+#' @return `TRUE` when the field is missing, NULL or NA; otherwise the field as
+#'   a single logical, `FALSE` for any value that does not read as `TRUE`.
+#' @keywords internal
+#' @noRd
+.assoc_filter_p_value <- function(inference_detail) {
+  requested <- inference_detail$filter_p_value
+  if (length(requested) == 0 || is.na(requested[1]))
+    return(TRUE)
+  isTRUE(as.logical(requested[1]))
 }

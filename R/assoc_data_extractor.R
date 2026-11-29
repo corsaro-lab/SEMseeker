@@ -51,7 +51,7 @@ assoc_data_extractor <- function(inference_details,destination_folder="", result
         # A consumer reads. `destination_folder` below is where an extraction is
         # allowed to write, and it writes a copy under a name of its own.
 
-        if(inference_detail$samples_sql_condition!="")
+        if(util_condition_given(inference_detail$samples_sql_condition))
           results_inference$SAMPLES_SQL_CONDITION <- inference_detail$samples_sql_condition
 
         final_results <- plyr::rbind.fill(final_results, results_inference)
