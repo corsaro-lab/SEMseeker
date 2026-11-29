@@ -1,7 +1,7 @@
 # =============================================================================
 # The biological truth: it runs FIRST and stops everything when it fails.
 #
-# dev/run-suite.R runs this file before the rest of the suite, and the CI runs
+# The run-suite.R harness runs this file before the rest of the suite, and the CI runs
 # it as a step before R CMD check: if the method no longer finds the known
 # epimutations, or finds them where they are not, nothing the other files say
 # about the code matters. It takes seconds: thresholds on the Reference and a

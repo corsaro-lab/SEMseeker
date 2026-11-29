@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 ## ============================================================================
-## data-raw/build_test_master_features.R
+## inst/scripts/build_test_master_features.R
 ##
 ## One-shot generator for data/test_master_features.rda — a 20k-probe master
 ## fixture sampled deterministically around 81 known human imprinting DMRs
@@ -10,12 +10,12 @@
 ##   - tests/testthat/setup.R  (automated tests)
 ##   - vignettes/getting-started.Rmd  (runnable example, subset to BWS loci)
 ##
-## Re-run only when the curated DMR list (data-raw/dmr_annotation.rda) or the EPIC
+## Re-run only when the curated DMR list (inst/extdata/dmr_annotation.rda) or the EPIC
 ## annotation package changes.  Requires
 ## `IlluminaHumanMethylationEPICanno.ilm10b4.hg19` installed.
 ##
 ## Run from the package root:
-##     Rscript data-raw/build_test_master_features.R
+##     Rscript inst/scripts/build_test_master_features.R
 ##
 ## set.seed(20210713) — date of v.0.1.9 Zenodo release (DOI 10.5281/zenodo.5095416).
 ## ============================================================================
@@ -27,8 +27,8 @@ suppressPackageStartupMessages({
 
 ## The DMR list was a dataset of the package until 0.99.6, when the DMR area
 ## was removed; it stays here only as the source of this fixture.
-stopifnot(file.exists("data-raw/dmr_annotation.rda"))
-load("data-raw/dmr_annotation.rda")
+stopifnot(file.exists("inst/extdata/dmr_annotation.rda"))
+load("inst/extdata/dmr_annotation.rda")
 
 ## ── 1. Load EPIC manifest ──────────────────────────────────────────────────
 data("Locations", package = "IlluminaHumanMethylationEPICanno.ilm10b4.hg19",

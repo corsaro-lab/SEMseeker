@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 ## ============================================================================
-## data-raw/build_test_signal_fixture.R
+## inst/scripts/build_test_signal_fixture.R
 ##
 ## Build two package data fixtures from GSE133774 (EPIC 850k, BWS + MLID,
 ## GPL21145 — Infinium MethylationEPIC BeadChip):
@@ -23,7 +23,7 @@
 ##   Case:      L1, L2, L3, L4 (BWS family — L1 is the BWS proband)
 ##
 ## Run from package root:
-##     Rscript data-raw/build_test_signal_fixture.R
+##     Rscript inst/scripts/build_test_signal_fixture.R
 ##
 ## Requirements: GEOquery, Biobase, usethis installed.
 ## ============================================================================

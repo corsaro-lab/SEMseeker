@@ -21,12 +21,12 @@ A data frame with 20,000 rows and 6 columns:
 }
 \source{
 Built from the curated probe-to-DMR table in
-  \code{data-raw/dmr_annotation.rda} and the
+  \code{inst/extdata/dmr_annotation.rda} and the
   \code{IlluminaHumanMethylationEPICanno.ilm10b4.hg19} Bioconductor
   annotation package with \code{set.seed(20210713)} (date of the v.0.1.9
   Zenodo software-archive release, DOI
   \href{https://doi.org/10.5281/zenodo.5095416}{10.5281/zenodo.5095416}).
-  Re-generate with \code{Rscript data-raw/build_test_master_features.R}.
+  Re-generate with \code{Rscript inst/scripts/build_test_master_features.R}.
 }
 \usage{
 test_master_features
@@ -39,10 +39,10 @@ deterministically around 58 curated human imprinting DMRs (KCNQ1OT1,
 H19/IGF2, MEG3/DLK1, GNAS, PEG3, SNURF, PLAGL1, NNAT, MEST, ...).
 }
 \details{
-Construction strategy (see \code{data-raw/build_test_master_features.R}):
+Construction strategy (see \code{inst/scripts/build_test_master_features.R}):
 \enumerate{
   \item All unique probe IDs of a curated probe-to-DMR table
-    (\code{data-raw/dmr_annotation.rda}, a dataset of the package until
+    (\code{inst/extdata/dmr_annotation.rda}, a dataset of the package until
     0.99.6) are kept as
     the biological \emph{signal} layer (~820 probes labelled with their
     parent DMR in \code{DMR_LABEL}).

@@ -26,7 +26,7 @@ knitr::opts_chunk$set(
 # ── Demo dataset: real GSE133774 (EPIC 850k, BWS + MLID) ─────────────────
 #
 # test_signal_gse133774 and test_samplesheet_gse133774 are bundled fixtures
-# built from the GEO series matrix via data-raw/build_test_signal_fixture.R.
+# built from the GEO series matrix via inst/scripts/build_test_signal_fixture.R.
 # They contain real EPIC beta values for 18k probes around 81 imprinting DMRs
 # (10 samples: 6 controls + 4 BWS/MLID family members, including L1 = BWS).
 #
