@@ -85,6 +85,12 @@
 
 ## Bug fixes
 
+- **A request without `transformation_x` no longer stops
+  `association_analysis()`.** The column is optional, and an absent optional
+  column is filled with `NA`; building the result file name compared that `NA`
+  with `"scale"` and stopped with "missing value where TRUE/FALSE needed". Only
+  requests that wrote the column worked.
+
 - **The signal threshold chart draws its delta labels in PDF.**
   `sem_signal_threshold_per_sample_plot()` labels each excursion with a Greek
   delta, which the default PDF device cannot encode: with `plot_format = "pdf"`

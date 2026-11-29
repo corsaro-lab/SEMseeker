@@ -10,7 +10,9 @@ io_inference_file_name <- function(inference_detail, marker, folder,file_extensi
   transformation_y <- util_split_and_clean(inference_detail$transformation_y)
   inference_detail$independent_variable <- as.character(inference_detail$independent_variable)
   inference_detail$independent_variable <- as.character(gsub("_SCALED","",inference_detail$independent_variable))
-  if(inference_detail$transformation_x=="scale")
+  # transformation_x is optional: the schema validator fills it with NA when the
+  # request leaves it out, and NA inside if() stops the analysis.
+  if(isTRUE(as.character(inference_detail$transformation_x) == "scale"))
     inference_detail$independent_variable <- paste0(inference_detail$independent_variable, "_SCALED")
   independent_variable <- util_split_and_clean(inference_detail$independent_variable)
 

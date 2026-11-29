@@ -85,6 +85,40 @@ test_that("io_inference_file_name assembles a marker path", {
   expect_match(path, "\\.csv$", ignore.case = TRUE)
 })
 
+# transformation_x is optional. The schema validator fills an absent optional
+# column with NA, and this function compared it with "scale" inside an if(),
+# which stops on NA ("missing value where TRUE/FALSE needed"). Every other test
+# passed the column, so a request that left it out failed only in use. The
+# request here is the validator's own output, not a hand-built list, because
+# that is what the analysis hands to this function.
+test_that("io_inference_file_name accepts a request without transformation_x", {
+  tf <- sem_test_folder()
+  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+
+  request <- SEMseeker:::assoc_validate_inference_schema(data.frame(
+    independent_variable = "AGE",
+    family_test          = "gaussian",
+    transformation_y     = "none",
+    scope                = "INSTANCE",
+    aggregation          = "SUM",
+    stringsAsFactors     = FALSE))
+  expect_true(is.na(request$transformation_x))
+
+  path <- SEMseeker:::io_inference_file_name(request[1, ], marker = "MUTATIONS",
+                                             folder = tf, file_extension = "csv",
+                                             skip_dir_create = TRUE)
+  expect_match(basename(path), "^MUTATIONS_AGE_", ignore.case = TRUE)
+  expect_false(grepl("_SCALED", path, ignore.case = TRUE))
+
+  # A request that asks for scaling still gets the scaled name.
+  request$transformation_x <- "scale"
+  scaled <- SEMseeker:::io_inference_file_name(request[1, ], marker = "MUTATIONS",
+                                               folder = tf, file_extension = "csv",
+                                               skip_dir_create = TRUE)
+  expect_match(basename(scaled), "AGE_SCALED", ignore.case = TRUE)
+})
+
 # ---------------------------------------------------------------------------
 # io_save_latex_table
 # ---------------------------------------------------------------------------
