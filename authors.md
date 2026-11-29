@@ -9,7 +9,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/corsaro-lab/SEMseeker/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/corsaro-lab/SEMseeker/blob/docs-site/inst/CITATION)
 
 Corsaro L (2026). *SEMseeker: Stochastic Epigenetic Mutations SEM
 Seeker*.
