@@ -59,3 +59,36 @@ test_that("a request without samples_sql_condition names no condition folder", {
                                                  folder = tf, skip_dir_create = TRUE)
   expect_false(identical(dirname(filtered), dirname(path)))
 })
+
+# The same NA was turned into a folder named "NA" by every chart, enrichment
+# and meta-analysis path built with core_name_cleaning() on an optional
+# condition: core_name_cleaning(NA) is NA, and file.path() writes it out.
+test_that("an absent condition adds no folder segment, a given one adds one", {
+  expect_identical(SEMseeker:::util_condition_folder(NA), character(0))
+  expect_identical(SEMseeker:::util_condition_folder(NULL), character(0))
+  expect_identical(SEMseeker:::util_condition_folder(""), character(0))
+  expect_identical(SEMseeker:::util_condition_folder(NA_character_), character(0))
+  expect_identical(SEMseeker:::util_condition_folder("Sample_Group = 'Case'"),
+                   SEMseeker:::core_name_cleaning("Sample_Group = 'Case'"))
+
+  base <- file.path(tempdir(), "condition_folder")
+  # The callers build the path from c(): there the empty segment disappears.
+  expect_identical(SEMseeker:::io_dir_check_and_create(base, c("COMPARISON", SEMseeker:::util_condition_folder(NA))),
+                   normalizePath(file.path(base, "COMPARISON"), mustWork = FALSE))
+  unlink(base, recursive = TRUE)
+})
+
+test_that("the enrichment folder of a request without conditions has no NA segment", {
+  request <- SEMseeker:::assoc_validate_inference_schema(data.frame(
+    independent_variable = "Sample_Group",
+    family_test          = "wilcoxon",
+    transformation_y     = "none",
+    scope                = "INSTANCE",
+    aggregation          = "SUM",
+    stringsAsFactors     = FALSE))
+  base <- file.path(tempdir(), "enrichment_base")
+  folder <- SEMseeker:::io_enrichment_folder(request[1, ], label = "WEBGESTALT", base = base,
+                                             skip_dir_create = TRUE)
+  expect_identical(folder, file.path(base, "WEBGESTALT"))
+  expect_false(grepl("(^|/)NA(/|$)", folder))
+})

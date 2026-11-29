@@ -109,7 +109,7 @@ assoc_glm_model <- function(family_test, tempDataFrame, sig.formula, transformat
 
   if (!is.null(ggp) & plot==TRUE){
 
-    chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,c("FITTED_MODEL", core_name_cleaning(samples_sql_condition)))
+    chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,c("FITTED_MODEL", util_condition_folder(samples_sql_condition)))
     filename  <-  io_file_path_build(chartFolder,
       c(as.character(family_test), independent_variable,"Vs",as.character(transformation_y), dependent_variable, covariates, key$COMBINED),
       ssEnv$plot_format)
