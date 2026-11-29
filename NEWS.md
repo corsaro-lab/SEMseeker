@@ -126,6 +126,18 @@
   build the example datasets are in `inst/scripts/`, and the curated
   probe-to-DMR table they read is in `inst/extdata/`. No function changes.
 
+## Documentation
+
+- **The README matches the code.** The quick example calls `semseeker()`
+  with `input`, the argument the function takes, and loads the package as
+  `SEMseeker`; the coordinate example gives `genome_build`, which coordinate
+  inputs require. The sample sheet section states the two required columns
+  and the minimum of four samples per group, and the output section describes
+  the Parquet pivots under `Data/Pivots/` instead of per-sample BED files,
+  which the default engine does not write. The dependency list, which no
+  longer matched `DESCRIPTION`, is gone: the installer resolves the
+  dependencies.
+
 # semseeker 0.99.6
 
 ## Breaking changes
