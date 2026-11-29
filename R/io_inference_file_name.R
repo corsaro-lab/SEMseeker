@@ -38,7 +38,7 @@ io_inference_file_name <- function(inference_detail, marker, folder,file_extensi
   # filesystem: checking whether another study holds the results of a request
   # would otherwise create folders inside that study's tree. Same idiom as
   # io_bed_file_name().
-  if(length(inference_detail$samples_sql_condition)>0)
+  if(util_condition_given(inference_detail$samples_sql_condition))
   {
     if (skip_dir_create)
       folder <- file.path(folder, core_name_cleaning(inference_detail$samples_sql_condition))

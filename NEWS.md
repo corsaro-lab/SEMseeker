@@ -91,6 +91,18 @@
   with `"scale"` and stopped with "missing value where TRUE/FALSE needed". Only
   requests that wrote the column worked.
 
+- **A request without `filter_p_value` or `samples_sql_condition` completes,
+  and its results land in `Inference/`.** Both columns are optional and arrive
+  as `NA` when absent. `filter_p_value` was tested for `NULL` only, so the
+  `NA` reached the save step and stopped the run at its end with "missing
+  value where TRUE/FALSE needed": a request with only the required columns,
+  like the example of `?association_analysis`, could not finish. An absent
+  `filter_p_value` now means `TRUE`, its documented default. An absent
+  `samples_sql_condition` was taken for a condition, so the results were
+  written under `Inference/NA/` and the extraction of results compared the
+  `NA` inside an `if()`; it now names no folder, as an empty condition always
+  did.
+
 - **The signal threshold chart draws its delta labels in PDF.**
   `sem_signal_threshold_per_sample_plot()` labels each excursion with a Greek
   delta, which the default PDF device cannot encode: with `plot_format = "pdf"`
