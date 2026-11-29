@@ -110,6 +110,16 @@
   now stop the run with a message naming the sample. Results computed from
   bedMethyl files that contained 5hmC rows must be run again.
 
+## Repository
+
+- **The repository holds only the package.** The pkgdown site configuration
+  and its workflow moved to the `docs-site` branch, from which the site is
+  built and published; the development tools (test harness, local CI
+  container, dependency analysis, benchmarks) moved out of the repository.
+  `README.md` is now edited directly, without `README.Rmd`. The scripts that
+  build the example datasets are in `inst/scripts/`, and the curated
+  probe-to-DMR table they read is in `inst/extdata/`. No function changes.
+
 # semseeker 0.99.6
 
 ## Breaking changes

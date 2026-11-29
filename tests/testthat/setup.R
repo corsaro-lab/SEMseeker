@@ -28,7 +28,7 @@
 #
 #   one operation in a fresh process          ~1.2 GB
 #   a process that has been working            4.0 - 4.7 GB   <- it plateaus
-#   cost assumed per worker (dev/run-suite.R)  4.6 GB
+#   cost assumed per worker (run-suite.R harness)  4.6 GB
 #
 # It plateaus rather than growing: five processes doing eighteen files each
 # reach the same figure as one process doing eighty-eight. It is STRUCTURE, not
@@ -59,7 +59,7 @@
 #   /sys/fs/cgroup/memory.max            6 GB  <- honours the cgroup
 #   /proc/meminfo MemTotal              49 GB  <- reports the host
 #
-# dev/run-suite.R derives the worker count from the first of each pair. Nothing
+# The run-suite.R harness derives the worker count from the first of each pair. Nothing
 # here should use the second.
 #
 # -----------------------------------------------------------------------------
@@ -113,7 +113,7 @@ utils::data("test_master_features", package = "SEMseeker", envir = environment()
 .trace_step(sprintf("loaded test_master_features: %d probes", nrow(.probe_features_all)))
 
 # ── Beta matrix: real GSE133774 (EPIC 850k, BWS + MLID, 10 samples) ───────
-# Built once by data-raw/build_test_signal_fixture.R; ships in data/.
+# Built once by inst/scripts/build_test_signal_fixture.R; ships in data/.
 # Single source of truth for both automated tests and vignette.
 .trace_step("loading bundled test_signal_gse133774 fixture")
 utils::data("test_signal_gse133774",      package = "SEMseeker", envir = environment())
