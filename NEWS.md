@@ -2,6 +2,20 @@
 
 ## Breaking changes
 
+- **`assoc_bayes_analysis()`, `diagnostic_performance()` and
+  `meta_association_across_studies()` are no longer exported.** None of the
+  three worked on a result folder of this version.
+  `assoc_bayes_analysis()` looked for the pivots as CSV files, which have been
+  parquet since the move to DuckDB, so it wrote nothing; besides, the
+  probability it reported, that a sample is a case given that it is
+  epimutated, was a frequency in the study and depends on how many cases and
+  controls the design enrolled. `diagnostic_performance()` stopped on the
+  argument its own help page described, and ranked regions by a score that
+  adds sensitivity, specificity and a divergence measured on the same
+  samples. `meta_association_across_studies()` refused every call. They stay
+  in the package as internal code until they are rebuilt on a method that
+  can be defended.
+
 - **SEMseeker no longer depends on `polars`.** Every query over the pivots, the
   population markers and the association batch path now runs in DuckDB, which
   is on CRAN; `polars` and the extra repository it needed are gone from

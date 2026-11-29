@@ -582,12 +582,6 @@ meta_association_overlaps_studies(
   pvalue_column = "PVALUE_ADJ_ALL_BH"
 )
 
-# Meta-analysis (combines p-values / effect sizes)
-meta_association_across_studies(
-  studies       = list("~/study_A/", "~/study_B/"),
-  result_folder = "~/meta_results/"
-)
-
 # Subsample stability analysis (bootstrap cohort sub-sampling)
 meta_association_overlaps_subsamples(
   result_folder = "~/semseeker_results/",
@@ -595,61 +589,6 @@ meta_association_overlaps_subsamples(
   fraction      = 0.8
 )
 ```
-
-<hr>
-
-## Complementary: Bayesian posterior probability
-
-While `association_analysis()` reports frequentist p-values / q-values for each
-region, `assoc_bayes_analysis()` provides the *probabilistic complement*: per-region
-posterior probabilities computed via empirical Bayes.
-
-For each `(MARKER, AREA, SUBAREA, AREA_OF_TEST)` it estimates:
-
-- `P(case  | epimutated)` — how likely a sample is a case given the SEM hit
-- `P(control | not-epimutated)` — how likely a sample is a control given absence of the SEM hit
-
-A region is reported as a candidate biomarker when both posteriors exceed the
-configured thresholds (`bayes_case_threshold` and `bayes_control_threshold`).
-Output is written as CSV files under `<result_folder>/Euristic/`, sorted by
-posterior probability.
-
-```{r assoc_bayes_analysis, eval=FALSE}
-assoc_bayes_analysis(
-  result_folder           = "~/semseeker_results/",
-  independent_variable    = "Sample_Group",
-  bayes_case_threshold    = 0.9,   # min P(case | epimutated)
-  bayes_control_threshold = 0.1,   # max P(control | epimutated)
-  parallel_strategy       = "multicore",
-  maxResources            = 90
-)
-```
-
-This is most useful when the frequentist q-value ranking is similar across many
-regions and you want a probability-based criterion to triage candidates. The two
-analyses are independent — running both gives you a frequentist and a Bayesian
-view of the same data.
-
-<hr>
-
-## Diagnostic performance: sensitivity and specificity
-
-For binary outcomes (case vs control), `diagnostic_performance()` computes per-region
-sensitivity, specificity, Jensen-Shannon distance, and a combined diagnostic score —
-treating each SEM mutation as a candidate diagnostic marker.
-
-```{r diagnostic_performance, eval=FALSE}
-diagnostic_performance(
-  combinations         = list(c("CASE_A", "CASE_B")),
-  result_folder        = "~/semseeker_results/",
-  independent_variable = "Sample_Group",
-  parallel_strategy    = "multicore"
-)
-```
-
-Output (per marker) is sorted descending by `SCORE`; the top rows are the
-regions with the most promising diagnostic profile in the studied cohort. CSV
-files are written to `<result_folder>/Euristic/`.
 
 <hr>
 
