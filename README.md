@@ -65,8 +65,8 @@ copy.
 
 ## Quick example
 
-The input values are used as they are: SEMseeker expects beta values, so
-M-values are converted to beta before the call.
+The input values are used as they are: the scale (beta values or M-values)
+is detected from their range.
 
 ```r
 library(SEMseeker)
@@ -110,7 +110,8 @@ vignette("getting-started", package = "SEMseeker")
 
 - Rows are positions (Illumina probe IDs such as `cg00000029`, or genomic
   coordinates); columns are samples.
-- Values are beta values in [0, 1].
+- Values are beta values in [0, 1] or M-values; the scale is detected from
+  the range of the values.
 
 ### Sample sheet
 
