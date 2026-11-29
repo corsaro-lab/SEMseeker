@@ -3,9 +3,16 @@ io_inference_file_name <- function(inference_detail, marker, folder,file_extensi
 {
   ssEnv <- core_get_session_info()
 
-  covariates <- util_split_and_clean(inference_detail$covariates, "\\+")
-  covariates_dummy <- util_split_and_clean(inference_detail$covariates_dummy, "\\+")
-  covariates_pca <- util_boolean_check(inference_detail$covariates_pca)
+  # util_split_and_clean() returns "" for a column the request does not have,
+  # and that "" counted as one dummy covariate and added "_dummy" to the name:
+  # a request written by hand without the optional columns named a file the
+  # analysis never wrote, so every reader called with it found nothing.
+  # The fields are read with exact matching: on a request without a
+  # covariates column, $covariates matched covariates_dummy partially and the
+  # dummy covariates entered the name twice.
+  covariates <- setdiff(util_split_and_clean(inference_detail[["covariates", exact = TRUE]], "\\+"), "")
+  covariates_dummy <- setdiff(util_split_and_clean(inference_detail[["covariates_dummy", exact = TRUE]], "\\+"), "")
+  covariates_pca <- util_boolean_check(inference_detail[["covariates_pca", exact = TRUE]])
   family_test <- util_split_and_clean(inference_detail$family_test)
   transformation_y <- util_split_and_clean(inference_detail$transformation_y)
   inference_detail$independent_variable <- as.character(inference_detail$independent_variable)

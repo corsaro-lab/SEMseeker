@@ -95,6 +95,15 @@
 
 ## Bug fixes
 
+- **The functions that read the results find them with the request as the
+  user wrote it.** A request without the optional `covariates_dummy` column
+  named a result file ending in `_DUMMY`, which the analysis never writes, so
+  a reader called with that request, for example an overlap or an
+  enrichment, found no results and wrote nothing without saying so. A request
+  with `covariates_dummy` but without `covariates` wrote the dummy covariates
+  twice in the name, because the column was matched partially. Both now name
+  the file `association_analysis()` writes.
+
 - **The default `q` correction no longer empties the results of a small
   study.** When `qvalue()` cannot estimate pi0, the proportion of true nulls,
   because a family holds too few p-values, the adjusted column was left `NA`;
