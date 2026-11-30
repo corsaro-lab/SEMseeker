@@ -303,7 +303,9 @@ core_result_folder_genome_build <- function(result_folder) {
 #'
 #' @return the working ssEnvonment
 core_init_env <- function(result_folder, maxResources = 90, ...) {
- 
+
+  # First, before anything can attach a package: core_close_env() restores it.
+  .core_search_path_record()
   gc()
   .core_init_env_check_kwargs(list(...))
   withr::local_options(list(digits = 22))

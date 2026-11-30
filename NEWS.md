@@ -147,6 +147,13 @@
 
 ## Bug fixes
 
+- **A run no longer attaches packages to the caller's session.** With
+  `parallel_strategy = "sequential"`, `association_analysis()` left `doRNG`,
+  `rngtools`, `doFuture`, `foreach` and `future` on the search path: a
+  sequential future runs in the calling process, and the packages of its
+  backend were attached there. The search path is now recorded when a session
+  opens and restored when it closes.
+
 - **The functions that read the results find them with the request as the
   user wrote it.** A request without the optional `covariates_dummy` column
   named a result file ending in `_DUMMY`, which the analysis never writes, so

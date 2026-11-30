@@ -6,8 +6,10 @@ core_close_env <- function()
   # Closing what is not open is not an error. Once a close empties the session
   # this becomes reachable, and it is reached often: these tests close in the
   # body and again from on.exit(), and a caller is entitled to close defensively.
-  if (is.null(ssEnv) || length(ssEnv) == 0L)
+  if (is.null(ssEnv) || length(ssEnv) == 0L) {
+    .core_search_path_restore()
     return(invisible(NULL))
+  }
 
   if (ssEnv$showprogress)
     progressr::handlers()
@@ -17,6 +19,9 @@ core_close_env <- function()
   core_remove_empty_folders(ssEnv$result_folder)
 
   future::plan( future::sequential)
+  # The packages the parallel loops attached to the caller's session go, now
+  # that no loop can need them, and while the log can still say if one stays.
+  .core_search_path_restore()
   # Before the temporary folder goes: the data engine spills inside it.
   io_engine_disconnect()
   unlink(ssEnv$temp_folder,recursive=TRUE)
