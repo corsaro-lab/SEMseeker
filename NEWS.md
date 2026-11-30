@@ -38,6 +38,22 @@
   `util_exploratory_analysis()` is a general exploration of a sample sheet
   and a signal matrix, outside the scope of the package.
 
+- **A model that fails on every area stops the run.** An area whose model
+  failed was skipped with a line in the log, so a model that failed on all of
+  them left a run that ended normally with an empty result. The run now stops
+  with the first error and the number of areas; when only some areas fail, a
+  warning gives their number and they are missing from the result. The change
+  showed that a per-position analysis (`scope = "INSTANCE"`, `areas =
+  "PROBE"`) of sequencing data had never produced a result: the position ids
+  (`1_10000`) start with a digit and did not parse in a model formula. They are
+  prefixed internally now, and the result keeps the real id.
+
+- **`mediation-linear` and `mediation-quantreg` are refused.** Neither had
+  ever produced a result: the first read the wrong data and misread the output
+  of `mediation::mediate()`, the second failed on every area, and the empty
+  result went unnoticed for the reason above. A request naming either stops
+  at the door and points to `mediation-ridge`, which works.
+
 - **SEMseeker no longer depends on `polars`.** Every query over the pivots, the
   population markers and the association batch path now runs in DuckDB, which
   is on CRAN; `polars` and the extra repository it needed are gone from

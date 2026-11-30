@@ -253,6 +253,12 @@ test_that("scope = INSTANCE tests the per-instance artefacts and nothing else", 
   # which is exactly what a collapsed row does not have
   gene_rows <- rows[which(rows$AREA == "GENE" & rows$SUBAREA == "WHOLE"), , drop = FALSE]
   expect_gt(length(unique(gene_rows$AREA_OF_TEST)), 1)
+  # The position ids of this fixture start with a digit ("1_10000"). They did
+  # not parse in a formula, every PROBE area was skipped, and the run still
+  # ended without an error: the rows have to be there, under their real name.
+  probe_rows <- rows[which(rows$AREA == "PROBE"), , drop = FALSE]
+  expect_gt(nrow(probe_rows), 0)
+  expect_true(all(grepl("^[0-9XYM]+_[0-9]+$", probe_rows$AREA_OF_TEST)))
 })
 
 test_that("a request that wants both branches writes two rows, and gets both", {
