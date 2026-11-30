@@ -92,3 +92,37 @@ test_that("the enrichment folder of a request without conditions has no NA segme
   expect_identical(folder, file.path(base, "WEBGESTALT"))
   expect_false(grepl("(^|/)NA(/|$)", folder))
 })
+
+# The readers of the results (overlaps, enrichment, the volcano called on its
+# own) take the request as the user wrote it, not as the validator completed
+# it. A request without covariates_dummy named a file ending in "_DUMMY",
+# which the analysis never writes, so the reader found no results.
+test_that("a request without the covariate columns names the file the analysis writes", {
+  tf <- sem_test_folder()
+  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+
+  written_by_hand <- data.frame(
+    independent_variable = "Sample_Group",
+    family_test          = "wilcoxon",
+    transformation_y     = "none",
+    scope                = "INSTANCE",
+    aggregation          = "SUM",
+    stringsAsFactors     = FALSE)
+  completed <- SEMseeker:::assoc_validate_inference_schema(written_by_hand)
+
+  by_hand_path <- SEMseeker:::io_inference_file_name(written_by_hand[1, ], marker = "MUTATIONS",
+                                                     folder = tf, skip_dir_create = TRUE)
+  completed_path <- SEMseeker:::io_inference_file_name(completed[1, ], marker = "MUTATIONS",
+                                                       folder = tf, skip_dir_create = TRUE)
+  expect_identical(basename(by_hand_path), "MUTATIONS_SAMPLE_GROUP_NONE_WILCOXON.csv")
+  expect_identical(basename(completed_path), "MUTATIONS_SAMPLE_GROUP_NONE_WILCOXON.csv")
+
+  # Dummy covariates that are given still name the file, once: without a
+  # covariates column, $covariates used to match covariates_dummy partially.
+  with_dummy <- written_by_hand
+  with_dummy$covariates_dummy <- "Sex"
+  dummy_path <- SEMseeker:::io_inference_file_name(with_dummy[1, ], marker = "MUTATIONS",
+                                                   folder = tf, skip_dir_create = TRUE)
+  expect_identical(basename(dummy_path), "MUTATIONS_SAMPLE_GROUP_NONE_WILCOXON_SEX_DUMMY.csv")
+})
