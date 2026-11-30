@@ -27,48 +27,12 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features) 
     stop(msg)
   }
 
-  # Vectorized threshold computation via matrixStats (C-level, ~10x faster
-  # than row-wise apply). Scales to 28M positions (whole-genome WGBS).
-  # Caller passes a probe-indexed data.frame or matrix (no PROBE column);
-  # probe IDs live in rownames. as.matrix() forces numeric matrix needed by
-  # matrixStats but is a no-op if input is already a matrix.
-  mat <- if (is.matrix(populationMatrix)) populationMatrix else as.matrix(populationMatrix)
   iqr_times <- as.numeric(ssEnv$iqrTimes)
-
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
-            " Computing thresholds for ", nrow(mat), " positions x ",
-            ncol(mat), " samples (vectorized).")
-
-  q1  <- matrixStats::rowQuantiles(mat, probs = 0.25, na.rm = TRUE)
-  med <- matrixStats::rowMedians(mat, na.rm = TRUE)
-  q3  <- matrixStats::rowQuantiles(mat, probs = 0.75, na.rm = TRUE)
-  iqr <- q3 - q1
-
-  # Tukey's fences, and nothing tighter. They used to be clamped to the minimum
-  # and maximum the Reference observed: with a small Reference that extreme is
-  # tighter than the fence on nearly every probe (all 25 KCNQ1OT1 probes with
-  # six controls), so a sample barely below every control was an epimutation.
-  # The clamp kept the thresholds inside [0, 1] only as a side effect.
-  signal_inferior <- q1 - iqr_times * iqr
-  signal_superior <- q3 + iqr_times * iqr
-
-  # A beta value is a proportion: a fence outside [0, 1] is outside what can be
-  # measured, and would inflate the high - low width DELTAR divides by. M-values
-  # are not bounded and are left as they are.
-  if (identical(io_signal_figure(), "BETA")) {
-    signal_inferior <- pmax(signal_inferior, 0)
-    signal_superior <- pmin(signal_superior, 1)
-  }
-
-  result <- data.frame(
-    signal_inferior_thresholds = signal_inferior,
-    signal_superior_thresholds = signal_superior,
-    signal_median_values       = med,
-    iqr                        = iqr,
-    q1                         = q1,
-    q3                         = q3
-  )
-  rm(mat, q1, med, q3, iqr, signal_inferior, signal_superior)
+            " Computing thresholds for ", nrow(populationMatrix), " positions x ",
+            ncol(populationMatrix), " samples (vectorized).")
+  result <- sem_thresholds_compute(populationMatrix, iqr_times = iqr_times,
+                                   beta_scale = identical(io_signal_figure(), "BETA"))
   gc()
 
   #
@@ -103,4 +67,62 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features) 
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Thresholds defined for: ", nrow(result), " probe_features.")
   gc()
   return(result)
+}
+
+
+#' Tukey fences of a reference matrix, and nothing else
+#'
+#' The rule that defines an outlier, kept apart from where the thresholds are
+#' cached, annotated and read: the thresholds with a subject left out call it
+#' once per subject on a different matrix, and a cache inside it would hand
+#' every subject the thresholds of the first.
+#'
+#' @param reference_matrix numeric matrix (or data frame coercible to one) of
+#'   the reference samples, positions in rows (probe ids or position ids as
+#'   row names), samples in columns. No missing values.
+#' @param iqr_times numeric, the k of the fences Q1 - k IQR and Q3 + k IQR
+#'   (the session's iqrTimes, 3 by default).
+#' @param beta_scale logical, TRUE when the values are beta values: the fences
+#'   are then truncated to [0, 1], the range a proportion can take. M-values
+#'   are unbounded and left as they are.
+#' @return data.frame with one row per position, in the order of the rows of
+#'   reference_matrix and with its row names, and the columns
+#'   signal_inferior_thresholds, signal_superior_thresholds,
+#'   signal_median_values, iqr, q1 and q3. Quartiles are of type 7.
+#' @keywords internal
+#' @noRd
+sem_thresholds_compute <- function(reference_matrix, iqr_times, beta_scale) {
+  # Vectorized via matrixStats (C level, about 10 times faster than a row-wise
+  # apply); it scales to whole-genome inputs. as.matrix() is a no-op on a matrix.
+  values <- if (is.matrix(reference_matrix)) reference_matrix else as.matrix(reference_matrix)
+
+  q1  <- matrixStats::rowQuantiles(values, probs = 0.25, na.rm = TRUE)
+  med <- matrixStats::rowMedians(values, na.rm = TRUE)
+  q3  <- matrixStats::rowQuantiles(values, probs = 0.75, na.rm = TRUE)
+  iqr <- q3 - q1
+
+  # Tukey's fences, and nothing tighter. They used to be clamped to the minimum
+  # and maximum the Reference observed: with a small Reference that extreme is
+  # tighter than the fence on nearly every probe (all 25 KCNQ1OT1 probes with
+  # six controls), so a sample barely below every control was an epimutation.
+  # The clamp kept the thresholds inside [0, 1] only as a side effect.
+  signal_inferior <- q1 - iqr_times * iqr
+  signal_superior <- q3 + iqr_times * iqr
+
+  # A beta value is a proportion: a fence outside [0, 1] is outside what can be
+  # measured, and would inflate the high - low width DELTAR divides by.
+  if (isTRUE(beta_scale)) {
+    signal_inferior <- pmax(signal_inferior, 0)
+    signal_superior <- pmin(signal_superior, 1)
+  }
+
+  data.frame(
+    signal_inferior_thresholds = signal_inferior,
+    signal_superior_thresholds = signal_superior,
+    signal_median_values       = med,
+    iqr                        = iqr,
+    q1                         = q1,
+    q3                         = q3,
+    row.names                  = rownames(values)
+  )
 }
