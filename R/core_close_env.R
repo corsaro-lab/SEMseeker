@@ -8,6 +8,7 @@ core_close_env <- function()
   # body and again from on.exit(), and a caller is entitled to close defensively.
   if (is.null(ssEnv) || length(ssEnv) == 0L) {
     .core_search_path_restore()
+    .core_log_sink_close()
     return(invisible(NULL))
   }
 
@@ -27,6 +28,9 @@ core_close_env <- function()
   unlink(ssEnv$temp_folder,recursive=TRUE)
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Job Completed !")
   core_log_event("DEBUG: --------------------------------------------------------------")
+  # After the last log line: the sink copies the console to the session log,
+  # and the caller's console must be theirs again once the run is over.
+  .core_log_sink_close()
 
   # A close that leaves the session in memory closes nothing. The session is what
   # identifies an analysis, so the next read without a folder would be answered

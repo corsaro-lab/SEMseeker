@@ -176,12 +176,42 @@ core_result_folder_genome_build <- function(result_folder) {
   ssEnv
 }
 
+# The session copies the console to its log with a sink of its own. It used
+# to drop whatever sink was active, the caller's included, and never closed
+# its own: after a run the caller's output kept going to the log of a finished
+# analysis, and the log file stayed open (R CMD check stops on a connection an
+# example leaves open). The session now stacks its sink on top of any other,
+# remembers that it opened it, and core_close_env() removes exactly that one.
 .core_init_env_setup_log_sink <- function(session_folder) {
   if (identical(Sys.getenv("SEMSEEKER_CHILD"), "1")) return(invisible())
-  if (sink.number() != 0) sink(NULL)
+  # A nested open moves the log to the new session folder: its own sink is
+  # replaced, nobody else's.
+  .core_log_sink_close()
   file_name <- paste(as.character(Sys.info()["nodename"]), "_session_output.log", sep = "")
   sink(file.path(session_folder, file_name), split = TRUE, append = TRUE)
+  assign("log_sink_depth", sink.number(), envir = .pkgglobalenv)
   invisible()
+}
+
+#' Remove the sink the session opened, and only that one
+#'
+#' The session records the depth of the sink stack right after opening its
+#' sink. It removes its sink only when it is still the top of the stack: a sink
+#' opened afterwards by someone else would otherwise be the one removed, and
+#' their output would go to the session log. Called by
+#' .core_init_env_setup_log_sink() before opening a new one and by
+#' core_close_env().
+#'
+#' @return Invisibly, TRUE when the session's sink was removed.
+#' @keywords internal
+#' @noRd
+.core_log_sink_close <- function() {
+  own_depth <- .pkgglobalenv$log_sink_depth
+  assign("log_sink_depth", NULL, envir = .pkgglobalenv)
+  if (is.null(own_depth) || sink.number() != own_depth)
+    return(invisible(FALSE))
+  sink()
+  invisible(TRUE)
 }
 
 .core_init_env_setup_progress <- function(showprogress) {
