@@ -32,7 +32,8 @@
 #'   result_folder            = file.path(tempdir(), "semseeker_comparison")
 #' )
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 meta_association_replication <- function(inference_details_origin, inference_details,result_folder,
   maxResources = 90, parallel_strategy  = "multisession",start_fresh = FALSE, ...)
 {

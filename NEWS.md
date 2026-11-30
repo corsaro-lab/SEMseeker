@@ -2,6 +2,42 @@
 
 ## Breaking changes
 
+- **`assoc_bayes_analysis()`, `diagnostic_performance()` and
+  `meta_association_across_studies()` are no longer exported.** None of the
+  three worked on a result folder of this version.
+  `assoc_bayes_analysis()` looked for the pivots as CSV files, which have been
+  parquet since the move to DuckDB, so it wrote nothing; besides, the
+  probability it reported, that a sample is a case given that it is
+  epimutated, was a frequency in the study and depends on how many cases and
+  controls the design enrolled. `diagnostic_performance()` stopped on the
+  argument its own help page described, and ranked regions by a score that
+  adds sensitivity, specificity and a divergence measured on the same
+  samples. `meta_association_across_studies()` refused every call. They stay
+  in the package as internal code until they are rebuilt on a method that
+  can be defended.
+
+- **`meta_association_overlaps_studies()`, `meta_association_overlaps_subsamples()`,
+  `meta_association_replication()`, `meta_enrichment_overlaps_subsamples()`
+  and `sem_coverage_analysis_report()` are no longer exported.** Run on a
+  result folder of this version, none of them produced a result.
+  `meta_association_overlaps_studies()` stopped on the `studies` argument its
+  help page described, wrote nothing for the default areas, and reported a
+  missing combined p-value. `meta_association_overlaps_subsamples()` and
+  `meta_association_replication()` stopped with an error, and
+  `meta_enrichment_overlaps_subsamples()` depends on the same subsample runs.
+  `sem_coverage_analysis_report()` found no region to report on a default run;
+  the coverage charts it was meant to draw are written by every `semseeker()`
+  run. They stay in the package as internal code until they are rebuilt.
+
+- **`core_check_session_compatibility()` and `util_exploratory_analysis()`
+  are no longer exported.** Neither belongs to the three steps the package
+  offers (epimutation detection, association, enrichment).
+  `core_check_session_compatibility()` served the cross-study functions,
+  which are no longer exported, and is still called inside the package
+  before results of different studies are compared.
+  `util_exploratory_analysis()` is a general exploration of a sample sheet
+  and a signal matrix, outside the scope of the package.
+
 - **SEMseeker no longer depends on `polars`.** Every query over the pivots, the
   population markers and the association batch path now runs in DuckDB, which
   is on CRAN; `polars` and the extra repository it needed are gone from

@@ -34,8 +34,8 @@
 #'   signal_data           = beta_matrix
 #' )
 #' }
-#' @export
-#'
+#' @keywords internal
+#' @noRd
 util_exploratory_analysis <- function(categorical_variables,numerical_variables, sample_sheet,signal_data, max_missed_sample_sheet = 0.3,
   max_missed_signal_data = 0.10,sample_id_column="Sample_ID", delete_keyword="REMOVE",
   exploration_phase="0",

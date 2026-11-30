@@ -33,7 +33,8 @@
 #'   independent_variable = "Sample_Group"
 #' )
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 assoc_bayes_analysis <- function(
     result_folder,
     independent_variable    = "Sample_Group",
