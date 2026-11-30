@@ -35,7 +35,7 @@ test_that("an Illumina matrix takes the assembly of its manifest", {
   result_folder <- sem_test_folder()
   on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
 
-  SEMseeker::semseeker(input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
+  SEMseeker::semseeker(reference_mode = "all", input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
                        parallel_strategy = "sequential", areas = "PROBE")
 
   expect_identical(readRDS(file.path(result_folder, "Log", "session_info.rds"))$genome_build, "hg19")
@@ -47,7 +47,7 @@ test_that("an Illumina matrix declared on another assembly is refused, and nothi
   result_folder <- file.path(tempdir(), "build_refused_illumina")
   unlink(result_folder, recursive = TRUE)
 
-  expect_error(SEMseeker::semseeker(input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
+  expect_error(SEMseeker::semseeker(reference_mode = "all", input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
                                     genome_build = "hg38"),
                "does not match the Illumina manifest.*hg19")
   expect_false(dir.exists(result_folder))
@@ -58,10 +58,10 @@ test_that("coordinate input without an assembly is refused, and nothing is writt
   result_folder <- file.path(tempdir(), "build_refused_coordinates")
   unlink(result_folder, recursive = TRUE)
 
-  expect_error(SEMseeker::semseeker(input = .build_coordinates(probes), sample_sheet = probes$sample_sheet,
+  expect_error(SEMseeker::semseeker(reference_mode = "all", input = .build_coordinates(probes), sample_sheet = probes$sample_sheet,
                                     result_folder = result_folder),
                "genome_build is required for coordinate input")
-  expect_error(SEMseeker::semseeker(input = c("a.bed", "b.bed"), sample_sheet = probes$sample_sheet,
+  expect_error(SEMseeker::semseeker(reference_mode = "all", input = c("a.bed", "b.bed"), sample_sheet = probes$sample_sheet,
                                     result_folder = result_folder, tech = "LONGREAD"),
                "genome_build is required for coordinate input")
   expect_false(dir.exists(result_folder))
@@ -73,7 +73,7 @@ test_that("coordinate input runs on the assembly declared", {
   result_folder <- sem_test_folder()
   on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
 
-  SEMseeker::semseeker(input = .build_coordinates(probes), sample_sheet = probes$sample_sheet, result_folder = result_folder,
+  SEMseeker::semseeker(reference_mode = "all", input = .build_coordinates(probes), sample_sheet = probes$sample_sheet, result_folder = result_folder,
                        genome_build = "hg38", parallel_strategy = "sequential", areas = "PROBE")
 
   expect_identical(readRDS(file.path(result_folder, "Log", "session_info.rds"))$genome_build, "hg38")
@@ -85,7 +85,7 @@ test_that("an assembly SEMseeker does not know is refused with the values allowe
   result_folder <- file.path(tempdir(), "build_refused_unknown")
   unlink(result_folder, recursive = TRUE)
 
-  expect_error(SEMseeker::semseeker(input = .build_coordinates(probes), sample_sheet = probes$sample_sheet,
+  expect_error(SEMseeker::semseeker(reference_mode = "all", input = .build_coordinates(probes), sample_sheet = probes$sample_sheet,
                                     result_folder = result_folder, genome_build = "hg37"),
                "genome_build must be one of 'hg19', 'hg38', 'mm10', 'legacy'; got 'hg37'")
   expect_false(dir.exists(result_folder))
@@ -96,7 +96,7 @@ test_that("a result folder keeps the assembly of its first run for good", {
   probes <- .build_probes()
   result_folder <- sem_test_folder()
   on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
-  run_on <- function(...) SEMseeker::semseeker(input = .build_coordinates(probes), sample_sheet = probes$sample_sheet,
+  run_on <- function(...) SEMseeker::semseeker(reference_mode = "all", input = .build_coordinates(probes), sample_sheet = probes$sample_sheet,
                                                result_folder = result_folder, parallel_strategy = "sequential", areas = "PROBE", ...)
   recorded_build <- function() readRDS(file.path(result_folder, "Log", "session_info.rds"))$genome_build
 

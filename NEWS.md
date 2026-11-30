@@ -54,6 +54,25 @@
   result went unnoticed for the reason above. A request naming either stops
   at the door and points to `mediation-ridge`, which works.
 
+- **A sample in the Reference and in a compared group needs
+  `reference_mode`.** A sample listed both in the Reference and in a group
+  compared with it was judged on thresholds it had helped build, and lost
+  calls: with six reference samples most of them, and with four or fewer it
+  could never be called. `semseeker()` now asks how to judge such a sample:
+  `reference_mode = "leave_one_out"` computes its thresholds on the Reference
+  without it, `reference_mode = "all"` keeps the whole Reference and
+  reproduces earlier results. A sheet with such samples and no
+  `reference_mode` is refused before anything is written, and every run
+  reports, for each of them, the calls it has with the two sets of
+  thresholds. Samples only in the Reference build the thresholds and are no
+  longer written to the marker pivots. A sample listed twice in the
+  Reference, or in two groups other than the Reference, is refused. The
+  Reference no longer needs four samples: two values left to compute the
+  quartiles are enough, and the run reports the cost of a small Reference
+  instead of refusing it. `leave_one_out` runs in the default bulk engine;
+  with `bulk_population = FALSE` it is refused. A result folder keeps the
+  mode of its first run.
+
 - **SEMseeker no longer depends on `polars`.** Every query over the pivots, the
   population markers and the association batch path now runs in DuckDB, which
   is on CRAN; `polars` and the extra repository it needed are gone from

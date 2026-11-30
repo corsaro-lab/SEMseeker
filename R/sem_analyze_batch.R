@@ -172,9 +172,11 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
               " post-ref-collect mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
               " dim=", nrow(referencePopulationMatrix), "x", ncol(referencePopulationMatrix))
 
+    left_out_ids <- .sem_batch_left_out_ids(sample_sheet, colnames(referencePopulationMatrix))
     populationControlRangeBetaValues <- as.data.frame(
-      sem_signal_range_values(referencePopulationMatrix, batch_id, probe_features)
+      sem_signal_range_values(referencePopulationMatrix, batch_id, probe_features, left_out_ids)
     )
+    .sem_batch_bias_report(sample_sheet, referencePopulationMatrix)
     rm(referencePopulationMatrix); gc()
     core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " post-thresholds mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
@@ -198,7 +200,8 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
         signal_data       = NULL,
         sample_sheet      = sample_sheet,
         signal_thresholds = populationControlRangeBetaValues,
-        probe_features    = probe_features
+        probe_features    = probe_features,
+        left_out_ids      = left_out_ids
       )
       # 2026-06-09: release the thresholds R data.frame after
       # the bulk pass - sem_analyze_population_bulk registered the data with
@@ -219,6 +222,9 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     # bounded by population size.
     for (i in seq_along(ssEnv$keys_sample_groups[, 1])) {
       sample_group <- ssEnv$keys_sample_groups[i, 1]
+      # After the cleanup the Reference holds only pure reference samples:
+      # they build the thresholds and are not judged by them.
+      if (identical(as.character(sample_group), "Reference")) next
       populationSampleSheet <- sample_sheet[sample_sheet$Sample_Group == sample_group, ]
       populationMatrixColumns <- intersect(sample_cols, populationSampleSheet$Sample_ID)
 
@@ -335,8 +341,10 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
 
   core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
             " pre-thresholds   mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
+  left_out_ids <- .sem_batch_left_out_ids(sample_sheet, colnames(referencePopulationMatrix))
   populationControlRangeBetaValues <- as.data.frame(
-    sem_signal_range_values(referencePopulationMatrix, batch_id, probe_features))
+    sem_signal_range_values(referencePopulationMatrix, batch_id, probe_features, left_out_ids))
+  .sem_batch_bias_report(sample_sheet, referencePopulationMatrix)
   core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
             " post-thresholds  mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
   rm(referencePopulationMatrix); gc()
@@ -353,7 +361,8 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
       signal_data       = signal_data,
       sample_sheet      = sample_sheet,
       signal_thresholds = populationControlRangeBetaValues,
-      probe_features    = probe_features
+      probe_features    = probe_features,
+      left_out_ids      = left_out_ids
     )
     core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " Batch completed (bulk mode):", batch_id)
@@ -363,6 +372,9 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   i <- 0
   for (i in seq_along(ssEnv$keys_sample_groups[, 1])) {
     sample_group <- ssEnv$keys_sample_groups[i, 1]
+    # After the cleanup the Reference holds only pure reference samples:
+    # they build the thresholds and are not judged by them.
+    if (identical(as.character(sample_group), "Reference")) next
     populationSampleSheet <- sample_sheet[sample_sheet$Sample_Group == sample_group, ]
     populationMatrixColumns <- intersect(colnames(signal_data), populationSampleSheet$Sample_ID)
 
@@ -388,4 +400,39 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   }
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " Batch completed:", batch_id)
+}
+
+
+#' The two-role samples that get thresholds of their own in this batch
+#'
+#' @param sample_sheet the batch's sample sheet before the cleanup that drops
+#'   the Reference rows of two-role samples (both rows are needed to see the
+#'   two roles).
+#' @param reference_columns the Sample_ID columns of the reference matrix.
+#' @return character vector: the two-role samples of the batch when the
+#'   session's reference_mode is "leave_one_out", empty otherwise.
+#' @keywords internal
+#' @noRd
+.sem_batch_left_out_ids <- function(sample_sheet, reference_columns) {
+  ssEnv <- core_get_session_info()
+  if (!identical(ssEnv$reference_mode, "leave_one_out"))
+    return(character(0))
+  intersect(sem_reference_roles(sample_sheet)$two_role_ids, reference_columns)
+}
+
+#' Report the bias of the whole reference for the two-role samples of a batch
+#'
+#' @param sample_sheet the batch's sample sheet before the cleanup.
+#' @param reference_matrix the reference matrix of the batch, Sample_ID in the
+#'   columns.
+#' @return Invisibly, what sem_reference_bias_report() returns.
+#' @keywords internal
+#' @noRd
+.sem_batch_bias_report <- function(sample_sheet, reference_matrix) {
+  ssEnv <- core_get_session_info()
+  two_role_ids <- sem_reference_roles(sample_sheet)$two_role_ids
+  sem_reference_bias_report(reference_matrix, two_role_ids,
+                            reference_mode = if (is.null(ssEnv$reference_mode)) "all" else ssEnv$reference_mode,
+                            iqr_times = as.numeric(ssEnv$iqrTimes),
+                            beta_scale = identical(io_signal_figure(), "BETA"))
 }

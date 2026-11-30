@@ -162,8 +162,9 @@ A data frame with at least these columns:
 | `Sample_ID` | Sample identifier, matching the column names of the beta matrix |
 | `Sample_Group` | One of `"Reference"`, `"Control"`, `"Case"` |
 
-Each of the three groups needs at least four samples. Further columns
-(phenotypes, covariates) are kept and are what `association_analysis()` tests.
+`Case` and `Control` need at least four samples each; the `Reference` needs
+at least two values to compute the quartiles. Further columns (phenotypes,
+covariates) are kept and are what `association_analysis()` tests.
 
 ```{r sample_sheet}
 # Example: the sample sheet of the same subset, prepared in the hidden setup
@@ -172,9 +173,22 @@ head(sample_sheet[, c("Sample_ID", "Sample_Group")])
 table(sample_sheet$Sample_Group)
 ```
 
-> **Tip:** If you have no independent reference population, repeat the
-> Control rows with `Sample_Group = "Reference"`: the same `Sample_ID` in two
-> groups is accepted.
+If you have no independent reference population, repeat the Control rows
+with `Sample_Group = "Reference"`, as this sheet does: CTRL01 to CTRL06 are
+both Reference and Control. A sample with two roles would be judged on
+thresholds it helped build, and lose calls: with six reference samples most of
+them, with four or fewer all of them. `semseeker()` therefore asks how to
+judge it, and refuses the run until `reference_mode` says:
+
+- `"leave_one_out"`: each two-role sample is judged on thresholds computed
+  from the Reference without it. This is the recommended choice.
+- `"all"`: every sample is judged on the whole Reference, itself included.
+  It reproduces the results of earlier versions.
+
+Either way the run reports, for each two-role sample, how many calls it has
+with the two sets of thresholds. Samples only in the Reference build the
+thresholds and are not in the results; samples only in `Case` or `Control`
+are judged on the whole Reference in both modes.
 
 <hr>
 
@@ -189,9 +203,10 @@ to be normalised already.
 library(SEMseeker)
 
 semseeker(
-  input         = beta_matrix,
-  sample_sheet  = sample_sheet,
-  result_folder = "~/semseeker_results/"
+  input          = beta_matrix,
+  sample_sheet   = sample_sheet,
+  result_folder  = "~/semseeker_results/",
+  reference_mode = "leave_one_out"
 )
 ```
 
@@ -199,6 +214,7 @@ semseeker(
 
 | Parameter | Default | Description |
 |---|---|---|
+| `reference_mode` | none | `"leave_one_out"` or `"all"`; required when a sample is both in the Reference and in another group |
 | `parallel_strategy` | `"sequential"` | Parallelisation backend (`"sequential"`, `"multisession"`, `"cluster"`) |
 | `maxResources` | `90` | % of CPU cores to use |
 | `iqrTimes` | `3` | IQR multiplier for the reference thresholds |
@@ -219,6 +235,7 @@ semseeker(
   input             = beta_matrix,
   sample_sheet      = sample_sheet,
   result_folder     = "~/semseeker_results/",
+  reference_mode    = "leave_one_out",
   parallel_strategy = "sequential",
   areas             = "PROBE",
   markers           = c("MUTATIONS", "LESIONS")

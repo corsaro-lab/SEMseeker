@@ -19,18 +19,25 @@
 #'
 #' @param signal_data kept for the signature of sem_analyze_population();
 #'   not used, the signal is read from the SIGNAL POSITION pivot
-#' @param sample_sheet kept for the same signature; not used, the samples are
-#'   the columns of the SIGNAL pivot
+#' @param sample_sheet the batch's sample sheet after the cleanup: the samples
+#'   it lists in the Reference are pure reference samples, which build the
+#'   thresholds and are not written to the marker pivots; the samples judged
+#'   are the other columns of the SIGNAL pivot
 #' @param signal_thresholds data.frame with CHR, START, END,
 #'   signal_superior_thresholds (high) and signal_inferior_thresholds (low),
-#'   one row per position
+#'   one row per position, plus the thresholds of each left-out sample in the
+#'   columns named by sem_thresholds_columns()
 #' @param probe_features kept for the same signature; not used
+#' @param left_out_ids character vector of the two-role samples judged on
+#'   thresholds computed without them (reference_mode = "leave_one_out");
+#'   empty by default, every sample then reads the common thresholds
 #' @return NULL, invisibly; the side effect is the marker pivots
 #'
 #' @keywords internal
 #' @noRd
 sem_analyze_population_bulk <- function(signal_data, sample_sheet,
-                                    signal_thresholds, probe_features) {
+                                    signal_thresholds, probe_features,
+                                    left_out_ids = character(0)) {
 
   ssEnv <- core_get_session_info()
   start_time <- Sys.time()
@@ -81,7 +88,10 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
   # engine. CHR as text and START/END as integers, the types of the pivot.
   connection <- io_engine_connection()
   thresholds_view <- paste0("thresholds_", gsub("[^A-Za-z0-9]", "", basename(tempfile(""))))
-  duckdb::duckdb_register(connection, thresholds_view, data.frame(
+  # The common thresholds are .HIGH and .LOW; a left-out sample has its own
+  # pair, .HIGH_<i> and .LOW_<i>, i its position in left_out_ids. Each sample
+  # column reads its pair through threshold_pair() below.
+  thresholds_frame <- data.frame(
     CHR   = as.character(signal_thresholds$CHR),
     START = as.integer(signal_thresholds$START),
     END   = as.integer(signal_thresholds$END),
@@ -89,7 +99,17 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
     .LOW  = signal_thresholds$signal_inferior_thresholds,
     stringsAsFactors = FALSE,
     check.names      = FALSE
-  ))
+  )
+  for (left_out_index in seq_along(left_out_ids)) {
+    subject_columns <- sem_thresholds_columns(left_out_ids[left_out_index], left_out_ids)
+    if (!all(subject_columns %in% colnames(signal_thresholds)))
+      stop("[sem_analyze_population_bulk] no thresholds without ", left_out_ids[left_out_index],
+           " in the thresholds table.")
+    thresholds_frame[[paste0(".HIGH_", left_out_index)]] <- signal_thresholds[[subject_columns[["high"]]]]
+    thresholds_frame[[paste0(".LOW_", left_out_index)]]  <- signal_thresholds[[subject_columns[["low"]]]]
+  }
+  duckdb::duckdb_register(connection, thresholds_view, thresholds_frame)
+  rm(thresholds_frame)
   on.exit(duckdb::duckdb_unregister(connection, thresholds_view), add = TRUE)
   n_thr_positions <- nrow(signal_thresholds)
   rm(signal_thresholds)
@@ -117,6 +137,16 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
 
   signal_pivot_columns <- pivot_columns(signal_pivot_path)
   sample_cols <- setdiff(signal_pivot_columns, c("CHR", "START", "END", ".HIGH", ".LOW"))
+  # Pure reference samples build the thresholds and are not judged by them.
+  pure_reference_ids <- if (is.null(sample_sheet)) character(0) else
+    as.character(sample_sheet$Sample_ID[sample_sheet$Sample_Group == "Reference"])
+  sample_cols <- setdiff(sample_cols, pure_reference_ids)
+  # The high and low threshold expressions that judge one sample.
+  threshold_pair <- function(sample_name) {
+    left_out_index <- match(sample_name, left_out_ids)
+    suffix <- if (is.na(left_out_index)) "" else paste0("_", left_out_index)
+    c(high = sprintf('thresholds.".HIGH%s"', suffix), low = sprintf('thresholds.".LOW%s"', suffix))
+  }
   coordinates_sql <- 'signal.CHR, signal.START, signal."END"'
   signal_join <- sprintf('read_parquet(%s) AS signal JOIN %s AS thresholds
                           ON CAST(signal.CHR AS VARCHAR) = thresholds.CHR AND signal.START = thresholds.START AND signal."END" = thresholds."END"',
@@ -138,7 +168,8 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
     t0 <- Sys.time()
     deltas_sql <- vapply(sample_cols, function(sample_name) {
       column <- paste0("signal.", quote_name(sample_name))
-      difference <- if (figure == "HYPER") paste(column, "- thresholds.\".HIGH\"") else paste("thresholds.\".LOW\" -", column)
+      pair <- threshold_pair(sample_name)
+      difference <- if (figure == "HYPER") paste(column, "-", pair[["high"]]) else paste(pair[["low"]], "-", column)
       paste(floor_at_zero(difference), "AS", quote_name(sample_name))
     }, character(1))
     write_pivot(paste(c(coordinates_sql, deltas_sql), collapse = ", "), signal_join, deltas_path)
@@ -181,9 +212,11 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
                            quote_text(deltas_path), thresholds_view)
     # the range of the reference, floored at 1e-9 so a constant probe does
     # not divide by zero, as in sem_deltar_single_sample()
-    range_sql <- 'CASE WHEN (thresholds.".HIGH" - thresholds.".LOW") IS NULL THEN NULL ELSE greatest(thresholds.".HIGH" - thresholds.".LOW", 1e-9) END'
+    # The width each sample divides by is that of its own thresholds.
+    range_sql <- function(pair)
+      sprintf('CASE WHEN (%1$s - %2$s) IS NULL THEN NULL ELSE greatest(%1$s - %2$s, 1e-9) END', pair[["high"]], pair[["low"]])
     deltar_sql <- vapply(sample_cols, function(sample_name)
-      sprintf("signal.%1$s / (%2$s) AS %1$s", quote_name(sample_name), range_sql), character(1))
+      sprintf("signal.%1$s / (%2$s) AS %1$s", quote_name(sample_name), range_sql(threshold_pair(sample_name))), character(1))
     write_pivot(paste(c(coordinates_sql, deltar_sql), collapse = ", "), deltas_join, deltar_path)
     core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " [bulk] DELTAR_", figure, " written in ",

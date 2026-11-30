@@ -10,7 +10,7 @@ test_that("semeeker", {
   # the INSTALLED package, which makes load_all-time test runs fail on
   # post-merge signature changes (e.g. io_bed_file_name(skip_dir_create)).
   # Same rationale as test-e2e_association_analysis.R.
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input         = signal_data,
     sample_sheet  = mySampleSheet,
     result_folder = tempFolder,

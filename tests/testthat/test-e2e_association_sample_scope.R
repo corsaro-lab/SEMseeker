@@ -23,7 +23,7 @@ test_that("scope SAMPLE: the statistic uses every sample, the first one included
   samples <- mySampleSheet
   samples$Phenotest <- seq_len(nrow(samples)) * 1.5 + (seq_len(nrow(samples)) %% 3)
 
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = signal_data,
     sample_sheet      = samples,
     result_folder     = tempFolder,

@@ -41,7 +41,7 @@ test_that("sample_sheet_result.csv has populated burden columns for all discrete
   # inpute="median" is defensive: harmless when the input has no NAs (the
   # guard at inpute_missing_values.R:7 short-circuits), useful if a future
   # signal generator introduces them.
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = syn$signal,
     sample_sheet      = syn$samples,
     result_folder     = tempFolder,
@@ -264,7 +264,7 @@ test_that("burden survives mixed-case Sample_IDs and a polluted global temp_resu
                     stringsAsFactors = FALSE),
          envir = globalenv())
 
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = sig,
     sample_sheet      = sheet,
     result_folder     = tempFolder,
