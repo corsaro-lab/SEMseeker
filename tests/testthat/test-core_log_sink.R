@@ -13,9 +13,17 @@
   rownames(connections)
 }
 
+# Earlier test files open sessions and leave them open: a session closes when
+# the next one opens. Each test starts from no session, so that what it counts
+# is its own sink and its own log file.
+.close_previous_session <- function() {
+  SEMseeker:::.core_log_sink_close()
+}
+
 test_that("a session removes its log sink and closes its log file", {
   tf <- sem_test_folder()
   on.exit(unlink(tf, recursive = TRUE), add = TRUE)
+  .close_previous_session()
   sinks_before <- sink.number()
   connections_before <- .open_connections()
 
@@ -32,6 +40,7 @@ test_that("a sink of the caller survives a session", {
   tf <- sem_test_folder()
   caller_log <- tempfile(fileext = ".txt")
   on.exit(unlink(c(tf, caller_log), recursive = TRUE), add = TRUE)
+  .close_previous_session()
   sink(caller_log)
   on.exit(if (sink.number() > 0L) sink(), add = TRUE, after = FALSE)
   sinks_with_caller <- sink.number()
@@ -49,6 +58,7 @@ test_that("a sink of the caller survives a session", {
 test_that("a nested open keeps one sink of the session", {
   tf <- sem_test_folder()
   on.exit(unlink(tf, recursive = TRUE), add = TRUE)
+  .close_previous_session()
   sinks_before <- sink.number()
 
   SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE,
