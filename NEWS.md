@@ -166,6 +166,13 @@
 
 ## Bug fixes
 
+- **A run no longer takes over the caller's console.** The session copies the
+  console to its log with a sink, and it removed any sink already active, the
+  caller's included, and never removed its own: after a run the caller's output
+  still went to the log of a finished analysis, and the log file stayed open.
+  The session now adds its sink on top of any other and removes exactly that
+  one when it closes.
+
 - **A run no longer attaches packages to the caller's session.** With
   `parallel_strategy = "sequential"`, `association_analysis()` left `doRNG`,
   `rngtools`, `doFuture`, `foreach` and `future` on the search path: a
