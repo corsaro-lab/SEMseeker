@@ -26,7 +26,7 @@
                           "DELTAQ", "DELTARQ", "DELTAP", "DELTARP")
 
 .run_population_path <- function(result_folder, bulk) {
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = signal_data,
     sample_sheet      = mySampleSheet,
     result_folder     = result_folder,

@@ -3,6 +3,11 @@
 #' @param populationMatrix matrix of methylation for the population under calculation (probes × samples)
 #' @param batch_id character string identifying the batch; used to name the cached parquet output file
 #' @param probe_features data.frame of probe annotations (from anno_probe_features_get) with columns PROBE, CHR, START, END
+#' @param left_out_ids character vector of the two-role samples of a run with
+#'   reference_mode = "leave_one_out" (empty otherwise, the default). For each
+#'   of them the thresholds are computed again on the reference without it and
+#'   added as the columns named by sem_thresholds_columns(); the cache then has
+#'   its own name, so a run of the other mode never reads it.
 #'
 #' @return data.frame of per-probe thresholds with columns signal_inferior_thresholds,
 #'   signal_superior_thresholds, signal_median_values, iqr, q1, q3, CHR, START, END
@@ -10,11 +15,12 @@
 #'   because results are indexed by coordinates only
 #' @importFrom doRNG %dorng%
 
-sem_signal_range_values <- function(populationMatrix, batch_id, probe_features) {
+sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, left_out_ids = character(0)) {
 
   ssEnv <- core_get_session_info()
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Starting signal thresholds calculation.")
-  thresholds_file_name <- io_file_path_build(ssEnv$result_folderData ,c(batch_id, "signal_thresholds"),"parquet")
+  cache_name <- if (length(left_out_ids) > 0L) c(batch_id, "signal_thresholds", "leave_one_out") else c(batch_id, "signal_thresholds")
+  thresholds_file_name <- io_file_path_build(ssEnv$result_folderData, cache_name, "parquet")
   if(file.exists(thresholds_file_name))
   {
     result <- io_read_parquet_frame(thresholds_file_name)
@@ -40,6 +46,21 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features) 
   result$PROBE <- rownames(populationMatrix)
   if(nrow(result) != nrow(populationMatrix))
     stop("I'M STOPPING HERE, No thresholds defined for the population.")
+
+  # Leave-one-out: the same calculator, once per two-role sample, on the
+  # reference without its column. Exact by construction; the rows keep the
+  # order of populationMatrix, so the columns line up with PROBE.
+  for (left_out_id in left_out_ids) {
+    without_sample <- populationMatrix[, colnames(populationMatrix) != left_out_id, drop = FALSE]
+    subject_thresholds <- sem_thresholds_compute(without_sample, iqr_times = iqr_times,
+                                                 beta_scale = identical(io_signal_figure(), "BETA"))
+    subject_columns <- sem_thresholds_columns(left_out_id, left_out_ids)
+    result[[subject_columns[["low"]]]]  <- subject_thresholds$signal_inferior_thresholds
+    result[[subject_columns[["high"]]]] <- subject_thresholds$signal_superior_thresholds
+  }
+  if (length(left_out_ids) > 0L)
+    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Thresholds without each of ",
+                   length(left_out_ids), " two-role samples computed.")
 
   # The thresholds take the probe coordinates and annotation by joining on
   # PROBE: the annotation columns first, then the thresholds, sorted on CHR,
@@ -125,4 +146,26 @@ sem_thresholds_compute <- function(reference_matrix, iqr_times, beta_scale) {
     q3                         = q3,
     row.names                  = rownames(values)
   )
+}
+
+
+#' The threshold columns that judge a sample
+#'
+#' The one place that knows how the thresholds of a sample are named: the
+#' consumers ask here instead of reading a column by name, so that a run with
+#' per-sample thresholds and a run with common ones are read the same way.
+#'
+#' @param sample_id character, the Sample_ID of the sample being judged.
+#' @param left_out_ids character vector of the samples that have thresholds of
+#'   their own (the two-role samples of a leave_one_out run; empty otherwise).
+#' @return Named character vector with elements low and high: the columns of
+#'   the thresholds table with the inferior and the superior threshold of
+#'   sample_id. A sample without thresholds of its own reads the common ones.
+#' @keywords internal
+#' @noRd
+sem_thresholds_columns <- function(sample_id, left_out_ids = character(0)) {
+  if (sample_id %in% left_out_ids)
+    return(c(low  = paste0("signal_inferior_thresholds_without_", sample_id),
+             high = paste0("signal_superior_thresholds_without_", sample_id)))
+  c(low = "signal_inferior_thresholds", high = "signal_superior_thresholds")
 }

@@ -86,7 +86,7 @@ test_that("semseeker() writes the statistics sibling and leaves the sample sheet
     sample_sheet   = mySampleSheet,
     signal_data    = signal_data)
 
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = syn$signal,
     sample_sheet      = syn$samples,
     result_folder     = tempFolder,
@@ -198,7 +198,7 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
   windows  <- c("TSS200", "TSS1500", "1STEXON")
   declared <- c("WHOLE", windows, "PROMOTER")
 
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input               = syn$signal,
     sample_sheet        = syn$samples,
     result_folder       = tempFolder,
@@ -454,7 +454,7 @@ test_that("a retired column stops the analysis instead of testing nothing", {
     sample_sheet   = mySampleSheet,
     signal_data    = signal_data)
 
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = syn$signal,
     sample_sheet      = syn$samples,
     result_folder     = tempFolder,

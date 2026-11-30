@@ -21,7 +21,7 @@ test_that("asking for the DMR area is refused before anything is written", {
   result_folder <- file.path(tempdir(), "regions_refused_dmr")
   unlink(result_folder, recursive = TRUE)
 
-  expect_error(SEMseeker::semseeker(input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
+  expect_error(SEMseeker::semseeker(reference_mode = "all", input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
                                     areas = c("GENE", "DMR")),
                "areas: SEMseeker builds no area 'DMR'. Allowed: GENE, ISLAND, CHR, PROBE, or 'ALL'")
   expect_false(dir.exists(result_folder))
@@ -32,7 +32,7 @@ test_that("asking for the CYTOBAND subarea is refused before anything is written
   result_folder <- file.path(tempdir(), "regions_refused_cytoband")
   unlink(result_folder, recursive = TRUE)
 
-  expect_error(SEMseeker::semseeker(input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
+  expect_error(SEMseeker::semseeker(reference_mode = "all", input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
                                     areas = "CHR", subareas = "CYTOBAND"),
                "subareas: SEMseeker builds no subarea 'CYTOBAND'")
   expect_false(dir.exists(result_folder))
@@ -44,7 +44,7 @@ test_that("a run on every area writes no DMR or CYTOBAND result, and the annotat
   result_folder <- sem_test_folder()
   on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
 
-  SEMseeker::semseeker(input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
+  SEMseeker::semseeker(reference_mode = "all", input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
                        parallel_strategy = "sequential", areas = "ALL", subareas = "WHOLE")
 
   written <- list.files(result_folder, recursive = TRUE)

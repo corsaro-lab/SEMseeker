@@ -14,7 +14,8 @@
 #' millions of positions for thousands of samples.
 #'
 #' @param population data.frame with \code{Sample_ID} and \code{Sample_Group}
-#'   columns identifying the samples to materialise.
+#'   columns identifying the samples to materialise; samples only in the
+#'   Reference are skipped.
 #' @param keys data.frame with \code{MARKER} and \code{FIGURE} columns
 #'   describing which (marker, figure) pivots to build.
 #'
@@ -39,6 +40,10 @@ anno_create_position_pivots <- function(population, keys) {
   if (nrow(keys) == 0L) return(invisible())
 
   pop_clean <- population[!is.na(population$Sample_Group), ]
+  # Pure reference samples build the thresholds and are not judged by them:
+  # they get no column, not even one of zeros, which would read as a sample
+  # without calls.
+  pop_clean <- pop_clean[!(pop_clean$Sample_ID %in% sem_reference_roles(pop_clean)$pure_reference_ids), ]
 
   for (k in seq_len(nrow(keys))) {
 

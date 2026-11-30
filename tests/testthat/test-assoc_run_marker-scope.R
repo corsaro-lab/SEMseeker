@@ -43,7 +43,7 @@
     sample_sheet   = mySampleSheet,
     signal_data    = signal_data)
 
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = syn$signal,
     sample_sheet      = syn$samples,
     result_folder     = tempFolder,

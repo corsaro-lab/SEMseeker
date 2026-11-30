@@ -20,7 +20,7 @@
     demo_probes <- subset(test_master_features, DMR_LABEL %in% c("KCNQ1OT1:TSS-DMR", "H19_IGF2:IG-DMR") &
                             PROBE %in% rownames(test_signal_gse133774))
     result_folder <<- sem_test_folder()
-    SEMseeker::semseeker(input = test_signal_gse133774[demo_probes$PROBE, , drop = FALSE],
+    SEMseeker::semseeker(reference_mode = "all", input = test_signal_gse133774[demo_probes$PROBE, , drop = FALSE],
                          sample_sheet = test_samplesheet_gse133774, result_folder = result_folder,
                          parallel_strategy = "sequential", areas = "PROBE")
     result_folder

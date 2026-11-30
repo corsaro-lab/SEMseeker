@@ -122,10 +122,17 @@ A data frame with at least these columns:
 | `Sample_ID` | Sample identifier, matching the column names of the signal |
 | `Sample_Group` | One of `"Reference"`, `"Control"`, `"Case"` |
 
-Each of the three groups needs at least four samples. The `Reference` group
-defines the expected range of each position. If no separate reference
-population is available, the Control rows can be repeated with
-`Sample_Group = "Reference"`: the same `Sample_ID` in two groups is accepted.
+`Case` and `Control` need at least four samples each. The `Reference` group
+defines the expected range of each position; it needs at least two values to
+compute the quartiles, and the more samples it has, the less each of them
+weighs on the thresholds. If no separate reference population is available,
+the Control rows can be repeated with `Sample_Group = "Reference"`. Such a
+sample has two roles, and `semseeker()` then asks how to judge it:
+`reference_mode = "leave_one_out"` (recommended) computes its thresholds on
+the Reference without it, `reference_mode = "all"` uses the whole Reference,
+itself included, as earlier versions did, at the cost of losing calls. The run
+reports, for each two-role sample, its calls with the two sets of thresholds.
+Samples only in the Reference build the thresholds and are not in the results.
 
 The names of the output files are uppercase.
 

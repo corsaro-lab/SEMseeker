@@ -220,7 +220,7 @@ test_that("enrich_ctdR runs without error on synthetic association results", {
   colnames(local_sig_ep) <- colnames(signal_data)
 
   # ── semseeker ─────────────────────────────────────────────────────────────
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = local_sig_ep,
     sample_sheet      = mySampleSheet,
     result_folder     = tempFolder,

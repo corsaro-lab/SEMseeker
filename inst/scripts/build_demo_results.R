@@ -42,7 +42,7 @@ demo_results_build <- function(result_folder) {
     beta_matrix <- test_signal_gse133774[demo_probes$PROBE, , drop = FALSE]
 
     unlink(result_folder, recursive = TRUE)
-    SEMseeker::semseeker(input = beta_matrix, sample_sheet = test_samplesheet_gse133774,
+    SEMseeker::semseeker(input = beta_matrix, reference_mode = "all", sample_sheet = test_samplesheet_gse133774,
                          result_folder = result_folder, parallel_strategy = "sequential",
                          areas = c("PROBE", "GENE"))
 

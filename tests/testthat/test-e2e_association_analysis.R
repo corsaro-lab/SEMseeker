@@ -134,7 +134,7 @@ test_that("association_analysis at scope SAMPLE runs without error and writes in
   # POSITION area is required so sem_study_summary_total() writes per-sample
   # mutation counts into sample_sheet_result.csv (depth=1 reads that file).
   # "sequential" makes the test work under both devtools::load_all() and CI.
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = local_sig,
     sample_sheet      = local_samples,
     result_folder     = tempFolder,
@@ -220,7 +220,7 @@ test_that("association_analysis at scope SAMPLE runs without error and writes in
   # signal_data has 10 unique columns; mySampleSheet has 16 rows (Reference reuse pattern)
   colnames(local_sig) <- colnames(signal_data)
 
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = local_sig,
     sample_sheet      = mySampleSheet,
     result_folder     = tempFolder,
@@ -451,7 +451,7 @@ test_that("association_analysis skips gracefully when independent_variable absen
   local_sig2 <- as.data.frame(local_sig2)
   colnames(local_sig2) <- colnames(signal_data)
 
-  SEMseeker::semseeker(
+  SEMseeker::semseeker(reference_mode = "all",
     input             = local_sig2,
     sample_sheet      = mySampleSheet,
     result_folder     = tempFolder,

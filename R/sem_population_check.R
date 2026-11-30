@@ -17,10 +17,14 @@ sem_sample_group_check <- function(sample_sheet, signal_data)
 
   result <- NULL
 
+  # The Reference has no minimum here other than the statistical one, two
+  # values for the quartiles on the effective size, which semseeker() checks
+  # before the run (sem_reference_mode_resolve): a small reference is where
+  # judging a sample on thresholds it helped build costs the most, and the run
+  # reports that cost instead of refusing it.
   if((sum(sample_sheet$Sample_Group=="Case", na.rm=TRUE)<=3)
-    || (sum(sample_sheet$Sample_Group=="Control", na.rm=TRUE)<=3)
-    || (sum(sample_sheet$Sample_Group=="Reference", na.rm=TRUE)<=3))
-    return(paste0("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " Sample groups Case, Control and Reference must be present in the sample sheet, not enough samples each group. "))
+    || (sum(sample_sheet$Sample_Group=="Control", na.rm=TRUE)<=3))
+    return(paste0("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " Sample groups Case and Control must be present in the sample sheet with at least four samples each. "))
 
     needColumns <- c("Sample_ID", "Sample_Group")
   missedColumns <- needColumns[!(needColumns %in% colnames(sample_sheet))]

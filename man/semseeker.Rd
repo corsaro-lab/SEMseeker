@@ -11,6 +11,7 @@ semseeker(
   input_type = c("auto", "bedmethyl", "coord_df", "matrix"),
   tech = NULL,
   genome_build = NULL,
+  reference_mode = NULL,
   ...
 )
 }
@@ -44,6 +45,25 @@ declares another one is refused, \code{start_fresh = TRUE} included, and
 one that declares none uses the recorded one. SEMseeker never converts
 coordinates from one assembly to another. Every refusal comes before
 anything is written.}
+
+\item{reference_mode}{How a sample that is both in the Reference and in a
+group compared with it (a two-role sample) is judged:
+\code{"leave_one_out"} on thresholds computed from the Reference without
+it, \code{"all"} on thresholds computed from the whole Reference, itself
+included. A sample judged on thresholds it helped build loses calls: with
+six reference samples most of them, and with four or fewer it can have
+none. The sample sheet says who has two roles (the same \code{Sample_ID}
+in the Reference and in another group); when it has any,
+\code{reference_mode} is required and has no default, and \code{"all"}
+reproduces the results of earlier versions. For each two-role sample the
+run reports the calls it has with each set of thresholds. Samples only in
+the Reference build the thresholds and are not in the results; samples
+only in other groups are judged on the whole Reference in both modes.
+The run is refused, before anything is written, when the Reference lists
+a sample twice, when a sample is in two groups other than the Reference,
+when fewer than two reference values are left to compute the quartiles,
+and, for \code{"leave_one_out"}, with \code{bulk_population = FALSE}. A
+result folder keeps the mode of its first run.}
 
 \item{...}{Additional arguments forwarded to \code{\link{sem_core}}
 and \code{core_init_env()} (e.g. \code{parallel_strategy}, \code{alpha},
