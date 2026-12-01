@@ -12,6 +12,11 @@
 ## Beckwith-Wiedemann family). Areas PROBE and GENE, every marker,
 ## sequential.
 ##
+## The six controls are the Reference too, so reference_mode is
+## "leave_one_out": each control is judged on thresholds computed from the
+## other five. On the whole reference a control would be judged on
+## thresholds it helped build and would lose most of its calls.
+##
 ## What is kept: Data/ (pivots, thresholds, the result sample sheet) and
 ## Log/session_info.rds, the file that makes the folder a SEMseeker result
 ## folder. What is dropped: charts, the console logs and the dated copies of
@@ -42,7 +47,7 @@ demo_results_build <- function(result_folder) {
     beta_matrix <- test_signal_gse133774[demo_probes$PROBE, , drop = FALSE]
 
     unlink(result_folder, recursive = TRUE)
-    SEMseeker::semseeker(input = beta_matrix, reference_mode = "all", sample_sheet = test_samplesheet_gse133774,
+    SEMseeker::semseeker(input = beta_matrix, reference_mode = "leave_one_out", sample_sheet = test_samplesheet_gse133774,
                          result_folder = result_folder, parallel_strategy = "sequential",
                          areas = c("PROBE", "GENE"))
 

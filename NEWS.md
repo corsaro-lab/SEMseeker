@@ -278,6 +278,13 @@
 
 ## Documentation
 
+- **The demo results judge the controls on thresholds without them.** In
+  the result folder that the help examples and the vignettes reopen, the six
+  controls are also the Reference. They were judged on the whole Reference
+  and had almost no calls; the folder is now built with
+  `reference_mode = "leave_one_out"`, so each control is judged on the other
+  five. The calls of the cases do not change.
+
 - **The README matches the code.** The quick example calls `semseeker()`
   with `input`, the argument the function takes, and loads the package as
   `SEMseeker`; the coordinate example gives `genome_build`, which coordinate
