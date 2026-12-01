@@ -26,13 +26,25 @@
 #'
 #' Reads the inference CSV that corresponds to the given `inference_detail`
 #' row (already written by `association_analysis()` into
-#' `<result_folder>/Inference/`), splits it by `(AREA, SUBAREA)`, and
-#' produces one PNG volcano per combination under
-#' `<result_folder>/Chart/VOLCANO/`. Naming mirrors the inference CSV
-#' convention so the visual artifact is one-to-one traceable to the
-#' analytic output:
+#' `<result_folder>/Inference/`), keeps the rows of the request's `scope`
+#' and `aggregation`, and writes PNG volcanoes under
+#' `<result_folder>/Chart/VOLCANO/`. The y axis is the adjusted p-value
+#' (`-log10`); the x axis is the estimate of the tested coefficient for the
+#' regression families and, for the two-group tests, which estimate no
+#' coefficient, the difference of the means (\code{t.test}) or the
+#' rank-biserial correlation, 2A - 1 (\code{wilcoxon}): both are zero under
+#' the null.
 #'
-#'   `<MARKER>_<IV>_<transformation_y>_<family>_<covariates>_<areas_sql_condition>_<AREA>_<SUBAREA>.png`
+#' The two scopes are drawn differently. At `scope = "INSTANCE"` (a
+#' differential analysis) there is one plot per region class and figure, and
+#' a point per instance (gene, island, probe), named
+#'
+#'   `<inference file name>_<AREA>_<SUBAREA>_<FIGURE>.png`
+#'
+#' At `scope = "SAMPLE"` (the epimutation burden) there is one plot per
+#' marker, and a point per region class and figure, named
+#'
+#'   `<inference file name>_SAMPLE_<AGGREGATION>.png`
 #'
 #' (passed through `core_name_cleaning()` which uppercases + replaces
 #' comparison operators with `_GT_` / `_LT_` / `_EQ_` etc.)
@@ -70,9 +82,26 @@
 #'
 #' @export
 #' @examples
-#' # Stub: see vignette('imprinting-disorders', package = 'SEMseeker') for a
-#' # runnable Beckwith-Wiedemann workflow on the GSE133774 subset.
-#' invisible(NULL)
+#' \donttest{
+#' # The demo result folder ships with the package; work on a copy.
+#' result_folder <- file.path(tempdir(), "volcano_example")
+#' dir.create(result_folder, showWarnings = FALSE)
+#' file.copy(system.file("extdata", "demo_results", package = "SEMseeker"),
+#'           result_folder, recursive = TRUE)
+#' result_folder <- file.path(result_folder, "demo_results")
+#' request <- data.frame(independent_variable = "Sample_Group",
+#'                       family_test = "t.test", transformation_y = "none",
+#'                       scope = "INSTANCE", aggregation = "MEAN",
+#'                       filter_p_value = FALSE)
+#' association_analysis(request, result_folder = result_folder,
+#'                      parallel_strategy = "sequential", markers = "DELTARP",
+#'                      areas = "GENE", subareas = "WHOLE",
+#'                      multiple_test_adj = "BH")
+#' # association_analysis() draws the volcano already; called again, it
+#' # redraws it and returns the paths.
+#' assoc_volcano_plot_inference(request, result_folder = result_folder,
+#'                              markers = "DELTARP", overwrite = TRUE)
+#' }
 assoc_volcano_plot_inference <- function(inference_detail,
                                     result_folder,
                                     markers       = NULL,
@@ -92,6 +121,15 @@ assoc_volcano_plot_inference <- function(inference_detail,
   use_ggrepel <- requireNamespace("ggrepel", quietly = TRUE)
 
   ssEnv <- tryCatch(core_get_session_info(), error = function(e) NULL)
+  # Called on its own, after association_analysis() has closed its session,
+  # there is no session: the inference file name could not be built and the
+  # lookup fell back to scanning the folder. Open one on the result folder and
+  # close it on the way out; a session the caller already holds is left alone.
+  if (is.null(ssEnv) || is.null(ssEnv$result_folder)) {
+    core_init_env(result_folder = result_folder)
+    on.exit(core_close_env(), add = TRUE)
+    ssEnv <- core_get_session_info()
+  }
   if (is.null(dpi)) {
     dpi <- if (!is.null(ssEnv$plot_resolution_ppi))
       as.numeric(ssEnv$plot_resolution_ppi) else 600
@@ -121,12 +159,17 @@ assoc_volcano_plot_inference <- function(inference_detail,
   #   1. explicit `pvalue_column` argument (caller override)
   #   2. `inference_detail$pvalue_column` (forward-compat - not yet in
   #      assoc_validate_inference_schema but accepted if user supplies)
-  #   3. default `PVALUE_ADJ_ALL_FDR` - the one column SEMseeker writes
-  #      for every association run regardless of family/engine.
+  #   3. default `PVALUE_ADJ_ALL_<method>`, the widest family adjusted with
+  #      the method the run declared (`multiple_test_adj`). It used to be
+  #      `PVALUE_ADJ_ALL_FDR`, a column no run writes unless it asks for
+  #      `fdr`, so the call association_analysis() makes after every marker
+  #      found no column and drew nothing.
   if (is.null(pvalue_column) || !nzchar(pvalue_column)) {
     pvalue_column <- if (!is.null(inference_detail$pvalue_column) &&
                          nzchar(as.character(inference_detail$pvalue_column)))
-      as.character(inference_detail$pvalue_column) else "PVALUE_ADJ_ALL_FDR"
+      as.character(inference_detail$pvalue_column) else
+      core_name_cleaning(paste0("PVALUE_ADJ_ALL_",
+                                if (!is.null(ssEnv$multiple_test_adj)) ssEnv$multiple_test_adj else "q"))
   }
 
   iv               <- as.character(inference_detail$independent_variable)
@@ -136,7 +179,11 @@ assoc_volcano_plot_inference <- function(inference_detail,
   transformation_y <- as.character(inference_detail$transformation_y)
   if (!nzchar(transformation_y)) transformation_y <- "none"
   areas_sql        <- as.character(inference_detail$areas_sql_condition)
-  if (length(areas_sql) == 0L || !nzchar(areas_sql)) areas_sql <- ""
+  if (!util_condition_given(areas_sql)) areas_sql <- ""
+  # The optional columns arrive as NA when the request leaves them out, and
+  # as.character(NA) printed "NA" into the subtitle.
+  covariates       <- covariates[!is.na(covariates)]
+  covariates_dummy <- covariates_dummy[!is.na(covariates_dummy)]
 
   inference_folder <- file.path(result_folder, "Inference")
   chart_folder     <- io_dir_check_and_create(file.path(result_folder, "Chart"),
@@ -242,18 +289,35 @@ assoc_volcano_plot_inference <- function(inference_detail,
       next
     }
 
+    # One result file holds every request row that shares the variable, the
+    # family and the transformation, whatever its scope and aggregation, so
+    # the rows of the request being drawn are selected by those two
+    # coordinates. Without this a burden row and a per-gene row of the same
+    # family landed in the same plot.
+    for (coordinate in c("scope", "aggregation")) {
+      requested <- inference_detail[[coordinate]]
+      result_column <- toupper(coordinate)
+      if (length(requested) == 1L && !is.na(requested) && nzchar(as.character(requested)) &&
+          result_column %in% colnames(df))
+        df <- df[toupper(as.character(df[[result_column]])) == toupper(as.character(requested)), , drop = FALSE]
+    }
+    if (nrow(df) == 0L) next
+
     # The X axis is the first non-intercept coefficient ESTIMATE. PVALUE
     # (top-level) was set by the engine to the matching coefficient's
     # raw p-value, and PVALUE_ADJ is BH-adjusted on PVALUE. So the
     # *_ESTIMATE column with the same coefficient name as the one driving
     # PVALUE is the right X.
-    estimate_col <- .assoc_volcano_pick_estimate_col(df)
+    estimate_col <- .assoc_volcano_pick_estimate_col(df, family_test)
     if (is.null(estimate_col)) {
       core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " assoc_volcano_plot_inference: ", csv_path,
                 " - could not identify primary ESTIMATE column. Skipping.")
       next
     }
+    x_axis_label <- if (identical(estimate_col, "RANK_BISERIAL_CORRELATION"))
+      "RANK-BISERIAL CORRELATION (2A - 1)" else if (identical(estimate_col, "STATISTIC_PARAMETER"))
+      "DIFFERENCE OF THE MEANS (FIRST - SECOND LEVEL)" else sprintf("ESTIMATE (%s)", estimate_col)
 
     df$._x      <- suppressWarnings(as.numeric(df[[estimate_col]]))
     df$._pval   <- suppressWarnings(as.numeric(df[[pvalue_column]]))
@@ -262,15 +326,35 @@ assoc_volcano_plot_inference <- function(inference_detail,
 
     threshold_y <- -log10(alpha)
 
-    for (area in unique(df$AREA)) {
-      for (subarea in unique(df$SUBAREA[df$AREA == area])) {
-        sub_df <- df[df$AREA == area & df$SUBAREA == subarea, , drop = FALSE]
+    # Two readings of the same plot. At SCOPE = INSTANCE (the differential
+    # analysis) a point is an instance - a gene, an island, a probe - and a
+    # plot holds one region class and one figure, because a hypo and a hyper
+    # call of the same gene are two tests. At SCOPE = SAMPLE (the epimutation
+    # burden) every row of a region class is one test whose AREA_OF_TEST is the
+    # aggregation itself, so one plot per class would hold a single point:
+    # the burden is drawn as one plot whose points are the (class, figure)
+    # pairs, labelled with them.
+    is_burden <- "SCOPE" %in% colnames(df) && all(toupper(as.character(df$SCOPE)) == "SAMPLE")
+    figure_values <- if ("FIGURE" %in% colnames(df)) as.character(df$FIGURE) else rep("", nrow(df))
+    df$._label <- if (is_burden) trimws(paste(df$AREA, df$SUBAREA, figure_values)) else as.character(df$AREA_OF_TEST)
+    panel_keys <- if (is_burden) rep("BURDEN", nrow(df)) else paste(df$AREA, df$SUBAREA, figure_values, sep = "\r")
+
+    for (panel_key in unique(panel_keys)) {
+        sub_df <- df[panel_keys == panel_key, , drop = FALSE]
         sub_df <- sub_df[is.finite(sub_df$._x) & is.finite(sub_df$._y), ,
                           drop = FALSE]
         if (nrow(sub_df) == 0L) next
+        area    <- as.character(sub_df$AREA[1])
+        subarea <- as.character(sub_df$SUBAREA[1])
+        figure  <- if ("FIGURE" %in% colnames(sub_df)) as.character(sub_df$FIGURE[1]) else ""
+        aggregation <- if ("AGGREGATION" %in% colnames(sub_df)) as.character(sub_df$AGGREGATION[1]) else ""
+        name_parts <- if (is_burden) c(csv_basename, "SAMPLE", aggregation) else c(csv_basename, area, subarea, figure)
+        plot_title <- if (is_burden)
+          sprintf("%s - burden (%s) - %s vs %s", marker, aggregation, iv, family_test) else
+          sprintf("%s %s - %s / %s - %s vs %s", marker, figure, area, subarea, iv, family_test)
 
         png_basename <- core_name_cleaning(paste(
-          c(csv_basename, area, subarea), collapse = "_"
+          name_parts[nzchar(name_parts)], collapse = "_"
         ))
         png_path <- file.path(chart_folder, paste0(png_basename, ".png"))
         if (!overwrite && file.exists(png_path)) {
@@ -286,21 +370,24 @@ assoc_volcano_plot_inference <- function(inference_detail,
           ggplot2::geom_hline(yintercept = threshold_y,
                                linetype = "dashed",
                                colour = col_threshold) +
+          # No effect is at zero on every x axis this function draws; the
+          # axis always shows it, so the side of an effect reads at a glance.
+          ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey50") +
+          ggplot2::expand_limits(x = 0) +
           ggplot2::scale_colour_manual(
             values = c("FALSE" = col_nonsignif, "TRUE" = col_signif),
             labels = c("FALSE" = sprintf("%s > %.3g", pvalue_column, alpha),
                        "TRUE"  = sprintf("%s <= %.3g", pvalue_column, alpha)),
             name = NULL) +
           ggplot2::labs(
-            title = util_pretty_label(sprintf(
-              "%s - %s / %s - %s vs %s",
-              marker, area, subarea, iv, family_test)),
+            title = util_pretty_label(plot_title),
             subtitle = util_pretty_label(sprintf(
               "areas_sql=%s | covariates=%s",
               if (nzchar(areas_sql)) areas_sql else "none",
-              paste(c(covariates, covariates_dummy)[
-                nzchar(c(covariates, covariates_dummy))], collapse = " + "))),
-            x = util_pretty_label(sprintf("ESTIMATE (%s)", estimate_col)),
+              if (any(nzchar(c(covariates, covariates_dummy))))
+                paste(c(covariates, covariates_dummy)[nzchar(c(covariates, covariates_dummy))],
+                      collapse = " + ") else "none")),
+            x = util_pretty_label(x_axis_label),
             y = util_pretty_label(sprintf("-log10(%s)", pvalue_column))
           ) +
           ggplot2::theme_bw() +
@@ -314,12 +401,12 @@ assoc_volcano_plot_inference <- function(inference_detail,
             if (use_ggrepel) {
               p <- p + ggrepel::geom_text_repel(
                 data = top_df,
-                ggplot2::aes(label = .data[["AREA_OF_TEST"]]),
+                ggplot2::aes(label = .data[["._label"]]),
                 size = 2.7, max.overlaps = top_n_label, show.legend = FALSE)
             } else {
               p <- p + ggplot2::geom_text(
                 data = top_df,
-                ggplot2::aes(label = .data[["AREA_OF_TEST"]]),
+                ggplot2::aes(label = .data[["._label"]]),
                 size = 2.7, vjust = -0.5, show.legend = FALSE)
             }
           }
@@ -336,7 +423,6 @@ assoc_volcano_plot_inference <- function(inference_detail,
           }
         )
         written <- c(written, png_path)
-      }
     }
   }
 
@@ -353,11 +439,28 @@ assoc_volcano_plot_inference <- function(inference_detail,
 #   2. If not directly inferable, take the first *_ESTIMATE column whose
 #      *_PVALUE column equals PVALUE row-by-row (modulo rounding).
 #   3. Fall back to the first non-INTERCEPT *_ESTIMATE column found.
-.assoc_volcano_pick_estimate_col <- function(df) {
+#   4. With no coefficient at all - the two-group tests, which estimate no
+#      slope - use a signed effect that is 0 under the null, which is what the
+#      x axis of a volcano needs: for t.test the difference of the two means,
+#      which that family stores in STATISTIC_PARAMETER (assoc_test_model()),
+#      and for wilcoxon the rank-biserial correlation, 2A - 1, in [-1, 1].
+#      STATISTIC_PARAMETER is read for t.test only, because other families
+#      store other statistics there. EFFECT_SIZE_ESTIMATE is never used
+#      although its name matches: it is Vargha-Delaney A, centred on 0.5, so
+#      the no-effect line would not be at zero. These files carried no
+#      coefficient, and the volcano skipped them.
+#
+# `family_test` is the family of the request, which decides what
+# STATISTIC_PARAMETER means; NULL when unknown.
+.assoc_volcano_pick_estimate_col <- function(df, family_test = NULL) {
+  group_test_effect <- NULL
+  if (identical(as.character(family_test), "t.test") && "STATISTIC_PARAMETER" %in% colnames(df))
+    group_test_effect <- "STATISTIC_PARAMETER"
+  else if ("RANK_BISERIAL_CORRELATION" %in% colnames(df))
+    group_test_effect <- "RANK_BISERIAL_CORRELATION"
   est_cols <- grep("_ESTIMATE$", colnames(df), value = TRUE)
-  if (length(est_cols) == 0L) return(NULL)
-  est_cols <- est_cols[!grepl("^INTERCEPT|_INTERCEPT_", est_cols)]
-  if (length(est_cols) == 0L) return(NULL)
+  est_cols <- est_cols[!grepl("^INTERCEPT|_INTERCEPT_|^EFFECT_SIZE_ESTIMATE$", est_cols)]
+  if (length(est_cols) == 0L) return(group_test_effect)
   if (!"PVALUE" %in% colnames(df)) return(est_cols[1])
 
   for (ec in est_cols) {

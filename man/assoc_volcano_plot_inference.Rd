@@ -62,20 +62,49 @@ Invisibly, a character vector of the PNG paths written
 \description{
 Reads the inference CSV that corresponds to the given `inference_detail`
 row (already written by `association_analysis()` into
-`<result_folder>/Inference/`), splits it by `(AREA, SUBAREA)`, and
-produces one PNG volcano per combination under
-`<result_folder>/Chart/VOLCANO/`. Naming mirrors the inference CSV
-convention so the visual artifact is one-to-one traceable to the
-analytic output:
+`<result_folder>/Inference/`), keeps the rows of the request's `scope`
+and `aggregation`, and writes PNG volcanoes under
+`<result_folder>/Chart/VOLCANO/`. The y axis is the adjusted p-value
+(`-log10`); the x axis is the estimate of the tested coefficient for the
+regression families and, for the two-group tests, which estimate no
+coefficient, the difference of the means (\code{t.test}) or the
+rank-biserial correlation, 2A - 1 (\code{wilcoxon}): both are zero under
+the null.
 }
 \details{
-`<MARKER>_<IV>_<transformation_y>_<family>_<covariates>_<areas_sql_condition>_<AREA>_<SUBAREA>.png`
+The two scopes are drawn differently. At `scope = "INSTANCE"` (a
+differential analysis) there is one plot per region class and figure, and
+a point per instance (gene, island, probe), named
+
+  `<inference file name>_<AREA>_<SUBAREA>_<FIGURE>.png`
+
+At `scope = "SAMPLE"` (the epimutation burden) there is one plot per
+marker, and a point per region class and figure, named
+
+  `<inference file name>_SAMPLE_<AGGREGATION>.png`
 
 (passed through `core_name_cleaning()` which uppercases + replaces
 comparison operators with `_GT_` / `_LT_` / `_EQ_` etc.)
 }
 \examples{
-# Stub: see vignette('imprinting-disorders', package = 'SEMseeker') for a
-# runnable Beckwith-Wiedemann workflow on the GSE133774 subset.
-invisible(NULL)
+\donttest{
+# The demo result folder ships with the package; work on a copy.
+result_folder <- file.path(tempdir(), "volcano_example")
+dir.create(result_folder, showWarnings = FALSE)
+file.copy(system.file("extdata", "demo_results", package = "SEMseeker"),
+          result_folder, recursive = TRUE)
+result_folder <- file.path(result_folder, "demo_results")
+request <- data.frame(independent_variable = "Sample_Group",
+                      family_test = "t.test", transformation_y = "none",
+                      scope = "INSTANCE", aggregation = "MEAN",
+                      filter_p_value = FALSE)
+association_analysis(request, result_folder = result_folder,
+                     parallel_strategy = "sequential", markers = "DELTARP",
+                     areas = "GENE", subareas = "WHOLE",
+                     multiple_test_adj = "BH")
+# association_analysis() draws the volcano already; called again, it
+# redraws it and returns the paths.
+assoc_volcano_plot_inference(request, result_folder = result_folder,
+                             markers = "DELTARP", overwrite = TRUE)
+}
 }
