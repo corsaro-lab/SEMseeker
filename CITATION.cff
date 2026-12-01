@@ -15,6 +15,7 @@ authors:
     given-names: Luigi
     orcid: "https://orcid.org/0000-0003-1218-230X"
 version: 0.99.6
+date-released: "2026-12-02"
 doi: 10.5281/zenodo.5095416
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/corsaro-lab/SEMseeker"

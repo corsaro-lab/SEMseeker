@@ -1,4 +1,4 @@
-# semseeker 0.99.7 (development)
+# semseeker 0.99.6
 
 ## Breaking changes
 
@@ -140,176 +140,6 @@
   signature. Comparing enrichment across cohorts will come back as a designed
   function once the enrichment backends are settled;
   `meta_enrichment_overlaps_subsamples()` is unchanged.
-
-## New features
-
-- **A demo result folder ships with the package.** `inst/extdata/demo_results`
-  is the output of a small `semseeker()` run on the bundled GSE133774
-  fixture (the probes of two imprinting regions, 16 sample-sheet rows of a
-  Beckwith-Wiedemann family and controls), so the vignettes and the help-page
-  examples can show `association_analysis()` and its plots on real results
-  without running the pipeline first. `inst/scripts/build_demo_results.R`
-  rebuilds it, and a test runs the same recipe and compares every pivot
-  with the shipped one, so the folder cannot drift from what the code
-  produces.
-
-- **Charts and readers reopen a previous run with `result_folder`.**
-  `sem_marker_heatmap_plot()`, `sem_marker_value_per_area_plot()`,
-  `sem_marker_value_per_probe_plot()`, `sem_marker_value_per_sample_plot()`,
-  `sem_signal_threshold_per_sample_plot()`, `sem_probe_select_by_statistic()`,
-  `enrich_term_lollipop_plot()` and `enrich_circos_plot()` used the session
-  left in memory by `semseeker()`, so in a new R session they stopped with
-  "called without result folder!". Naming the folder opens its session; the
-  folder may have been moved or copied, and the options of the run, such as
-  the plot format, are kept. A folder SEMseeker did not write is refused.
-  Without the argument they behave as before.
-
-## Bug fixes
-
-- **A run no longer takes over the caller's console.** The session copies the
-  console to its log with a sink, and it removed any sink already active, the
-  caller's included, and never removed its own: after a run the caller's output
-  still went to the log of a finished analysis, and the log file stayed open.
-  The session now adds its sink on top of any other and removes exactly that
-  one when it closes.
-
-- **A run no longer attaches packages to the caller's session.** With
-  `parallel_strategy = "sequential"`, `association_analysis()` left `doRNG`,
-  `rngtools`, `doFuture`, `foreach` and `future` on the search path: a
-  sequential future runs in the calling process, and the packages of its
-  backend were attached there. The search path is now recorded when a session
-  opens and restored when it closes.
-
-- **The functions that read the results find them with the request as the
-  user wrote it.** A request without the optional `covariates_dummy` column
-  named a result file ending in `_DUMMY`, which the analysis never writes, so
-  a reader called with that request, for example an overlap or an
-  enrichment, found no results and wrote nothing without saying so. A request
-  with `covariates_dummy` but without `covariates` wrote the dummy covariates
-  twice in the name, because the column was matched partially. Both now name
-  the file `association_analysis()` writes.
-
-- **The default `q` correction no longer empties the results of a small
-  study.** When `qvalue()` cannot estimate pi0, the proportion of true nulls,
-  because a family holds too few p-values, the adjusted column was left `NA`;
-  the save step then dropped it as empty, the significance flag became `-Inf`,
-  and `filter_p_value = TRUE`, also a default, discarded every row. The q-value
-  is now computed with pi0 = 1 in that case, which is the Benjamini-Hochberg
-  adjustment (Storey 2002, as the `qvalue` manual states for its `pi0`
-  argument). A warning names the column and the number of families concerned,
-  and the pi0 used is written in `PI0_KEY_Q`, `PI0_SCOPE_Q` and `PI0_ALL_Q`. An
-  adjusted column that cannot be computed is kept as `NA` instead of being
-  dropped, and a flag without values is `NA`, not `-Inf`.
-
-- **The volcano plot is drawn for the two-group tests and for the burden.**
-  `association_analysis()` draws a volcano after every marker, and for most
-  requests it drew nothing: its default p-value column was
-  `PVALUE_ADJ_ALL_FDR`, which a run writes only when it asks for `fdr`, and
-  the x axis looked only for a regression coefficient, which `t.test` and
-  `wilcoxon` do not estimate. The default column is now the widest adjusted
-  one of the run's method, and the two-group tests are drawn on a signed
-  effect that is zero under the null: the difference of the means for
-  `t.test`, the rank-biserial correlation for `wilcoxon`. At
-  `scope = "INSTANCE"` a plot holds one region class and one figure, so hypo
-  and hyper calls of the same gene are no longer mixed; at `scope = "SAMPLE"`
-  the burden is one plot whose points are the region classes and figures. The
-  rows of the request's scope and aggregation are the only ones drawn, and
-  `assoc_volcano_plot_inference()` called on its own opens the session it
-  needs. The example of its help page runs on the demo results.
-
-- **A request without `transformation_x` no longer stops
-  `association_analysis()`.** The column is optional, and an absent optional
-  column is filled with `NA`; building the result file name compared that `NA`
-  with `"scale"` and stopped with "missing value where TRUE/FALSE needed". Only
-  requests that wrote the column worked.
-
-- **A request without `filter_p_value` or `samples_sql_condition` completes,
-  and its results land in `Inference/`.** Both columns are optional and arrive
-  as `NA` when absent. `filter_p_value` was tested for `NULL` only, so the
-  `NA` reached the save step and stopped the run at its end with "missing
-  value where TRUE/FALSE needed": a request with only the required columns,
-  like the example of `?association_analysis`, could not finish. An absent
-  `filter_p_value` now means `TRUE`, its documented default. An absent
-  `samples_sql_condition` was taken for a condition, so the results were
-  written under `Inference/NA/` and the extraction of results compared the
-  `NA` inside an `if()`; it now names no folder, as an empty condition always
-  did. The same `NA` became a folder named `NA` under `Chart/` (comparison,
-  correlation and fitted-model plots), `Enrichment/`, `Phenotype/` and the
-  overlap analyses, for any of the three optional conditions
-  (`samples_sql_condition`, `areas_sql_condition`,
-  `association_results_sql_condition`); an absent condition now adds no
-  folder there either. Enrichment results written by an earlier version under
-  those `NA` folders are not found by this one and are computed again.
-
-- **The signal threshold chart draws its delta labels in PDF.**
-  `sem_signal_threshold_per_sample_plot()` labels each excursion with a Greek
-  delta, which the default PDF device cannot encode: with `plot_format = "pdf"`
-  the label came out with a substituted glyph and a warning, or the call
-  stopped where warnings are errors. The delta is now drawn as a plotmath
-  symbol, which every graphics device can render, so a PDF is correct on any
-  system without cairo or XQuartz; the other formats are unchanged.
-
-- **An object called `existing_db` in the workspace no longer stops the
-  enrichment.** The ctdR, STRINGdb, Phenolyzer with STRINGdb and pathfindR
-  backends of `enrichment_analysis()` looked for a name `existing_db` up to the
-  global environment and, when they found one, read a table that nothing
-  defined. The branch is removed; resuming an enrichment already on disk works
-  as before.
-
-- **bedMethyl input reads the 5mC rows only.** `modkit pileup` writes one row
-  per modification at the same position, 5mC (`m`) and 5hmC (`h`). Every row
-  was read, so a file holding both gave a position two values, and joining
-  several such files multiplied the rows. SEMseeker measures methylation: the
-  reader now keeps the rows with code `m` and ignores the others, so a standard
-  `modkit pileup` output is read as it is. A file with no 5mC row, a 5mC
-  position repeated within one file, and two files given the same sample id
-  now stop the run with a message naming the sample. Results computed from
-  bedMethyl files that contained 5hmC rows must be run again.
-
-## Repository
-
-- **The repository holds only the package.** The pkgdown site configuration
-  and its workflow moved to the `docs-site` branch, from which the site is
-  built and published; the development tools (test harness, local CI
-  container, dependency analysis, benchmarks) moved out of the repository.
-  `README.md` is now edited directly, without `README.Rmd`. The scripts that
-  build the example datasets are in `inst/scripts/`, and the curated
-  probe-to-DMR table they read is in `inst/extdata/`. No function changes.
-
-## Documentation
-
-- **The demo results judge the controls on thresholds without them.** In
-  the result folder that the help examples and the vignettes reopen, the six
-  controls are also the Reference. They were judged on the whole Reference
-  and had almost no calls; the folder is now built with
-  `reference_mode = "leave_one_out"`, so each control is judged on the other
-  five. The calls of the cases do not change.
-
-- **The README matches the code.** The quick example calls `semseeker()`
-  with `input`, the argument the function takes, and loads the package as
-  `SEMseeker`; the coordinate example gives `genome_build`, which coordinate
-  inputs require. The sample sheet section states the two required columns
-  and the minimum of four samples per group, and the output section describes
-  the Parquet pivots under `Data/Pivots/` instead of per-sample BED files,
-  which the default engine does not write. The dependency list, which no
-  longer matched `DESCRIPTION`, is gone: the installer resolves the
-  dependencies.
-
-- **The getting-started vignette matches the code.** The table of
-  `semseeker()` parameters gives the real defaults (`parallel_strategy`
-  `"sequential"`, `sex_chromosome_remove` `FALSE`, every area and every
-  marker) and the argument name `markers`, where `marker` was refused as
-  unknown; it adds `subareas`, `LESIONS_BP` and `coverage_minimum`. The
-  output section describes what a run writes, without the per-sample BED
-  files the default engine does not produce, and the examples read the pivots
-  by their real names with `nanoparquet`. The association example uses `scope`
-  and `aggregation` in place of the removed `depth_analysis`, and names the
-  marker through `markers`. The sample sheet section drops `Sample_Name`,
-  which is not required, and states the minimum of four samples per group.
-
-# semseeker 0.99.6
-
-## Breaking changes
 
 - **SEMseeker requires `polars` below 2.0.** polars 2.0 gives different names
   to the columns of files read without a header, which made the construction of
@@ -471,6 +301,27 @@
   either drew everything or selected by position in the row order of a file.
 
 ## New features
+
+- **A demo result folder ships with the package.** `inst/extdata/demo_results`
+  is the output of a small `semseeker()` run on the bundled GSE133774
+  fixture (the probes of two imprinting regions, 16 sample-sheet rows of a
+  Beckwith-Wiedemann family and controls), so the vignettes and the help-page
+  examples can show `association_analysis()` and its plots on real results
+  without running the pipeline first. `inst/scripts/build_demo_results.R`
+  rebuilds it, and a test runs the same recipe and compares every pivot
+  with the shipped one, so the folder cannot drift from what the code
+  produces.
+
+- **Charts and readers reopen a previous run with `result_folder`.**
+  `sem_marker_heatmap_plot()`, `sem_marker_value_per_area_plot()`,
+  `sem_marker_value_per_probe_plot()`, `sem_marker_value_per_sample_plot()`,
+  `sem_signal_threshold_per_sample_plot()`, `sem_probe_select_by_statistic()`,
+  `enrich_term_lollipop_plot()` and `enrich_circos_plot()` used the session
+  left in memory by `semseeker()`, so in a new R session they stopped with
+  "called without result folder!". Naming the folder opens its session; the
+  folder may have been moved or copied, and the options of the run, such as
+  the plot format, are kept. A folder SEMseeker did not write is refused.
+  Without the argument they behave as before.
 
 - **The enrichment format table says where each enricher keeps its genes**, as
   `column_of_genes`, `+`-separated for an enricher that splits them across
@@ -702,6 +553,106 @@
 
 ## Bug fixes
 
+- **A run no longer takes over the caller's console.** The session copies the
+  console to its log with a sink, and it removed any sink already active, the
+  caller's included, and never removed its own: after a run the caller's output
+  still went to the log of a finished analysis, and the log file stayed open.
+  The session now adds its sink on top of any other and removes exactly that
+  one when it closes.
+
+- **A run no longer attaches packages to the caller's session.** With
+  `parallel_strategy = "sequential"`, `association_analysis()` left `doRNG`,
+  `rngtools`, `doFuture`, `foreach` and `future` on the search path: a
+  sequential future runs in the calling process, and the packages of its
+  backend were attached there. The search path is now recorded when a session
+  opens and restored when it closes.
+
+- **The functions that read the results find them with the request as the
+  user wrote it.** A request without the optional `covariates_dummy` column
+  named a result file ending in `_DUMMY`, which the analysis never writes, so
+  a reader called with that request, for example an overlap or an
+  enrichment, found no results and wrote nothing without saying so. A request
+  with `covariates_dummy` but without `covariates` wrote the dummy covariates
+  twice in the name, because the column was matched partially. Both now name
+  the file `association_analysis()` writes.
+
+- **The default `q` correction no longer empties the results of a small
+  study.** When `qvalue()` cannot estimate pi0, the proportion of true nulls,
+  because a family holds too few p-values, the adjusted column was left `NA`;
+  the save step then dropped it as empty, the significance flag became `-Inf`,
+  and `filter_p_value = TRUE`, also a default, discarded every row. The q-value
+  is now computed with pi0 = 1 in that case, which is the Benjamini-Hochberg
+  adjustment (Storey 2002, as the `qvalue` manual states for its `pi0`
+  argument). A warning names the column and the number of families concerned,
+  and the pi0 used is written in `PI0_KEY_Q`, `PI0_SCOPE_Q` and `PI0_ALL_Q`. An
+  adjusted column that cannot be computed is kept as `NA` instead of being
+  dropped, and a flag without values is `NA`, not `-Inf`.
+
+- **The volcano plot is drawn for the two-group tests and for the burden.**
+  `association_analysis()` draws a volcano after every marker, and for most
+  requests it drew nothing: its default p-value column was
+  `PVALUE_ADJ_ALL_FDR`, which a run writes only when it asks for `fdr`, and
+  the x axis looked only for a regression coefficient, which `t.test` and
+  `wilcoxon` do not estimate. The default column is now the widest adjusted
+  one of the run's method, and the two-group tests are drawn on a signed
+  effect that is zero under the null: the difference of the means for
+  `t.test`, the rank-biserial correlation for `wilcoxon`. At
+  `scope = "INSTANCE"` a plot holds one region class and one figure, so hypo
+  and hyper calls of the same gene are no longer mixed; at `scope = "SAMPLE"`
+  the burden is one plot whose points are the region classes and figures. The
+  rows of the request's scope and aggregation are the only ones drawn, and
+  `assoc_volcano_plot_inference()` called on its own opens the session it
+  needs. The example of its help page runs on the demo results.
+
+- **A request without `transformation_x` no longer stops
+  `association_analysis()`.** The column is optional, and an absent optional
+  column is filled with `NA`; building the result file name compared that `NA`
+  with `"scale"` and stopped with "missing value where TRUE/FALSE needed". Only
+  requests that wrote the column worked.
+
+- **A request without `filter_p_value` or `samples_sql_condition` completes,
+  and its results land in `Inference/`.** Both columns are optional and arrive
+  as `NA` when absent. `filter_p_value` was tested for `NULL` only, so the
+  `NA` reached the save step and stopped the run at its end with "missing
+  value where TRUE/FALSE needed": a request with only the required columns,
+  like the example of `?association_analysis`, could not finish. An absent
+  `filter_p_value` now means `TRUE`, its documented default. An absent
+  `samples_sql_condition` was taken for a condition, so the results were
+  written under `Inference/NA/` and the extraction of results compared the
+  `NA` inside an `if()`; it now names no folder, as an empty condition always
+  did. The same `NA` became a folder named `NA` under `Chart/` (comparison,
+  correlation and fitted-model plots), `Enrichment/`, `Phenotype/` and the
+  overlap analyses, for any of the three optional conditions
+  (`samples_sql_condition`, `areas_sql_condition`,
+  `association_results_sql_condition`); an absent condition now adds no
+  folder there either. Enrichment results written by an earlier version under
+  those `NA` folders are not found by this one and are computed again.
+
+- **The signal threshold chart draws its delta labels in PDF.**
+  `sem_signal_threshold_per_sample_plot()` labels each excursion with a Greek
+  delta, which the default PDF device cannot encode: with `plot_format = "pdf"`
+  the label came out with a substituted glyph and a warning, or the call
+  stopped where warnings are errors. The delta is now drawn as a plotmath
+  symbol, which every graphics device can render, so a PDF is correct on any
+  system without cairo or XQuartz; the other formats are unchanged.
+
+- **An object called `existing_db` in the workspace no longer stops the
+  enrichment.** The ctdR, STRINGdb, Phenolyzer with STRINGdb and pathfindR
+  backends of `enrichment_analysis()` looked for a name `existing_db` up to the
+  global environment and, when they found one, read a table that nothing
+  defined. The branch is removed; resuming an enrichment already on disk works
+  as before.
+
+- **bedMethyl input reads the 5mC rows only.** `modkit pileup` writes one row
+  per modification at the same position, 5mC (`m`) and 5hmC (`h`). Every row
+  was read, so a file holding both gave a position two values, and joining
+  several such files multiplied the rows. SEMseeker measures methylation: the
+  reader now keeps the rows with code `m` and ignores the others, so a standard
+  `modkit pileup` output is read as it is. A file with no 5mC row, a 5mC
+  position repeated within one file, and two files given the same sample id
+  now stop the run with a message naming the sample. Results computed from
+  bedMethyl files that contained 5hmC rows must be run again.
+
 - **`transformation_x` now reaches the model.** It was applied in
   `io_data_preparation()`, written into the table, and lost when the table was
   rebuilt from a copy taken before the transformation. Only `scale` worked, by
@@ -877,6 +828,47 @@
   `probes_range = 1000:2000`, positions in the row order of a file, which changes
   with the order the pivot happens to be written in. The selection names the
   probes.
+
+## Repository
+
+- **The repository holds only the package.** The pkgdown site configuration
+  and its workflow moved to the `docs-site` branch, from which the site is
+  built and published; the development tools (test harness, local CI
+  container, dependency analysis, benchmarks) moved out of the repository.
+  `README.md` is now edited directly, without `README.Rmd`. The scripts that
+  build the example datasets are in `inst/scripts/`, and the curated
+  probe-to-DMR table they read is in `inst/extdata/`. No function changes.
+
+## Documentation
+
+- **The demo results judge the controls on thresholds without them.** In
+  the result folder that the help examples and the vignettes reopen, the six
+  controls are also the Reference. They were judged on the whole Reference
+  and had almost no calls; the folder is now built with
+  `reference_mode = "leave_one_out"`, so each control is judged on the other
+  five. The calls of the cases do not change.
+
+- **The README matches the code.** The quick example calls `semseeker()`
+  with `input`, the argument the function takes, and loads the package as
+  `SEMseeker`; the coordinate example gives `genome_build`, which coordinate
+  inputs require. The sample sheet section states the two required columns
+  and the minimum of four samples per group, and the output section describes
+  the Parquet pivots under `Data/Pivots/` instead of per-sample BED files,
+  which the default engine does not write. The dependency list, which no
+  longer matched `DESCRIPTION`, is gone: the installer resolves the
+  dependencies.
+
+- **The getting-started vignette matches the code.** The table of
+  `semseeker()` parameters gives the real defaults (`parallel_strategy`
+  `"sequential"`, `sex_chromosome_remove` `FALSE`, every area and every
+  marker) and the argument name `markers`, where `marker` was refused as
+  unknown; it adds `subareas`, `LESIONS_BP` and `coverage_minimum`. The
+  output section describes what a run writes, without the per-sample BED
+  files the default engine does not produce, and the examples read the pivots
+  by their real names with `nanoparquet`. The association example uses `scope`
+  and `aggregation` in place of the removed `depth_analysis`, and names the
+  marker through `markers`. The sample sheet section drops `Sample_Name`,
+  which is not required, and states the minimum of four samples per group.
 
 # semseeker 0.99.5
 
