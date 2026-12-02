@@ -3,7 +3,7 @@
 #' Users select samples, areas and results with a WHERE fragment written in
 #' their own inference details, so the filter speaks SQL rather than R. The
 #' fragment runs in DuckDB, the data engine of the package. It ran in SQLite
-#' through sqldf until 0.99.7; sqldf brought tcltk, and with it XQuartz on
+#' through sqldf up to 0.99.5; sqldf brought tcltk, and with it XQuartz on
 #' macOS, for nothing else.
 #'
 #' The dialect is DuckDB's, and three things differ from SQLite: double quotes
