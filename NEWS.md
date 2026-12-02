@@ -1,3 +1,19 @@
+# semseeker 0.99.7 (development)
+
+## Documentation
+
+- **The association vignette teaches the request the package accepts.** Its
+  examples built `inference_details` with `formula`, `family` and
+  `depth_analysis`, columns the package refuses; they now use
+  `independent_variable`, `family_test`, `scope` and `aggregation`. The
+  vignette describes the result files by their real names and columns, the
+  three adjusted p-values and the volcano plots, and lists only the families
+  that run: Bartlett's test, which the package never had, and the linear and
+  quantile mediation, which are refused, are gone. Calls to enrichment
+  functions that are not exported are replaced by a pointer to
+  `enrichment_analysis()`. The two requests in the pathway vignette use the
+  same schema.
+
 # semseeker 0.99.6
 
 ## Breaking changes

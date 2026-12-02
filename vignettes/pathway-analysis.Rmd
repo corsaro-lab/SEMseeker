@@ -99,21 +99,22 @@ Analysis (ORA) [@ORA-review] or Gene Set Enrichment Analysis (GSEA)
 [@Reactome2020], and other databases.
 
 ```{r webgestalt, eval=FALSE}
-library(semseeker)
+library(SEMseeker)
 
 # Run after association_analysis() — session is already active
 inference_details <- data.frame(
-  formula               = "DELTARP ~ age",
-  family                = "spearman",
+  independent_variable  = "age",
+  family_test           = "spearman",
   transformation_y      = "none",
-  depth_analysis        = 3,
-  filter_p_value        = TRUE,
-  stringsAsFactors      = FALSE
+  scope                 = "INSTANCE",
+  aggregation           = "MEAN",
+  filter_p_value        = TRUE
 )
 
 association_analysis(
   inference_details = inference_details,
   result_folder     = "~/semseeker_results/",
+  markers           = "DELTARP",
   parallel_strategy = "multicore"
 )
 
@@ -362,14 +363,14 @@ semseeker(input = beta_matrix, sample_sheet = sample_sheet, result_folder = resu
 
 # 2. Association analysis
 inference_details <- data.frame(
-  formula          = "DELTARP ~ case_control",
-  family           = "wilcoxon",
-  transformation_y = "none",
-  depth_analysis   = 3,
-  filter_p_value   = TRUE,
-  stringsAsFactors = FALSE
+  independent_variable = "case_control",
+  family_test          = "wilcoxon",
+  transformation_y     = "none",
+  scope                = "INSTANCE",
+  aggregation          = "MEAN",
+  filter_p_value       = TRUE
 )
-association_analysis(inference_details, result_folder)
+association_analysis(inference_details, result_folder, markers = "DELTARP")
 
 # 3. Pathway enrichment — run all backends
 enrich_WebGestalt(
