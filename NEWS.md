@@ -1,3 +1,875 @@
+# semseeker 0.99.6
+
+## Breaking changes
+
+- **`assoc_bayes_analysis()`, `diagnostic_performance()` and
+  `meta_association_across_studies()` are no longer exported.** None of the
+  three worked on a result folder of this version.
+  `assoc_bayes_analysis()` looked for the pivots as CSV files, which have been
+  parquet since the move to DuckDB, so it wrote nothing; besides, the
+  probability it reported, that a sample is a case given that it is
+  epimutated, was a frequency in the study and depends on how many cases and
+  controls the design enrolled. `diagnostic_performance()` stopped on the
+  argument its own help page described, and ranked regions by a score that
+  adds sensitivity, specificity and a divergence measured on the same
+  samples. `meta_association_across_studies()` refused every call. They stay
+  in the package as internal code until they are rebuilt on a method that
+  can be defended.
+
+- **`meta_association_overlaps_studies()`, `meta_association_overlaps_subsamples()`,
+  `meta_association_replication()`, `meta_enrichment_overlaps_subsamples()`
+  and `sem_coverage_analysis_report()` are no longer exported.** Run on a
+  result folder of this version, none of them produced a result.
+  `meta_association_overlaps_studies()` stopped on the `studies` argument its
+  help page described, wrote nothing for the default areas, and reported a
+  missing combined p-value. `meta_association_overlaps_subsamples()` and
+  `meta_association_replication()` stopped with an error, and
+  `meta_enrichment_overlaps_subsamples()` depends on the same subsample runs.
+  `sem_coverage_analysis_report()` found no region to report on a default run;
+  the coverage charts it was meant to draw are written by every `semseeker()`
+  run. They stay in the package as internal code until they are rebuilt.
+
+- **`core_check_session_compatibility()` and `util_exploratory_analysis()`
+  are no longer exported.** Neither belongs to the three steps the package
+  offers (epimutation detection, association, enrichment).
+  `core_check_session_compatibility()` served the cross-study functions,
+  which are no longer exported, and is still called inside the package
+  before results of different studies are compared.
+  `util_exploratory_analysis()` is a general exploration of a sample sheet
+  and a signal matrix, outside the scope of the package.
+
+- **A model that fails on every area stops the run.** An area whose model
+  failed was skipped with a line in the log, so a model that failed on all of
+  them left a run that ended normally with an empty result. The run now stops
+  with the first error and the number of areas; when only some areas fail, a
+  warning gives their number and they are missing from the result. The change
+  showed that a per-position analysis (`scope = "INSTANCE"`, `areas =
+  "PROBE"`) of sequencing data had never produced a result: the position ids
+  (`1_10000`) start with a digit and did not parse in a model formula. They are
+  prefixed internally now, and the result keeps the real id.
+
+- **`mediation-linear` and `mediation-quantreg` are refused.** Neither had
+  ever produced a result: the first read the wrong data and misread the output
+  of `mediation::mediate()`, the second failed on every area, and the empty
+  result went unnoticed for the reason above. A request naming either stops
+  at the door and points to `mediation-ridge`, which works.
+
+- **A sample in the Reference and in a compared group needs
+  `reference_mode`.** A sample listed both in the Reference and in a group
+  compared with it was judged on thresholds it had helped build, and lost
+  calls: with six reference samples most of them, and with four or fewer it
+  could never be called. `semseeker()` now asks how to judge such a sample:
+  `reference_mode = "leave_one_out"` computes its thresholds on the Reference
+  without it, `reference_mode = "all"` keeps the whole Reference and
+  reproduces earlier results. A sheet with such samples and no
+  `reference_mode` is refused before anything is written, and every run
+  reports, for each of them, the calls it has with the two sets of
+  thresholds. Samples only in the Reference build the thresholds and are no
+  longer written to the marker pivots. A sample listed twice in the
+  Reference, or in two groups other than the Reference, is refused. The
+  Reference no longer needs four samples: two values left to compute the
+  quartiles are enough, and the run reports the cost of a small Reference
+  instead of refusing it. `leave_one_out` runs in the default bulk engine;
+  with `bulk_population = FALSE` it is refused. A result folder keeps the
+  mode of its first run.
+
+- **SEMseeker no longer depends on `polars`.** Every query over the pivots, the
+  population markers and the association batch path now runs in DuckDB, which
+  is on CRAN; `polars` and the extra repository it needed are gone from
+  DESCRIPTION, and SEMseeker installs with `remotes::install_github()` alone.
+  The files on disk are unchanged: pivots are still parquet, so results written
+  by earlier versions are read as they are.
+
+- **`start_fresh = TRUE` deletes only folders SEMseeker created.** It used to
+  delete whatever `result_folder` named, so a mistyped path or a folder holding
+  other work was removed without a question. A result folder is now deleted
+  only when it is empty or carries the session file SEMseeker writes
+  (`Log/session_info.rds`); otherwise the run stops before anything is touched,
+  naming the folder. The home directory, the working directory, the root and
+  any folder containing them are always refused. The examples in the help
+  pages write under `tempdir()`.
+
+- **The DMR area and the CYTOBAND subarea of CHR are gone.** Both were built
+  from data bundled in the package and fixed on hg19, whatever the assembly of
+  the run: the DMR labels were tied to EPIC probe ids and took their
+  coordinates from the hg19 manifest, and the band boundaries were
+  approximated from EPIC probe positions. A run on hg38 crossed hg38
+  positions with hg19 regions. The datasets `dmr_annotation` and
+  `cytoband_hg19` are removed with them. Asking for either area, or for any
+  area or subarea SEMseeker does not build, now stops before the result
+  folder is created, naming the values allowed; it used to stop at the end of
+  the session setup with an "unrecognised argument" message, after the
+  folder had been created.
+
+- **The genome assembly is fixed once per result folder.** `genome_build`
+  has no default any more. For coordinate input (bedmethyl files, WGBS or
+  long-read data frames) it must be given, because only whoever aligned the
+  reads knows it; a silent hg19 used to label the coordinates of another
+  assembly. For an Illumina matrix it is taken from the array manifest (hg19)
+  and a different value is refused: the probe coordinates kept the manifest's
+  assembly while the areas were built on the declared one. A result folder
+  keeps the assembly of its first run: a later run on it that declares
+  another one is refused before anything is written, `start_fresh = TRUE`
+  included, where it used to rewrite the folder on the new assembly.
+  `strict_build_check` is gone, together with the warning it controlled.
+
+- **SQL conditions run in DuckDB, not SQLite.** The WHERE fragments given in
+  the inference details and in the sample, area and pathway selections used to
+  run through `sqldf`. Three things now behave differently: double quotes name
+  a column, so a string must be written in single quotes
+  (`Sample_Group = 'Case'`), and a condition holding double quotes stops with
+  a message saying so; `LIKE` is case-sensitive, and `ILIKE` ignores case; and
+  dividing two integers keeps the fraction (`5 / 2` is 2.5, not 2). `sqldf` is
+  no longer a dependency, and with it XQuartz is no longer needed on macOS:
+  it was required only because `sqldf` loaded `tcltk`.
+
+- **Results are indexed by coordinates only.** The SIGNAL pivot at PROBE level
+  and the signal thresholds (`1_SIGNAL_THRESHOLDS.parquet`) kept the Illumina
+  probe id, while every marker pivot at PROBE level was already keyed by the
+  position `CHR_START`: a probe picked on one could not be looked up on the
+  other. Both are now keyed by position and the thresholds no longer carry a
+  `PROBE` column, so nothing SEMseeker writes depends on how a manufacturer
+  names its probes. `sem_marker_value_per_sample_plot()`,
+  `sem_signal_threshold_per_sample_plot()` and the `probes_selection` of
+  `sem_marker_value_per_probe_plot()` take positions such as `11_2721619`, and
+  refuse a probe id such as `cg11680158` instead of drawing nothing.
+
+- **`meta_enrichment_compare_studies()` is removed.** It stopped on its first
+  line in every call: it read the enrichment results to compare from an object
+  nothing supplied, and four of the arguments it used were not in its
+  signature. Comparing enrichment across cohorts will come back as a designed
+  function once the enrichment backends are settled;
+  `meta_enrichment_overlaps_subsamples()` is unchanged.
+
+- **SEMseeker requires `polars` below 2.0.** polars 2.0 gives different names
+  to the columns of files read without a header, which made the construction of
+  the position pivots stop with "unable to find column", and it makes the
+  streaming engine the default, which may change the order of rows. Installing
+  SEMseeker today pulled polars 2.1 from community.r-multiverse.org, which keeps
+  only the latest release. The README and the getting-started vignette show how
+  to install polars 1.16.0 from its GitHub tag before SEMseeker.
+
+- **`plot_manhattan_plot_per_area()` is now
+  `sem_marker_value_per_area_plot()`, and it draws for the first time.** It was
+  exported, documented and reachable by nobody: no function, vignette or test in
+  the package called it, and it could not have produced a chart if one had.
+
+  It was also not a Manhattan plot. A Manhattan plot puts genomic position on
+  the x axis and a significance on the y; this puts a categorical region-class
+  instance on the x and a marker value on the y, jittered and filled by
+  phenotype. The name promised one chart and the body drew another.
+
+  Why it could not draw, in the order the failures occurred:
+
+  ```
+  io_pivot_to_long_format(marker, figure, area, subarea)   four arguments of six,
+                                                           and the two missing ones
+                                                           have no default and are used
+  pivot_data[, area]        area is "GENE"; the long frame has AREA / VALUE / phenotype
+  scale_fill_gradient()     continuous, against a phenotype that is usually a group
+  color = as.numeric(...)   gene symbols coerced to a vector of NA
+  ```
+
+  `family` and `adjust_method` were in the signature and never used.
+  `only_significant_areas` had an empty body: a documented parameter that did
+  nothing. And the documentation promised a PNG saved under
+  `Charts/MARKER_PER_AREA/` while the body returned the plot object and saved
+  nothing - which is why calling it appeared to succeed, because a ggplot object
+  is lazy and the error waited for something to render it.
+
+  **The new signature takes what it needs**, `phenotype_column` and
+  `sample_sheet`, which have to be passed down and were the first thing missing.
+  `family` and `adjust_method` are gone. `only_significant_areas` is gone rather
+  than implemented: restricting to the significant instances means reading the
+  inference file and choosing which adjustment family defines significance,
+  which is a different piece of work, and to look at a chosen set of instances
+  there is already `areas_selection`.
+
+  **Two changes of behaviour beyond the repair.** The fill scale follows the
+  type of the phenotype, discrete for a group and a gradient for a number. And
+  negative values are drawn where they are: the old body floored them with
+  `ifelse(VALUE < 0, 0, VALUE)`, which is dead for every count and delta marker
+  because those are non-negative by construction, but `SIGNAL` on the `MVALUE`
+  figure is negative over about half its range and that flooring drew all of it
+  at zero.
+
+  It saves, as its documentation always said it did, under
+  `Charts/MARKER_VALUE_PER_AREA/`, with the marker, the figure and the region
+  class in the file name so two charts of the same class cannot overwrite each
+  other, and returns the path invisibly.
+
+- **`RANK_BISERIAL_CORRELATION` held the AUC, not the rank-biserial
+  correlation.** The wilcoxon branch computed it as `W/(n1*n2)`, which is the
+  common-language effect size A, that is the area under the curve. The
+  rank-biserial correlation is `2A - 1`. Measured on a worked example:
+
+  ```
+  Vargha-Delaney A        0.2667
+  W/(n1*n2)               0.2667    the column, identical to A
+  AUC computed by hand    0.2667    the same quantity again
+  2A - 1                 -0.4667    the statistic the column was named after
+  ```
+
+  Not a rescaling a reader can undo in their head: a different number with, in
+  that example, the opposite sign, so the column reported a positive association
+  where the statistic it is named after is negative. It also duplicated
+  `effect_size_estimate`, which is `effsize::VD.A()` of the same split and
+  therefore the same number under a second name.
+
+  It is now `2A - 1`. **Anyone who read that column as what it is called was
+  reading the wrong number, and anyone who read it as an AUC should now read
+  `C_STATISTIC_AUC`.**
+
+  Its sign depends on which group comes first, that is on the order of the
+  levels, which `independent_variable_order` now makes the request's to declare:
+  the sign of the effect is decided by the question rather than by the alphabet.
+
+- **The reported power was computed from the wrong effect size, in two
+  families.** `pwr::pwr.t2n.test()` takes Cohen's `d`, a standardised
+  difference, and neither branch was giving it one.
+
+  The wilcoxon branch passed A, which is bounded in `[0, 1]`. At `A = 0.5`, the
+  exact null, that reads as `d = 0.5`, a medium effect, and the reported power
+  was **0.532 where the truth is the significance level, 0.05**. Since most
+  positions carry no effect, that column sat above a half across the genome.
+
+  The t.test branch passed the raw difference of the means, which carries the
+  units of the data. The same comparison read on two scales, Cohen's `d = -1.50`
+  either way and the true power `1.000`:
+
+  ```
+  beta scale      mean difference -0.0424    power reported 0.053
+  M-value scale   mean difference -0.2462    power reported 0.171
+  ```
+
+  A large effect read as no power, and the number moved with the scale, which is
+  the one thing standardising exists to prevent. Both now standardise first,
+  `d = sqrt(2) * qnorm(A)` for the rank comparison and `effsize::cohen.d()` for
+  the t test. **Every reported power changes.**
+
+- **The two Manhattan functions are gone, and the charts they were meant to draw
+  now exist.** Neither of them could run. `sem_manhattan_plot_marker_per_sample()`
+  was exported and documented and called `core_init_env()` from inside a chart,
+  asking the session for a figure named `BOTH` that the figure vocabulary
+  refuses, so it stopped before reading anything; past that it read CSV pivots,
+  which nothing has written since the move to parquet, so every marker would have
+  been dropped and the function would have returned having drawn nothing and said
+  nothing. `anno_manhattan_plot_marker_per_probe()` stopped inside
+  `io_get_pivot_both()`. Both also dropped markers with `tempKeys[-k]` while
+  indexing a different vector by `k`, so after the first removal they removed the
+  wrong entries, and the first read `ssEnv` five lines before assigning it and
+  passed `dpi = as.numeric("print")`, which is `NA`.
+
+  They are replaced by three doors over one shared layout:
+  `sem_marker_value_per_sample_plot()` (one probe, a point per sample),
+  `sem_marker_value_per_probe_plot()` (one sample, a point per probe) and
+  `sem_signal_threshold_per_sample_plot()` (the raw signal of one probe against
+  its reference envelope). The names say what one point is, which is the x axis,
+  and the subject the chart holds fixed is an argument - so `per_sample` and
+  `per_probe` now mean the opposite of what the old names meant, and agree with
+  `sem_marker_value_per_area_plot()`.
+
+- **Choosing a representative probe is no longer part of drawing a chart.**
+  Asking the old function for one chart was not possible: it scanned every
+  marker, computed five probe statistics, wrote them to `PROBES_STAT.csv` and
+  drew ten charts. The statistics are now their own exported step,
+  `sem_probe_select_by_statistic()`, which returns the probe
+  at the minimum, first quartile, median, third quartile or maximum of the cohort
+  burden distribution, together with the total it sits at - so a caller can see
+  how near the nearest probe was before reading a chart as representative.
+
+- **The four remaining chart functions are gone, and three doors replace them.**
+  None of the four could run, and none of them had a caller. The two circos
+  functions were one chart written twice: `enrich_pathfindR_circlize()` built
+  its data and drew, and `plot_area_plot_circlize()` held the same thirteen
+  drawing lines and nothing else - an extraction left half done, whose link
+  frame `results` was never assigned and was never a parameter, so it raised on
+  the line that chose the link colours. `enrich_lollipop_plot()` used
+  `performance_category` six times and assigned it nowhere; it exists nowhere in
+  the package. `plot_create_heatmap()` had a manual page and six independent
+  reasons it could not run.
+
+  They are replaced by `enrich_circos_plot()`, `enrich_term_lollipop_plot()` and
+  `sem_marker_heatmap_plot()`, all exported, all reading what the pipeline
+  already writes. The two enrichment charts take the **enricher as a parameter**
+  and resolve its column names through the enrichment format table, the way
+  `enrichment_analysis()` takes its enrichers, so one door serves every enricher
+  instead of one function per enricher.
+
+- **Choosing which probes or terms a chart shows is the caller's, by name.** The
+  heatmap and the circos take a selection of areas or of terms. The old charts
+  either drew everything or selected by position in the row order of a file.
+
+## New features
+
+- **A demo result folder ships with the package.** `inst/extdata/demo_results`
+  is the output of a small `semseeker()` run on the bundled GSE133774
+  fixture (the probes of two imprinting regions, 16 sample-sheet rows of a
+  Beckwith-Wiedemann family and controls), so the vignettes and the help-page
+  examples can show `association_analysis()` and its plots on real results
+  without running the pipeline first. `inst/scripts/build_demo_results.R`
+  rebuilds it, and a test runs the same recipe and compares every pivot
+  with the shipped one, so the folder cannot drift from what the code
+  produces.
+
+- **Charts and readers reopen a previous run with `result_folder`.**
+  `sem_marker_heatmap_plot()`, `sem_marker_value_per_area_plot()`,
+  `sem_marker_value_per_probe_plot()`, `sem_marker_value_per_sample_plot()`,
+  `sem_signal_threshold_per_sample_plot()`, `sem_probe_select_by_statistic()`,
+  `enrich_term_lollipop_plot()` and `enrich_circos_plot()` used the session
+  left in memory by `semseeker()`, so in a new R session they stopped with
+  "called without result folder!". Naming the folder opens its session; the
+  folder may have been moved or copied, and the options of the run, such as
+  the plot format, are kept. A folder SEMseeker did not write is refused.
+  Without the argument they behave as before.
+
+- **The enrichment format table says where each enricher keeps its genes**, as
+  `column_of_genes`, `+`-separated for an enricher that splits them across
+  columns as pathfindR does with `Up_regulated` and `Down_regulated`. It is what
+  lets one circos door serve any enricher. Six of the seven have it empty,
+  because nothing in the package had ever read a gene list out of any report but
+  pathfindR's, and the chart refuses those six **by name** rather than drawing a
+  circle with an ideogram and nothing on it - which is indistinguishable from a
+  study whose enrichment found nothing. Filling one in is a single table entry,
+  and it belongs to someone looking at that enricher's report.
+
+- **The circos drawing lives once**, with the ideogram, the outside labels and
+  the links between pairs in one place, and the preparation of what it draws in
+  three pure functions in front of it. `circlize` is base graphics and cannot
+  hand back an object, so what is asserted on is the preparation, which is where
+  the defects were.
+
+
+- **The AUC is reported with a confidence interval**, as `C_STATISTIC_AUC` with
+  `C_STATISTIC_AUC_CI_LOWER` and `C_STATISTIC_AUC_CI_UPPER`. The name is the one
+  the metric registry already carried for it and that nothing produced.
+
+  The variance is the Hanley-McNeil closed form and the interval is built on the
+  logit, which was a measured choice and not a convention. Against a known AUC
+  over 4000 replicates:
+
+  ```
+  n1/n2    effect    symmetric          logit
+  10/9     null      90.4% (w 0.508)    95.8% (w 0.472)
+  10/9     medium    89.7%              97.4%
+  30/40    medium    94.0%              95.9%
+  100/100  small     94.9%              95.3%
+  ```
+
+  The logit form covers its nominal level where the symmetric one does not, and
+  at ten per group under the null it is both better covering and narrower. It
+  also cannot leave `[0, 1]`, so nothing is clipped back. What neither fixes, and
+  it is documented rather than left to be discovered: ten per group with the
+  groups almost separated covers 86.6%, because the estimate is at the edge of
+  its range with nine observations.
+
+  A summary carries the two bounds past the metric registry the way it already
+  carries p-value columns: an interval bound is an attribute of a metric and not
+  a metric to rank, so it is not registered. Without that the AUC would appear in
+  a summary and its interval would vanish from it.
+
+- **`transformation_x` applies to the independent variable and to nothing else.**
+  It also scaled every covariate, which is a transformation asked for one
+  variable and applied to several: a request for `scale` on the predictor scaled
+  age and body mass index with it. A request that uses `transformation_x =
+  "scale"` together with covariates therefore changes: the covariates are no
+  longer scaled unless the request says so, per covariate, in the new field
+  below.
+
+- **The polynomial family adjusts for its covariates, which it did not.** The
+  model was built as
+
+  ```
+  y ~ I(x^1) + ... + I(x^d) + I(x^1):cov + ... + I(x^d):cov
+  ```
+
+  with no `cov` term of its own. That is not less adjustment, it is none. The
+  covariate appears at the first power either way, so neither form is more
+  linear in it than the other; what was missing was the term able to shift the
+  level. Writing the two out, with one covariate:
+
+  ```
+  was   y = b0 + b1 x + b2 x^2 + c1 (x cov) + c2 (x^2 cov)
+  is    y = b0 + b1 x + b2 x^2 + a cov
+  ```
+
+  the old derivative with respect to the covariate was `c1 x + c2 x^2`, which is
+  zero at `x = 0` and grows with x: the covariate was constrained to have no
+  effect at the bottom of the scale, and nobody chose that. And with no other
+  place to enter, it entered the slopes, so the polynomial coefficients were the
+  curve at `cov = 0` - age zero, reference sex - an extrapolation outside the
+  data reported as an adjusted estimate.
+
+  **Every polynomial result computed with covariates changes**, and not by a
+  little. On simulated data whose true linear coefficient is positive, the old
+  model returned it with the opposite sign while the corrected one lands next to
+  the unadjusted fit, which is where an adjustment for a covariate independent of
+  the predictor belongs. Results produced with earlier versions are not
+  comparable with these. The same applies to `covariates_dummy`, whose columns
+  reach the same formula.
+
+  Fitting a curve whose shape varies by covariate is a different question, and it
+  is no longer reachable: the interaction form was removed rather than kept
+  behind a flag, because nothing was asking for it deliberately.
+
+- **A polynomial coefficient and its p-value are named for the same term.** The
+  p-value went through three name substitutions and the estimate through none, so
+  one term's numbers ended up in
+  `..._STAGE_DEGREE_1_PVALUE` and
+  `..._INDEPENDENT_VARIABLE_DEGREE_RAW_EQ_TRUE_1_ESTIMATE`: the estimate carried
+  the literal string `INDEPENDENT_VARIABLE` rather than the name of the variable,
+  so two runs on two different predictors wrote the same column name, and a
+  term's estimate could not be found from the name of its p-value. The first of
+  those substitutions never fired at all - its pattern began with an underscore
+  and the text it was meant to remove began the name.
+
+  Both are now `I_<VARIABLE>_<degree>_PVALUE` and `I_<VARIABLE>_<degree>_ESTIMATE`.
+  **Scripts reading the old column names will not find them.**
+
+  This follows from the model, not from a renaming: the covariate-free case used
+  to build its own `stats::poly(..., raw = TRUE)` specification instead of the
+  shared formula, and the old names were the deparsed call. One formula now
+  serves both cases. A raw polynomial is the monomials, so the design matrix is
+  the same one and **the numbers of a covariate-free result do not move** - the
+  coefficients, their standard errors and their p-values are identical, which the
+  tests assert as identity rather than as closeness.
+
+- **The levels of a variable with no declared order are now sorted
+  alphanumerically, so a number written as text reads as a number.** Levels
+  `1, 2, 3, 10` used to stand in the order `1 < 10 < 2 < 3`, because they were
+  sorted as text. They now stand in the order `1 < 2 < 3 < 10`.
+
+  Two things move with them, for any request whose independent variable has
+  levels of that shape and that does not declare an order:
+
+  ```
+  consecutive comparisons   1-10, 10-2, 2-3    ->    1-2, 2-3, 3-10
+  reference category        with levels 2 and 10: 10 ->  2
+  ```
+
+  The reference category is `levels()[1]` and every regression on the variable is
+  expressed against it, so where it moves the coefficients change meaning. A
+  request that declares its order is unaffected, and so is one whose levels are
+  words: for those the sort was wrong before and is wrong now in a different way,
+  which is what the declaration is for.
+
+- **A transformation per covariate, declared**, as
+  `inference_details$covariates_transformation`: `+`-separated, paired with
+  `covariates` by position, one entry each, `"none"` for a covariate used as it
+  is.
+
+  ```r
+  covariates                = "AGE + BMI + SMOKING"
+  covariates_transformation = "exp + pow_2 + none"
+  ```
+
+  Every regression family composed its formula as the predictor plus a **sum of
+  untransformed covariates**, so each covariate was linear and additive. That
+  was not a constraint anyone chose: the formula is built by string
+  concatenation and nothing but bare column names had ever been written in that
+  field. And it is not a cosmetic limit. If the burden grows exponentially with
+  age, adjusting a second-degree polynomial in stage with a linear term in age
+  does not leave small residuals: it leaves a curvature in age inside the
+  residual, and the model attributes it to stage, because stage is the only term
+  in the formula that can curve. The approximation does not blur the covariate,
+  it contaminates the estimate the request is about.
+
+  A single value could not answer for several covariates, which is why this is a
+  field of its own rather than a widening of `transformation_x`: the reason to
+  transform age is rarely the reason to transform body mass index.
+
+  The values are transformed **before the formula sees them**, so a transformed
+  covariate is a new column named `<COVARIATE>_<TRANSFORMATION>` - `AGE_EXP`,
+  `BMI_POW2` - and its coefficient is reported under that name. This follows the
+  shape `scale` already had, where the column became `<COVARIATE>_SCALED`, and it
+  is what keeps the name of a number the name of that number.
+
+  The two fields are **not recycled**. Lengths that disagree are refused, naming
+  both: R would have applied one covariate's transformation to another's values
+  and labelled the result for the column it came from.
+
+- **`pow_<n>` joins the transformation vocabulary**, for the dependent variable,
+  the independent one and the covariates alike: `pow_2` for the square,
+  `pow_0.5` for the square root.
+
+  The vocabulary now lives in one place. It was written twice, once for the
+  dependent variable and once for the independent one, with `quantile_<n>`
+  handled beside the second copy rather than inside it, so the two lists had
+  already drifted apart before a third caller existed.
+
+  **An unknown transformation is refused at the door**, by
+  `assoc_validate_transformation()`, run beside the scope and aggregation checks
+  before anything is computed. It used to fall through `switch()` and return the
+  values untouched, so a request naming `"lgo10"` was analysed on untransformed
+  data; what kept that from being invisible was a guard that renames the recorded
+  transformation to `NA_<name>` when the values come back unchanged, which is a
+  weak signal in a column of a result file and only after the whole analysis has
+  run. The refusal names the row, the field and the vocabulary.
+
+  `"factor"` is refused for a covariate, and the message says what to use
+  instead: `covariates_dummy` encodes a categorical covariate, where relabelling
+  it as a factor does not.
+
+- **A polynomial coefficient reports its standard error**, as
+  `I_<VARIABLE>_<degree>_STD_ERROR`. The value was always in the fit and was
+  never written, which left a cross-study pooling of these coefficients with
+  nothing to weight them by.
+
+- **The order of an ordinal independent variable can be declared**, as
+  `inference_details$independent_variable_order`, `+`-separated and optional:
+
+  ```r
+  independent_variable_order = "reference + in situ + I + II + III + IV"
+  ```
+
+  Until now there was no way to say it, and an order is not a presentation
+  detail: it decides which comparisons are consecutive, the sign of a difference
+  between two levels, and `levels()[1]`, the reference category of every
+  regression fitted on the variable. Sorting the labels answers a different
+  question from the one being asked. The stage above sorts to
+  `I, II, III, in situ, IV, reference` - the Roman numerals happen to land
+  correctly and the words do not - so the two comparisons that matter, reference
+  against in situ and in situ against I, were not adjacent at all while two that
+  mean nothing were.
+
+  **It removes a column that had to be built by hand.** The regression families
+  coerce their data to numeric, so a labelled ordinal variable became `NA` and
+  the only way to analyse it was to add a second column holding the same thing as
+  a number, sorted the way the analysis expected. With a declared order the
+  labels have positions and the position is the number, so the variable is used
+  as it is. A request that declares no order is unchanged: a labelled variable
+  still does not become numbers.
+
+  The order is recorded in the result as `INDEPENDENT_VARIABLE_ORDER`, for the
+  same reason `TRANSFORMATION_X` is: a guessed order and a declared one read the
+  same in a result, and a direction reported downstream is only checkable if the
+  order it was computed against is written down.
+
+  A level present in the data that the declaration does not place is refused, and
+  the message names it: appending it would invent a position and dropping it would
+  remove samples from the analysis without saying so. The other direction is
+  allowed, because a samples filter legitimately removes a level a request still
+  names, and the request should not have to be rewritten for each subset.
+
+## Bug fixes
+
+- **A run no longer takes over the caller's console.** The session copies the
+  console to its log with a sink, and it removed any sink already active, the
+  caller's included, and never removed its own: after a run the caller's output
+  still went to the log of a finished analysis, and the log file stayed open.
+  The session now adds its sink on top of any other and removes exactly that
+  one when it closes.
+
+- **A run no longer attaches packages to the caller's session.** With
+  `parallel_strategy = "sequential"`, `association_analysis()` left `doRNG`,
+  `rngtools`, `doFuture`, `foreach` and `future` on the search path: a
+  sequential future runs in the calling process, and the packages of its
+  backend were attached there. The search path is now recorded when a session
+  opens and restored when it closes.
+
+- **The functions that read the results find them with the request as the
+  user wrote it.** A request without the optional `covariates_dummy` column
+  named a result file ending in `_DUMMY`, which the analysis never writes, so
+  a reader called with that request, for example an overlap or an
+  enrichment, found no results and wrote nothing without saying so. A request
+  with `covariates_dummy` but without `covariates` wrote the dummy covariates
+  twice in the name, because the column was matched partially. Both now name
+  the file `association_analysis()` writes.
+
+- **The default `q` correction no longer empties the results of a small
+  study.** When `qvalue()` cannot estimate pi0, the proportion of true nulls,
+  because a family holds too few p-values, the adjusted column was left `NA`;
+  the save step then dropped it as empty, the significance flag became `-Inf`,
+  and `filter_p_value = TRUE`, also a default, discarded every row. The q-value
+  is now computed with pi0 = 1 in that case, which is the Benjamini-Hochberg
+  adjustment (Storey 2002, as the `qvalue` manual states for its `pi0`
+  argument). A warning names the column and the number of families concerned,
+  and the pi0 used is written in `PI0_KEY_Q`, `PI0_SCOPE_Q` and `PI0_ALL_Q`. An
+  adjusted column that cannot be computed is kept as `NA` instead of being
+  dropped, and a flag without values is `NA`, not `-Inf`.
+
+- **The volcano plot is drawn for the two-group tests and for the burden.**
+  `association_analysis()` draws a volcano after every marker, and for most
+  requests it drew nothing: its default p-value column was
+  `PVALUE_ADJ_ALL_FDR`, which a run writes only when it asks for `fdr`, and
+  the x axis looked only for a regression coefficient, which `t.test` and
+  `wilcoxon` do not estimate. The default column is now the widest adjusted
+  one of the run's method, and the two-group tests are drawn on a signed
+  effect that is zero under the null: the difference of the means for
+  `t.test`, the rank-biserial correlation for `wilcoxon`. At
+  `scope = "INSTANCE"` a plot holds one region class and one figure, so hypo
+  and hyper calls of the same gene are no longer mixed; at `scope = "SAMPLE"`
+  the burden is one plot whose points are the region classes and figures. The
+  rows of the request's scope and aggregation are the only ones drawn, and
+  `assoc_volcano_plot_inference()` called on its own opens the session it
+  needs. The example of its help page runs on the demo results.
+
+- **A request without `transformation_x` no longer stops
+  `association_analysis()`.** The column is optional, and an absent optional
+  column is filled with `NA`; building the result file name compared that `NA`
+  with `"scale"` and stopped with "missing value where TRUE/FALSE needed". Only
+  requests that wrote the column worked.
+
+- **A request without `filter_p_value` or `samples_sql_condition` completes,
+  and its results land in `Inference/`.** Both columns are optional and arrive
+  as `NA` when absent. `filter_p_value` was tested for `NULL` only, so the
+  `NA` reached the save step and stopped the run at its end with "missing
+  value where TRUE/FALSE needed": a request with only the required columns,
+  like the example of `?association_analysis`, could not finish. An absent
+  `filter_p_value` now means `TRUE`, its documented default. An absent
+  `samples_sql_condition` was taken for a condition, so the results were
+  written under `Inference/NA/` and the extraction of results compared the
+  `NA` inside an `if()`; it now names no folder, as an empty condition always
+  did. The same `NA` became a folder named `NA` under `Chart/` (comparison,
+  correlation and fitted-model plots), `Enrichment/`, `Phenotype/` and the
+  overlap analyses, for any of the three optional conditions
+  (`samples_sql_condition`, `areas_sql_condition`,
+  `association_results_sql_condition`); an absent condition now adds no
+  folder there either. Enrichment results written by an earlier version under
+  those `NA` folders are not found by this one and are computed again.
+
+- **The signal threshold chart draws its delta labels in PDF.**
+  `sem_signal_threshold_per_sample_plot()` labels each excursion with a Greek
+  delta, which the default PDF device cannot encode: with `plot_format = "pdf"`
+  the label came out with a substituted glyph and a warning, or the call
+  stopped where warnings are errors. The delta is now drawn as a plotmath
+  symbol, which every graphics device can render, so a PDF is correct on any
+  system without cairo or XQuartz; the other formats are unchanged.
+
+- **An object called `existing_db` in the workspace no longer stops the
+  enrichment.** The ctdR, STRINGdb, Phenolyzer with STRINGdb and pathfindR
+  backends of `enrichment_analysis()` looked for a name `existing_db` up to the
+  global environment and, when they found one, read a table that nothing
+  defined. The branch is removed; resuming an enrichment already on disk works
+  as before.
+
+- **bedMethyl input reads the 5mC rows only.** `modkit pileup` writes one row
+  per modification at the same position, 5mC (`m`) and 5hmC (`h`). Every row
+  was read, so a file holding both gave a position two values, and joining
+  several such files multiplied the rows. SEMseeker measures methylation: the
+  reader now keeps the rows with code `m` and ignores the others, so a standard
+  `modkit pileup` output is read as it is. A file with no 5mC row, a 5mC
+  position repeated within one file, and two files given the same sample id
+  now stop the run with a message naming the sample. Results computed from
+  bedMethyl files that contained 5hmC rows must be run again.
+
+- **`transformation_x` now reaches the model.** It was applied in
+  `io_data_preparation()`, written into the table, and lost when the table was
+  rebuilt from a copy taken before the transformation. Only `scale` worked, by
+  another road. `log`, `log2`, `log10`, `exp`, `pow_<n>` and `quantile_<n>` of the
+  independent variable never reached a model, in any released version. They are
+  now applied upstream, into a column of their own (`<IV>_LOG10`, `<IV>_POW2`,
+  ...) as each covariate already was, and the model is fitted on that column.
+  Results requested with one of these transformations must be run again.
+
+- **`transformation_x = "factor"` is refused for the families that fit the
+  independent variable as a number** (gaussian, polynomial, spearman, ...). It
+  was accepted and ignored, so the model ran on the variable as a number under
+  the name of a factor. The two-group and k-group families (t.test, wilcoxon,
+  kruskal.test, binomial, ...) take it as categorical and still accept it.
+
+- **The burden columns are found by name.** Every column but the independent
+  variable, the covariates and the service columns is a burden; the positional
+  `g_start:g_end` the callers pass is checked against that and a mismatch stops
+  the run. A model with a single burden column (always the case at scope SAMPLE)
+  no longer reports its area as `burden_values`. The service columns (`CHR`,
+  `START`, `END`, `PROBE`, `AREA`, `Sample_ID`, ...) are now declared in one place,
+  `core_service_columns()`.
+
+- **NaN produced by `transformation_y` is found also when the independent
+  variable is a factor.** The check ran over the whole table, which a factor
+  turned into a character matrix where nothing is NaN; it now runs on the burden
+  columns only.
+
+- **At scope SAMPLE, `association_analysis()` lost the first sample of every
+  test.** A SAMPLE pivot carries `AREA` as its last column; the association loop
+  took the first column as the area name and dropped it. The first sample's
+  column vanished, came back from the merge with the sample sheet as `NA`, and
+  the `NA` was turned into 0. Nothing failed: every statistic at scope SAMPLE was
+  computed with that sample's burden set to zero. On the bundled GSE133774
+  fixture, LESIONS HYPO against a phenotype gave a Spearman rho of 0.335 where the
+  data give 0.175.
+
+  Affected: every SAMPLE-scope result of 0.99.5, for every family except the
+  limma/voom ones, which select the area by name. INSTANCE-scope results are not
+  affected (there `AREA` is the first column). **SAMPLE-scope inference produced
+  with 0.99.5 must be run again.**
+
+  The area is now found by name, and the loop refuses a pivot without `AREA` or
+  with any other non-numeric column. A sample of the request with no column in
+  the pivot now stops the run: a missing column is a lost sample, not a zero.
+
+- **An empty cell is read as 0 by one rule, and only in pivot values.** For the
+  counted and derived markers an empty cell means nothing was found and is read
+  as 0; for SIGNAL it is a missing measurement and the run stops instead of
+  reading a beta of 0. The rule is applied to the pivot values only, before the
+  merge with the sample sheet, instead of to the merged table.
+
+- **The two population engines call the same lesions.** The window test of the
+  per-sample engine corrected by the span its probes actually cover, the bulk
+  engine by the nominal window, twice `LESIONS_BP`. On a sparse array the first
+  correction is lighter, so the per-sample engine could call lesions the bulk
+  engine did not. Both now use the nominal window, which is what every result of
+  the default bulk engine was computed with.
+
+- **`association_analysis()` stops cleanly when no burden column is left to
+  test.** When every burden column is constant and dropped, the per-area loop
+  was called on an empty set and the run stopped with an error from the
+  parallel backend.
+
+- **The per-sample path writes a column for every sample.** A sample that found
+  nothing for a marker writes no bed file, so its column was missing from the
+  POSITION pivot instead of being all zeros. The pivot builder now adds it.
+
+- **Both circos charts drew the wrong genome whenever a study was not hg19.**
+  They called `circlize::read.cytoband()` with no species, which defaults to
+  hg19, while the session has recorded `genome_build` all along: every gene was
+  placed at the wrong cytoband and nothing anywhere said so. The build is now
+  required and passed through.
+
+- **The circos gap count was correct only for exactly 25 sectors.**
+  `gap.after = c(rep(1, 23), 5, 5)` was written out by hand, and `circos.par()`
+  recycles rather than complaining, so a different build or a second
+  pseudo-sector silently mismatched. The gaps are derived from the sectors
+  present.
+
+- **The term slices ran one unit past the pseudo-chromosome they sit on**,
+  because a start of 1 plus the width n times ends at the width plus one.
+  `circlize` answers that with a warning about regions past the end of the
+  chromosome, not an error.
+
+- **The lollipop saved whichever chart had last been displayed.** Its `ggplot`
+  object was never assigned - the whole chart was an expression statement inside
+  a `for` loop, where a value is not printed - and `ggsave()` was called with no
+  `plot` argument, so it wrote `last_plot()`.
+
+- **A term whose adjusted p-value is exactly zero left the chart.** Zero means
+  "below what this run can represent", and `-log10(0)` is an infinity, so the
+  most significant term was silently dropped. Zeroes are floored at the smallest
+  positive value in the same report, which says the term is at least that
+  significant.
+
+- **The heatmap could not be reached even with its other five defects fixed.**
+  Its reshape cast on a column the line above had just set to a single constant,
+  producing one column, and the guard three lines later required more than two.
+  Its loop over the pairs of sample groups never iterated - `seq_len()` of the
+  matrix `combn()` returns fails on characters and returns `1` on numbers - its
+  file name did not depend on the iteration, so every pass would have written
+  the same file, it called a reader that does not exist in the package, and it
+  divided 2480 by a field holding the string `"print"`.
+
+- **A chart that writes a file no longer leaves a half-written one behind.** The
+  circos closes its device on the way out whatever happens, so a drawing that
+  raises part way through does not leave the device open with every later plot
+  in the session landing in that file.
+
+
+- **The chart could be repaired and still had nothing to read: the pivot reader
+  raised on its second line.** `io_pivot_to_long_format()`, the one path from a
+  stored pivot to the long frame a chart needs, called `io_read_pivot()` - which
+  returns a lazy frame - and then used the result as a data.frame.
+  `subset(area_pivot, area_pivot$SAMPLEID == ...)` raises `SAMPLEID is not a
+  member of this polars object`, so no caller had ever drawn anything from a real
+  pivot. Four further defects sat behind that one, each of which would have turned
+  the error into a quietly empty answer: it filtered on a column called
+  `SAMPLEID` where pivots have `AREA`, it dropped the first row unconditionally,
+  `areas_selection = NULL` - the documented way to ask for every area - filtered
+  with `%in% NULL` and therefore kept nothing, and it accumulated with
+  `exists("res")`, which searches the calling frames and would have joined a
+  caller's unrelated `res` to the result.
+
+- **The pivot reader carried four of the six coordinates, so no real area class
+  could be read.** `aggregation` says how a block holding more than one position
+  was reduced, and it is part of the identity of the file. Without it the name
+  cannot even be built: reading a `GENE` pivot ended in `aggregation is required
+  for scope 'INSTANCE'`. It is now a parameter of both the reader and
+  `sem_marker_value_per_area_plot()`, and it is part of the name of the chart
+  written, so the `SUM` and the `MEAN` of the same class no longer land on the
+  same file. The per-position classes, where the aggregation resolves on its own,
+  are unaffected.
+
+- **`io_get_pivot_both()` built the BOTH pivot and then failed to cache it.** The
+  write target was a bare `pivot_file_name_both`, a variable the function never
+  assigned, so the branch that builds BOTH from HYPER and HYPO - the normal
+  branch, taken whenever no BOTH pivot is cached - raised `object not found`
+  after doing all of its work. The name now comes from
+  `io_pivot_file_name_parquet()`, the same function the cache is looked up with.
+
+- **An empty covariate name stopped the run with a parse error.**
+  `assoc_sig_formula_vars()` can return an empty string, and it reached the
+  formula as a bare `I(x^1):`, which does not parse. Empty names are dropped, so
+  the request becomes the one it describes: a model without covariates.
+
+
+
+- **The distance of each excursion had never been drawn.** The delta annotation
+  of the threshold chart was built with `ifelse(delta_label_value, "")`, a
+  two-argument call. It raises nothing: the character vector coerces to `NA`,
+  `ifelse` returns `NA` and `geom_text` draws nothing, so the only quantitative
+  content of the chart, and the reason it carries a `label_font_size` parameter,
+  had never appeared on a single image. The labels are drawn, and the segment now
+  starts at the threshold that was crossed rather than at zero, so its length is
+  the excursion and the same number the label states.
+
+- **The x axis of both charts showed indices instead of names.** They plotted
+  `as.numeric(factor(samples))`, a continuous axis labelled 1..n, while keeping
+  the 90-degree rotated text that only makes sense for names: there was no way to
+  tell which sample or which probe a point belonged to. The axis carries the
+  names, in the order the caller gives, and the text is dropped only once the
+  categories outnumber what can be read - a Manhattan-style chart legitimately
+  carries thousands of probes.
+
+- **A class with no colour was drawn as another class.** `scale_fill_manual()`
+  does not refuse a class it has no colour for: it draws it in `grey50`, which is
+  indistinguishable from a legitimate grey non-outlier. The shared drawing checks
+  and names the offending class instead.
+
+- **A probe selection that no one could reproduce.** The old signature took
+  `probes_range = 1000:2000`, positions in the row order of a file, which changes
+  with the order the pivot happens to be written in. The selection names the
+  probes.
+
+## Repository
+
+- **The repository holds only the package.** The pkgdown site configuration
+  and its workflow moved to the `docs-site` branch, from which the site is
+  built and published; the development tools (test harness, local CI
+  container, dependency analysis, benchmarks) moved out of the repository.
+  `README.md` is now edited directly, without `README.Rmd`. The scripts that
+  build the example datasets are in `inst/scripts/`, and the curated
+  probe-to-DMR table they read is in `inst/extdata/`. No function changes.
+
+## Documentation
+
+- **The demo results judge the controls on thresholds without them.** In
+  the result folder that the help examples and the vignettes reopen, the six
+  controls are also the Reference. They were judged on the whole Reference
+  and had almost no calls; the folder is now built with
+  `reference_mode = "leave_one_out"`, so each control is judged on the other
+  five. The calls of the cases do not change.
+
+- **The README matches the code.** The quick example calls `semseeker()`
+  with `input`, the argument the function takes, and loads the package as
+  `SEMseeker`; the coordinate example gives `genome_build`, which coordinate
+  inputs require. The sample sheet section states the two required columns
+  and the minimum of four samples per group, and the output section describes
+  the Parquet pivots under `Data/Pivots/` instead of per-sample BED files,
+  which the default engine does not write. The dependency list, which no
+  longer matched `DESCRIPTION`, is gone: the installer resolves the
+  dependencies.
+
+- **The getting-started vignette matches the code.** The table of
+  `semseeker()` parameters gives the real defaults (`parallel_strategy`
+  `"sequential"`, `sex_chromosome_remove` `FALSE`, every area and every
+  marker) and the argument name `markers`, where `marker` was refused as
+  unknown; it adds `subareas`, `LESIONS_BP` and `coverage_minimum`. The
+  output section describes what a run writes, without the per-sample BED
+  files the default engine does not produce, and the examples read the pivots
+  by their real names with `nanoparquet`. The association example uses `scope`
+  and `aggregation` in place of the removed `depth_analysis`, and names the
+  marker through `markers`. The sample sheet section drops `Sample_Name`,
+  which is not required, and states the minimum of four samples per group.
+
 # semseeker 0.99.5
 
 ## Breaking changes

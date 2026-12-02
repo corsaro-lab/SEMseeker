@@ -10,8 +10,8 @@ semseeker(
   result_folder,
   input_type = c("auto", "bedmethyl", "coord_df", "matrix"),
   tech = NULL,
-  genome_build = "hg19",
-  strict_build_check = TRUE,
+  genome_build = NULL,
+  reference_mode = NULL,
   ...
 )
 }
@@ -31,13 +31,39 @@ inferred from the object class / file extension.}
 \code{"K27"}, \code{"WGBS"}, \code{"LONGREAD"}). If \code{NULL} (default)
 it is auto-detected downstream by \code{core_get_meth_tech()}.}
 
-\item{genome_build}{Reference genome build. One of \code{"hg19"} (default),
-\code{"hg38"}, \code{"mm10"}, \code{"legacy"}.}
+\item{genome_build}{Reference assembly of the coordinates: \code{"hg19"},
+\code{"hg38"}, \code{"mm10"} or \code{"legacy"}. A run works on one
+assembly, which names every pivot and is recorded in the session. For
+coordinate inputs (bedmethyl files, WGBS or long-read data frames) only
+whoever aligned the reads knows it, so it has no default and must be given.
+For an Illumina matrix it is the assembly of the array manifest (hg19 for
+the 27k, 450k and EPIC manifests) and can be omitted; a different value is
+refused, because the probe coordinates would keep the manifest's assembly
+while the areas were built on the declared one. A result folder keeps the
+assembly of its first run for good: a later run on the same folder that
+declares another one is refused, \code{start_fresh = TRUE} included, and
+one that declares none uses the recorded one. SEMseeker never converts
+coordinates from one assembly to another. Every refusal comes before
+anything is written.}
 
-\item{strict_build_check}{If \code{TRUE} (default), impossible tech /
-genome_build combinations (e.g. \code{tech="LONGREAD"} with
-\code{genome_build="hg19"}) raise an error. If \code{FALSE}, a warning is
-emitted and the pipeline proceeds.}
+\item{reference_mode}{How a sample that is both in the Reference and in a
+group compared with it (a two-role sample) is judged:
+\code{"leave_one_out"} on thresholds computed from the Reference without
+it, \code{"all"} on thresholds computed from the whole Reference, itself
+included. A sample judged on thresholds it helped build loses calls: with
+six reference samples most of them, and with four or fewer it can have
+none. The sample sheet says who has two roles (the same \code{Sample_ID}
+in the Reference and in another group); when it has any,
+\code{reference_mode} is required and has no default, and \code{"all"}
+reproduces the results of earlier versions. For each two-role sample the
+run reports the calls it has with each set of thresholds. Samples only in
+the Reference build the thresholds and are not in the results; samples
+only in other groups are judged on the whole Reference in both modes.
+The run is refused, before anything is written, when the Reference lists
+a sample twice, when a sample is in two groups other than the Reference,
+when fewer than two reference values are left to compute the quartiles,
+and, for \code{"leave_one_out"}, with \code{bulk_population = FALSE}. A
+result folder keeps the mode of its first run.}
 
 \item{...}{Additional arguments forwarded to \code{\link{sem_core}}
 and \code{core_init_env()} (e.g. \code{parallel_strategy}, \code{alpha},
@@ -63,7 +89,8 @@ Invisibly \code{NULL}; writes output files to \code{result_folder}.
 Public entry point. Accepts a wide range of inputs - bedmethyl files
 (modkit / nanopolish), coordinate-based data frames (WGBS / long-read),
 Illumina probe-indexed matrices, or already-loaded data frames - normalises
-them to the internal format, validates the tech / genome_build combination,
+them to the internal format, fixes the assembly of the run (see
+\code{genome_build}),
 and delegates to the core pipeline \code{\link{sem_core}}. Input
 values are passed through unchanged: if you need to convert M-values to
 beta, call \code{\link{sem_mvalue_to_beta}} explicitly before \code{semseeker()}.
@@ -107,7 +134,8 @@ semseeker(
   input = wgbs_df,              # columns: CHR, START, END, sample1, ...
   sample_sheet = ss,
   result_folder = tempdir(),
-  tech = "WGBS"
+  tech = "WGBS",
+  genome_build = "hg38"
 )
 }
 

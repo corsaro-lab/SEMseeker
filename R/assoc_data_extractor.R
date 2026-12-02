@@ -32,13 +32,13 @@ assoc_data_extractor <- function(inference_details,destination_folder="", result
       if (file.exists(fileNameResults))
       {
         results_inference <- utils::read.csv2(fileNameResults, header  =  TRUE)
-        results_inference <- subset(results_inference, FIGURE %in% keys$FIGURE)
+        results_inference <- results_inference[which(results_inference$FIGURE %in% keys$FIGURE), , drop = FALSE]
         results_inference <- assoc_filter_sql(inference_detail$areas_sql_condition, results_inference)
 
         # remove any column with name containg SAMPLES_SQL_CONDITION
         results_inference <- results_inference[,!grepl("SAMPLES_SQL_CONDITION", colnames(results_inference))]
 
-        # AI-257: this function used to write the filtered frame back over
+        # this function used to write the filtered frame back over
         # `fileNameResults` - the very file it had just read. Extracting was
         # therefore destructive: the three filters above (the figures of the
         # marker, the areas_sql_condition of the request, the dropped
@@ -51,7 +51,7 @@ assoc_data_extractor <- function(inference_details,destination_folder="", result
         # A consumer reads. `destination_folder` below is where an extraction is
         # allowed to write, and it writes a copy under a name of its own.
 
-        if(inference_detail$samples_sql_condition!="")
+        if(util_condition_given(inference_detail$samples_sql_condition))
           results_inference$SAMPLES_SQL_CONDITION <- inference_detail$samples_sql_condition
 
         final_results <- plyr::rbind.fill(final_results, results_inference)

@@ -10,7 +10,7 @@ util_keys_create <- function(ssEnv, arguments)
   keys_markers_default_discrete <-  data.frame("MARKER"=c("MUTATIONS","LESIONS","DELTAQ","DELTARQ","DELTAP","DELTARP"))
 
 
-  # AI-092: LESIONS uses LESIONS_BP (max bp distance for two probes to be in
+  # LESIONS uses LESIONS_BP (max bp distance for two probes to be in
   # the same enrichment window, default 2000 = typical CpG-island / DMR span)
   # instead of the legacy sliding_window_size (probe-count based, no longer
   # supported). Same registration pattern as DELTAQ_Q / DELTAP_B.
@@ -31,7 +31,7 @@ util_keys_create <- function(ssEnv, arguments)
   keys_markers_figures_default_continuos <- merge(keys_markers_default_continuos, keys_figures_default_continuos, by = NULL)
   rm(keys_figures_default_continuos, keys_markers_default_continuos)
 
-  # AI-248: the figure of SIGNAL is the SCALE of the value (BETA / MVALUE), not
+  # the figure of SIGNAL is the SCALE of the value (BETA / MVALUE), not
   # a way of aggregating it - "MEAN" used to sit here as a placeholder that made
   # the key unique. The scale is unknown at init (no data read yet), so this is
   # the bounded default; core_get_meth_tech() realigns it via
@@ -70,23 +70,7 @@ util_keys_create <- function(ssEnv, arguments)
   ########################################################################################################################
   # manage AREAS and SUBAREAS #####
 
-  keys_areas_default <- data.frame("AREA"=c("GENE","ISLAND","DMR","CHR","PROBE"))
-
-  # PROMOTER is a window of its own here, not a shorthand read back later: the
-  # positions of TSS200, TSS1500 and 1STEXON are masked once, so one gene gets one
-  # measure. Grouped at read time it would reach three families of results, and a
-  # gene with three p-values has none.
-  keys_gene_subareas_default <- data.frame("AREA"="GENE", "SUBAREA"=c("BODY","TSS1500","TSS200","1STEXON","3UTR","5UTR","EXONBND","PROMOTER","WHOLE"))
-  # ISLAND context (Illumina Relation_to_Island, 6 categories): WHOLE = whole
-  # neighbourhood (core+shores+shelves, like GENE_WHOLE), ISLAND = core only,
-  # OPENSEA = CpGs outside every neighbourhood. See island_opensea.R.
-  keys_island_subareas_default <- data.frame("AREA"="ISLAND","SUBAREA"=c("ISLAND","N_SHORE","S_SHORE","N_SHELF","S_SHELF","OPENSEA","WHOLE"))
-  keys_dmr_subareas_default <- data.frame("AREA"="DMR","SUBAREA"=c("WHOLE"))
-  keys_chr_subareas_default <- data.frame("AREA"="CHR","SUBAREA"=c("WHOLE","CYTOBAND"))
-  keys_probe_subareas_default <- data.frame("AREA"="PROBE","SUBAREA"=c("WHOLE"))
-  keys_position_subareas_default <- data.frame("AREA"="POSITION","SUBAREA"=c("WHOLE"))
-
-  keys_areas_subareas_default <- rbind(keys_gene_subareas_default, keys_island_subareas_default, keys_dmr_subareas_default, keys_chr_subareas_default, keys_probe_subareas_default, keys_position_subareas_default)
+  keys_areas_subareas_default <- util_areas_subareas_allowed()
   ssEnv$default$keys_areas_subareas_default <- keys_areas_subareas_default
 
   areas <- unique(c(arguments[["areas"]],"POSITION"))
@@ -173,13 +157,13 @@ util_keys_create <- function(ssEnv, arguments)
 
   ########################################################################################################################
   # prepare keys for enrichment analysis report format
-  key_enrichment_format <- data.frame("type"="Pathway", "label"="STRINGdb","column_of_id"="term","column_of_description"="description", "column_of_adj_pvalue"="fdr","column_of_enrichment"="fold_enrichment","column_of_pvalue"="p_value")
-  key_enrichment_format <- rbind(key_enrichment_format,data.frame("type"="Pathway", "label"="Phenolyzer_STRINGdb","column_of_id"="term","column_of_description"="description", "column_of_adj_pvalue"="fdr","column_of_enrichment"="fold_enrichment","column_of_pvalue"="p_value"))
-  key_enrichment_format <- rbind(key_enrichment_format, data.frame("type"="Pathway","label"="WebGestalt","column_of_id"="geneSet","column_of_description"="description","column_of_adj_pvalue"="FDR","column_of_enrichment"="enrichmentRatio","column_of_pvalue"="pValue"))
-  key_enrichment_format <- rbind(key_enrichment_format, data.frame("type"="Pathway","label"="Phenolyzer_WebGestalt","column_of_id"="geneSet","column_of_description"="description","column_of_adj_pvalue"="FDR","column_of_enrichment"="enrichmentRatio","column_of_pvalue"="pValue"))
-  key_enrichment_format <- rbind(key_enrichment_format, data.frame("type"="Phenotype","label"="phenolyzer","column_of_id"="Description","column_of_description"="Description","column_of_adj_pvalue"="Score","column_of_enrichment"="Score","column_of_pvalue"=""))
-  key_enrichment_format <- rbind(key_enrichment_format,data.frame("type"="Pathway", "label"="pathfindR","column_of_id"="ID","column_of_description"="Term_Description", "column_of_adj_pvalue"="highest_p","column_of_enrichment"="Fold_Enrichment", "column_of_pvalue"="highest_p"))
-  key_enrichment_format <- rbind(key_enrichment_format,data.frame("type"="Pathway", "label"="ctdR","column_of_id"="ChemicalID","column_of_description"="ChemicalName", "column_of_adj_pvalue"="padj","column_of_enrichment"="foldEnrichment","column_of_pvalue"="pvalue"))
+  key_enrichment_format <- data.frame("type"="Pathway", "label"="STRINGdb","column_of_id"="term","column_of_description"="description", "column_of_adj_pvalue"="fdr","column_of_enrichment"="fold_enrichment","column_of_pvalue"="p_value", "column_of_genes"="")
+  key_enrichment_format <- rbind(key_enrichment_format,data.frame("type"="Pathway", "label"="Phenolyzer_STRINGdb","column_of_id"="term","column_of_description"="description", "column_of_adj_pvalue"="fdr","column_of_enrichment"="fold_enrichment","column_of_pvalue"="p_value", "column_of_genes"=""))
+  key_enrichment_format <- rbind(key_enrichment_format, data.frame("type"="Pathway","label"="WebGestalt","column_of_id"="geneSet","column_of_description"="description","column_of_adj_pvalue"="FDR","column_of_enrichment"="enrichmentRatio","column_of_pvalue"="pValue", "column_of_genes"=""))
+  key_enrichment_format <- rbind(key_enrichment_format, data.frame("type"="Pathway","label"="Phenolyzer_WebGestalt","column_of_id"="geneSet","column_of_description"="description","column_of_adj_pvalue"="FDR","column_of_enrichment"="enrichmentRatio","column_of_pvalue"="pValue", "column_of_genes"=""))
+  key_enrichment_format <- rbind(key_enrichment_format, data.frame("type"="Phenotype","label"="phenolyzer","column_of_id"="Description","column_of_description"="Description","column_of_adj_pvalue"="Score","column_of_enrichment"="Score","column_of_pvalue"="", "column_of_genes"=""))
+  key_enrichment_format <- rbind(key_enrichment_format,data.frame("type"="Pathway", "label"="pathfindR","column_of_id"="ID","column_of_description"="Term_Description", "column_of_adj_pvalue"="highest_p","column_of_enrichment"="Fold_Enrichment", "column_of_pvalue"="highest_p", "column_of_genes"="Up_regulated+Down_regulated"))
+  key_enrichment_format <- rbind(key_enrichment_format,data.frame("type"="Pathway", "label"="ctdR","column_of_id"="ChemicalID","column_of_description"="ChemicalName", "column_of_adj_pvalue"="padj","column_of_enrichment"="foldEnrichment","column_of_pvalue"="pvalue", "column_of_genes"=""))
 
   ssEnv$key_enrichment_format <- key_enrichment_format
 
@@ -188,4 +172,30 @@ util_keys_create <- function(ssEnv, arguments)
   core_update_session_info(ssEnv)
 
   return(arguments)
+}
+
+#' The region classes a run can ask for
+#'
+#' One table, read both by the keys of a session and by the door of
+#' semseeker(), so that what the door accepts and what the keys can build
+#' are the same list by construction.
+#'
+#' PROMOTER is a window of its own here, not a shorthand read back later: the
+#' positions of TSS200, TSS1500 and 1STEXON are masked once, so one gene gets one
+#' measure. Grouped at read time it would reach three families of results, and a
+#' gene with three p-values has none. ISLAND follows the Relation_to_Island
+#' context: WHOLE is the whole neighbourhood (core, shores and shelves, like
+#' GENE_WHOLE), ISLAND is the core only, OPENSEA the positions outside every
+#' neighbourhood (see island_opensea.R).
+#'
+#' @return A data frame with one row per allowed (AREA, SUBAREA) pair.
+#' @keywords internal
+util_areas_subareas_allowed <- function() {
+  rbind(
+    data.frame(AREA = "GENE", SUBAREA = c("BODY", "TSS1500", "TSS200", "1STEXON", "3UTR", "5UTR", "EXONBND", "PROMOTER", "WHOLE")),
+    data.frame(AREA = "ISLAND", SUBAREA = c("ISLAND", "N_SHORE", "S_SHORE", "N_SHELF", "S_SHELF", "OPENSEA", "WHOLE")),
+    data.frame(AREA = "CHR", SUBAREA = "WHOLE"),
+    data.frame(AREA = "PROBE", SUBAREA = "WHOLE"),
+    data.frame(AREA = "POSITION", SUBAREA = "WHOLE")
+  )
 }

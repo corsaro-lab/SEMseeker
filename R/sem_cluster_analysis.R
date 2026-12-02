@@ -1,7 +1,7 @@
 sem_cluster_analysis <- function(cluster_variables,ellipsis=TRUE, sql_sample_selection="", result_folder, maxResources = 90,
   parallel_strategy  = "multisession",start_fresh = FALSE, ...)
 {
-  # AI-061+ (2026-06-09): propagate start_fresh to core_init_env (was previously
+  # 2026-06-09: propagate start_fresh to core_init_env (was previously
   # hardcoded to FALSE). Same name → same semantics: TRUE wipes the whole
   # result_folder (Chart, Enrichment, Phenotype, Pivots, Data, Log, Inference);
   # FALSE preserves everything. The redundant unlink of result_folderInference
@@ -13,7 +13,7 @@ sem_cluster_analysis <- function(cluster_variables,ellipsis=TRUE, sql_sample_sel
   core_log_event("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"), " SEMseeker will perform the cluster analysys for project \n in ", ssEnv$result_folderData)
 
   if(start_fresh)
-    unlink(ssEnv$result_folderInference, recursive = TRUE)
+    core_folder_delete(ssEnv$result_folderInference, result_folder = result_folder)
   io_dir_check_and_create(ssEnv$result_folderInference,c())
   localKeys <- ssEnv$keys_areas_subareas_markers_figures
 
@@ -51,11 +51,11 @@ sem_cluster_analysis <- function(cluster_variables,ellipsis=TRUE, sql_sample_sel
       if(file.exists(plot_filename))
         next
 
-      # AI-027: read via unified dispatcher.
+      # read via unified dispatcher.
       pivot_lazy <- io_read_pivot(key$MARKER, key$FIGURE, key$AREA, key$SUBAREA)
       if (is.null(pivot_lazy))
         next
-      pivot_data <- as.data.frame(pivot_lazy$collect())
+      pivot_data <- as.data.frame(dplyr::collect(pivot_lazy))
       pivot_data <- pivot_data[, study_summary$Sample_ID]
       pivot_data[is.na(pivot_data)] <- 0
 

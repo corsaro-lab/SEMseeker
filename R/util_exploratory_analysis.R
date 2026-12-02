@@ -34,8 +34,8 @@
 #'   signal_data           = beta_matrix
 #' )
 #' }
-#' @export
-#'
+#' @keywords internal
+#' @noRd
 util_exploratory_analysis <- function(categorical_variables,numerical_variables, sample_sheet,signal_data, max_missed_sample_sheet = 0.3,
   max_missed_signal_data = 0.10,sample_id_column="Sample_ID", delete_keyword="REMOVE",
   exploration_phase="0",
@@ -322,7 +322,7 @@ util_exploratory_analysis <- function(categorical_variables,numerical_variables,
   }
 
   signal_data <- io_source_data_get(signal_data, TRUE)
-  # AI-224: normalise BOTH sides. Cleaning only the signal columns and then
+  # normalise BOTH sides. Cleaning only the signal columns and then
   # comparing them with the raw sample sheet identifiers is what produced the
   # empty intersections below (and an all-but-PROBE "cleaned" parquet) for
   # identifiers such as "C3L-00001-06".
@@ -378,7 +378,7 @@ util_exploratory_analysis <- function(categorical_variables,numerical_variables,
   rm(signal_data)
   gc()
   signal_data <- io_source_data_get(signal_data_original)
-  # AI-224: same normalisation as above - sample_sheet identifiers were already
+  # same normalisation as above - sample_sheet identifiers were already
   # normalised, so only the freshly reloaded matrix needs it here.
   signal_data <- core_normalize_sample_ids(sample_sheet = NULL,
                                            signal_data = signal_data,
@@ -394,7 +394,7 @@ util_exploratory_analysis <- function(categorical_variables,numerical_variables,
   signal_data <- signal_data[,c("PROBE",colnames(signal_data)[seq_len(ncol(signal_data)-1)])]
   # save cleaned signal data
   file_path <- io_file_path_build(folder_path, c(step,"cleaned_signal_data"),"parquet")
-  polars::as_polars_df(as.data.frame(signal_data))$write_parquet(file_path)
+  io_write_frame_parquet(as.data.frame(signal_data), file_path)
 
   # save cleaned sample_sheet
   sample_sheet <- sample_sheet[sample_sheet[,sample_id_column] %in% colnames(signal_data),]

@@ -1,7 +1,7 @@
 Package: SEMseeker
 Type: Package
 Title: Stochastic Epigenetic Mutations SEM Seeker
-Version: 0.99.5
+Version: 0.99.6
 Authors@R: person("Luigi", "Corsaro",
     email = "lcorsaro69@gmail.com",
     role  = c("aut", "cre"),
@@ -22,13 +22,13 @@ URL: https://github.com/corsaro-lab/SEMseeker
 BugReports: https://github.com/corsaro-lab/SEMseeker/issues
 biocViews: Epigenetics, DNAMethylation, MethylationArray, DifferentialMethylation,
         GeneExpression, Pathways, MultipleComparison, Normalization,
-        StatisticalMethod, Software, Coverage, Sequencing
-Imports: caret, dplyr, methods, doFuture, doRNG, fastDummies, foreach, future,
+        StatisticalMethod, Software, Coverage, Sequencing, LongRead
+Imports: caret, DBI, dbplyr (>= 2.6.0), dplyr, duckdb, methods, doFuture, doRNG, fastDummies, foreach, future,
         GenomicRanges, ggplot2, ggvenn, graphics, grDevices, gtools,
-        jsonlite, lqmm, matrixStats, plyr, polars, progressr, reshape,
+        jsonlite, lqmm, matrixStats, plyr, progressr,
         reshape2, R.utils, rlang, stats, stringr, tools, utils, withr,
         VennDiagram, effsize, pwr, combinat, philentropy, parallelly,
-        knitr, lmtest, glmnet, sqldf, readr, tidyr, readxl, xtable
+        knitr, lmtest, glmnet, readr, tidyr, readxl, xtable
 VignetteBuilder: knitr
 Suggests: ctdR, pathfindR, GEOquery, OpenCL, stringi, testthat,
         WebGestaltR, rmarkdown, STRINGdb, AnnotationDbi, KMEANS.KNN,
@@ -39,15 +39,11 @@ Suggests: ctdR, pathfindR, GEOquery, OpenCL, stringi, testthat,
         IlluminaHumanMethylation27kanno.ilmn12.hg19, IRanges, S4Vectors,
         GenomicFeatures, GenomeInfoDb, AnnotationHub,
         TxDb.Hsapiens.UCSC.hg19.knownGene,
-        TxDb.Hsapiens.UCSC.hg38.knownGene, limma, ggrepel, memuse
+        TxDb.Hsapiens.UCSC.hg38.knownGene, limma, ggrepel, memuse,
+        nanoparquet
 Depends: R (>= 4.6.0)
 SystemRequirements: libuv (>= 1) for the 'fs' package build on Linux
-        when not using bundled libuv (set USE_BUNDLED_LIBUV=1 to skip),
-        and XQuartz on macOS to provide the libX11 implementation
-        against which R's base tcltk package is linked at install time
-        (without XQuartz, loading tcltk segfaults on macOS arm64, see
-        'brew install --cask xquartz').
-Additional_repositories: https://community.r-multiverse.org
+        when not using bundled libuv (set USE_BUNDLED_LIBUV=1 to skip).
 LazyData: true
 LazyDataCompression: xz
 Config/testthat/edition: 3

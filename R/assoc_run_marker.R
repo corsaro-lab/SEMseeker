@@ -28,7 +28,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
   if (nkeys == 0)
     return(list(results = results, processed_items = processed_items))
 
-  # AI-043: Read the existing inference file ONCE before the per-key loop. The
+  # Read the existing inference file ONCE before the per-key loop. The
   # previous design re-read the file inside every iteration AND rbind.fill'd its
   # entire content into the running `results` accumulator, so on a run that
   # iterates over (HYPO, HYPER) for the same marker the file got the
@@ -37,27 +37,10 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
   # Reading once + using the pre-loaded snapshot for the area_to_remove filter
   # keeps both behaviours correct without growing `results` across iterations.
   if (file.exists(fileNameResults) && file.info(fileNameResults)$size > 10) {
-    # AI-078: polars read del CSV di resume cache, 10-30x piu' veloce di
-    # utils::read.csv2 su file da 600-880 MB. Mantiene la write con
-    # write.csv2 per evitare incompatibilita' di formato (polars writes
-    # boolean come 'true'/'false' minuscoli, read.csv2 poi li carica come
-    # character e rompe i subset logici downstream).
-    # AI-061+ (2026-06-09): three polars 1.x quirks rolled into one read_csv:
-    #   1. null_values="NA"          - utils::write.csv2 emits "NA" literal
-    #      for missing, polars treats only "" as null on numeric columns,
-    #      so without this it fails on "NA" in an f64-locked column.
-    #   2. infer_schema_length large - early rows can be all zeros for
-    #      INTERCEPT_PVALUE / similar, polars infers i64, then later finds a
-    #      scientific-notation float (e.g. "2,52861832797769e-304") and
-    #      fails to coerce to integer. Scanning more rows up-front lets it
-    #      infer Float64 correctly.
-    #   3. decimal_comma=TRUE        - write.csv2 uses "," as decimal sep.
-    # Both quirks were exposed on ewas v32 / v33 mid-association.
-    old_results_global <- unique(as.data.frame(
-      polars::pl$read_csv(fileNameResults, separator = ";",
-                          decimal_comma = TRUE, null_values = "NA",
-                          infer_schema_length = 100000L)
-    ))
+    # The resume cache is read through the data engine (io_read_csv2_frame),
+    # 10-30x faster than utils::read.csv2 on files of 600-880 MB. The write
+    # stays with write.csv2, so the file format does not change.
+    old_results_global <- unique(io_read_csv2_frame(fileNameResults))
     results <- plyr::rbind.fill(results, old_results_global)
   } else {
     old_results_global <- data.frame()
@@ -69,7 +52,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 
   for (k in seq_len(nkeys)) {
     key <- keys[k, ]
-    # AI-098 (2026-06-09): symmetric tech-aware skip. Each technology has
+    # 2026-06-09: symmetric tech-aware skip. Each technology has
     # exactly one canonical AREA representation; the other is no-op:
     #   - Illumina (K27/K450/K850): PROBE is canonical - literature reports
     #     probe IDs (cg00000029). POSITION would produce a duplicate
@@ -83,7 +66,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     if (key$AREA == "POSITION" && !tech_is_longread) next
     if (key$AREA == "PROBE"    &&  tech_is_longread) next
 
-    # AI-255: the requested aggregation reaches the read. Until now it was
+    # the requested aggregation reaches the read. Until now it was
     # validated at the door and then dropped here, so a request for MEDIAN on
     # GENE_TSS1500 was answered with the mean - silently, because the file
     # existed and its name said nothing about which operator had produced it.
@@ -99,7 +82,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
                                                  aggregation = aggregation,
                                                  scope = scope)
 
-    # AI-027 + AI-255: read via unified dispatcher, which builds the artefact
+    # read via unified dispatcher, which builds the artefact
     # from the position pivot when it is not on disk. Returns NULL only when the
     # source itself is unavailable. A collapsed artefact is one row tall, so the
     # transpose below yields one feature column - the same shape the fitting
@@ -119,12 +102,12 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 
     selected_areas_temp <- selected_areas
 
-    # AI-061: low-memory lazy path for limma_/voom_ families. Bypass the
+    # low-memory lazy path for limma_/voom_ families. Bypass the
     # full pivot materialisation + transpose + sample_sheet merge that
     # the legacy chunked loop runs below, all of which together peak at
     # ~30× the raw matrix on a 366k-probe pivot. assoc_apply_stat_model_batch_lazy()
-    # consumes the LazyFrame directly, applies the AI-043 resume filter
-    # in polars, and materialises ONE R matrix only.
+    # consumes the LazyFrame directly, applies the resume filter
+    # in the data engine, and materialises ONE R matrix only.
     is_batch_family <- grepl("^(limma|voom)_", family_test)
     if (is_batch_family) {
       area_to_remove <- character(0)
@@ -133,7 +116,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
       }
       core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " Batch family '", family_test,
-                "': lazy polars path (AI-061). area_to_remove=",
+                "': lazy data-engine path. area_to_remove=",
                 length(area_to_remove))
 
       result_temp_local_batch <- assoc_apply_stat_model_batch_lazy(
@@ -146,7 +129,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
         independent_variable = prep$independent_variable,
         area_to_remove       = area_to_remove
       )
-      # AI-077: skip the save when the batch returned NULL/0 rows (resume-skip
+      # skip the save when the batch returned NULL/0 rows (resume-skip
       # case: "nothing left after resume filter"). Without this guard we
       # rewrite the entire 600-880 MB CSV identical to what's already on disk,
       # 4x per round x N round = several minutes of pure I/O waste per family.
@@ -162,9 +145,9 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
       assoc_analysis_log(cbind(prep$inference_detail, keys[k, ]),
         start_time, Sys.time(), processed_items)
       if (nrow(results) != 0)
-        results <- subset(results, MARKER == key$MARKER)
+        results <- results[which(results$MARKER == key$MARKER), , drop = FALSE]
 
-      # Force release of polars wrappers + assoc_apply_stat_model_batch_lazy locals
+      # Force release of the lazy table + assoc_apply_stat_model_batch_lazy locals
       # (y_mat ~12 GB on 367k×4k SIGNAL@PROBE + MArrayLM fit + voom weights
       # + design). R's lazy GC otherwise carries them across iterations and
       # the second batch on the same family OOMs at ~165 GB compressed
@@ -177,15 +160,15 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 
     core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
       " Starting to read pivot:", pivot_filename, ".")
-    tempDataFrame <- as.data.frame(pivot_lazy$collect())
+    tempDataFrame <- as.data.frame(dplyr::collect(pivot_lazy))
 
-    # AI-043: use the pre-loaded snapshot (old_results_global) for the
+    # use the pre-loaded snapshot (old_results_global) for the
     # area_to_remove filter, NOT a fresh re-read of the file. Don't rbind.fill
     # old_results into the running 'results' accumulator either - that was the
     # source of cross-iteration row doubling. The file's content was already
     # folded into 'results' once, before the for-k loop opened.
     #
-    # AI-062: gene names with '-' (e.g. 'HLA-A', 'ANKHD1-EIF4EBP3') are
+    # gene names with '-' (e.g. 'HLA-A', 'ANKHD1-EIF4EBP3') are
     # rewritten to '_' by io_data_preparation()'s colname sanitisation, so the
     # AREA_OF_TEST that lands in the CSV uses underscores while the AREA
     # column inside the freshly-read pivot still has the dash. Without
@@ -199,7 +182,20 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 
     core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
       " Read pivot:", pivot_filename, " with ", nrow(tempDataFrame), " rows.")
-    tempDataFrame[is.na(tempDataFrame)] <- 0
+
+    # The area is found by NAME. A SAMPLE pivot carries AREA as its last
+    # column; taking the first column instead dropped the first sample and
+    # the merge below brought it back as a zero.
+    if (!("AREA" %in% colnames(tempDataFrame)))
+      stop("The pivot ", pivot_filename,
+           " has no AREA column.", call. = FALSE)
+    value_cols <- setdiff(colnames(tempDataFrame), "AREA")
+    not_numeric <- value_cols[!vapply(tempDataFrame[value_cols], is.numeric, logical(1))]
+    if (length(not_numeric) > 0)
+      stop("The pivot ", pivot_filename,
+           " has non-numeric columns besides AREA: ",
+           paste(not_numeric, collapse = ", "), ".", call. = FALSE)
+    tempDataFrame[value_cols] <- util_absent_as_zero(tempDataFrame[value_cols], key$MARKER)
 
     # filter by selected_areas (range or list)
     if (length(selected_areas_temp) > 0) {
@@ -226,7 +222,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
       " Starting to execute required test for:",
       key$MARKER, key$FIGURE, key$AREA, key$SUBAREA, ".")
 
-    # AI-040 Fase 3: limma_<N> and voom_<N> need the WHOLE pivot at once
+    # limma_<N> and voom_<N> need the WHOLE pivot at once
     # for eBayes shrinkage to be statistically meaningful. Per-chunk
     # limma estimates the prior variance from a chunk-specific subset,
     # so p-values become dependent on chunk boundaries - leaky for the
@@ -243,13 +239,34 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     }
     for (i in seq(1, nrow(tempDataFrame), by = chunk_size)) {
       chunk_indices <- i:min(i + chunk_size - 1, nrow(tempDataFrame))
-      batch_df <- as.data.frame(tempDataFrame)[chunk_indices, ]
-      rownames(batch_df) <- batch_df[, 1]
-      batch_df <- batch_df[, -1]
+      batch_df <- as.data.frame(tempDataFrame)[chunk_indices, , drop = FALSE]
+      rownames(batch_df) <- batch_df$AREA
+      batch_df <- batch_df[, value_cols, drop = FALSE]
       batch_df <- as.data.frame(t(batch_df))
       batch_df$Sample_ID <- rownames(batch_df)
       core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
         " Transposed pivot:", pivot_filename, " with ", ncol(batch_df) - 1, " columns.")
+
+      # Every sample of the request must have its column in the pivot. A
+      # missing one is a lost sample, not a zero.
+      lost_samples <- setdiff(prep$sample_names$Sample_ID, batch_df$Sample_ID)
+      if (length(lost_samples) > 0)
+        stop(length(lost_samples),
+             " sample(s) of the request have no column in ", pivot_filename,
+             ": ", paste(utils::head(lost_samples, 10), collapse = ", "),
+             if (length(lost_samples) > 10) ", ..." else "", ".", call. = FALSE)
+
+      # The models read the table by position: the independent variable,
+      # then the covariates, then the areas from g_start on. The table is
+      # therefore laid out here by NAME, so that the positions hold by
+      # construction rather than by the order merge() happens to return.
+      lead_cols <- c(prep$independent_variable, prep$covariates)
+      clash <- intersect(c("Sample_ID", lead_cols),
+                         setdiff(colnames(batch_df), "Sample_ID"))
+      if (length(clash) > 0)
+        stop("Area name(s) in ", pivot_filename,
+             " collide with sample-sheet columns: ",
+             paste(clash, collapse = ", "), ".", call. = FALSE)
 
       if (nrow(batch_df) > 1) {
         batch_df <- merge(x = prep$sample_names, y = batch_df,
@@ -257,14 +274,9 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
         core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
           " Merged pivot:", pivot_filename, " with ", ncol(batch_df), " columns.")
         batch_df <- as.data.frame(batch_df)
-        batch_df[is.na(batch_df)] <- 0
-        batch_df <- batch_df[, -1]
-        cols <- colnames(batch_df)
-        batch_df <- as.data.frame(batch_df)
-        if (length(colnames(batch_df)) != length(cols))
-          stop("ERROR: I'm stopping here data to associate are not correct, file a bug!")
-        colnames(batch_df) <- cols
-        g_start <- 2 + length(prep$covariates)
+        area_cols <- setdiff(colnames(batch_df), c("Sample_ID", lead_cols))
+        batch_df <- batch_df[, c(lead_cols, area_cols), drop = FALSE]
+        g_start <- length(lead_cols) + 1L
         processed_items <- processed_items + ncol(batch_df) - g_start
         if (any(is.na(batch_df))) {
           core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
@@ -284,7 +296,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
           ...)
         results <- plyr::rbind.fill(results, result_temp_local_batch)
         results <- results[, !grepl("SAMPLES_SQL_CONDITION", colnames(results)), drop = FALSE]
-        # AI-061+ (2026-06-09): mirror the AI-077 save-guard from the
+        # 2026-06-09: mirror the save-guard from the
         # batch-family branch above. Only rewrite the (potentially
         # hundreds-of-MB) CSV when this chunk actually appended new
         # rows - full resume case (nothing new) should be a no-op.
@@ -303,7 +315,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     assoc_analysis_log(cbind(prep$inference_detail, keys[k, ]),
       start_time, Sys.time(), processed_items)
     if (nrow(results) != 0)
-      results <- subset(results, MARKER == key$MARKER)
+      results <- results[which(results$MARKER == key$MARKER), , drop = FALSE]
   }
 
   # final per-marker save (was lines 428-430)
@@ -315,7 +327,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 
 #' The aggregation this key is tested on (internal)
 #'
-#' AI-255. `inference_details$aggregation` names the reduction the request wants.
+#' `inference_details$aggregation` names the reduction the request wants.
 #' It was already required and already validated at the door
 #' ([assoc_validate_aggregation()]); what was missing is that it never reached
 #' the read, so the artefact consumed was whichever one the producer happened to
@@ -369,7 +381,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 
 #' Every artefact this marker is tested on (internal)
 #'
-#' AI-255 unified the two consumers into one. `sem_run_depth1_marker()` read
+#' The taxonomy unification merged the two consumers into one. `sem_run_depth1_marker()` read
 #' columns out of the joined per-sample table, `assoc_run_marker()` read a pivot,
 #' and `depth_analysis` chose between them; the two existed because the two
 #' artefacts had different *shapes*: a table with samples down the rows, a pivot
@@ -379,7 +391,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 #' does with a pivot of many rows. A model handed a row does not know, and has no
 #' reason to ask, whether the key of that row is a gene symbol or `PROBE_WHOLE`.
 #'
-#' AI-308 gave the *choice* back a home. Unifying the code paths removed the
+#' Making scope pilot a single branch gave the *choice* back a home. Unifying the code paths removed the
 #' second consumer, but it also removed the last thing that selected between the
 #' two aggregations, and nothing inherited that job: this function built both
 #' tables and stacked them, so every request produced the per-sample burden **and**
@@ -401,7 +413,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 #' @section The single-position class at SCOPE = SAMPLE:
 #' `PROBE_WHOLE` and `POSITION_WHOLE` are one class under two names, and
 #' collapsed they are the same number: the whole sample, no mask. The caller
-#' skips whichever of the two the technology does not speak (AI-098), and
+#' skips whichever of the two the technology does not speak, and
 #' `util_keys_create()` always forces `POSITION` into the registry, so an
 #' Illumina run that did not declare `PROBE` would have its whole-sample burden
 #' built on `POSITION_WHOLE` and then skipped, losing a row without an error.
@@ -411,7 +423,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 #' @param prep list from sem_prepare_study_for_analysis().
 #' @param marker the marker being tested.
 #' @param ssEnv session environment.
-#' @param family_test unused here since AI-308: `SCOPE = SAMPLE` with a
+#' @param family_test unused here since scope pilots a single branch: `SCOPE = SAMPLE` with a
 #'   `limma_`/`voom_` family is refused at the door by
 #'   [assoc_validate_scope()], where the request can still be rejected instead
 #'   of quietly yielding an empty file. Kept in the signature because the caller
@@ -469,11 +481,12 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 
 #' Instances already tested for THIS key (internal)
 #'
-#' AI-255. The resume filter decides what not to compute again, so it is an
+#' The resume filter decides what not to compute again, so it is an
 #' identity check - and it was missing two coordinates.
 #'
-#' It matched on `MARKER`, `FIGURE`, `AREA` and `SUBAREA` only. Since AI-248 the
-#' same area appears once per aggregation, and since AI-255 once per scope, so a
+#' It matched on `MARKER`, `FIGURE`, `AREA` and `SUBAREA` only. Since the
+#' aggregation became explicit the same area appears once per aggregation,
+#' and since the taxonomy unification once per scope, so a
 #' run that had already tested `MEAN` on `GENE_WHOLE` left rows that a later run
 #' asking for `MEDIAN` read as "these genes are done" - and skipped every one of
 #' them, writing an empty `MEDIAN` result that looks like a completed job.

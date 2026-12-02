@@ -27,14 +27,34 @@
 #' @return Called for its side effect: CSV files written under the inference
 #'   folder. Returns \code{NULL} invisibly, and early if no results are found.
 # compare inference associations of different studies
-#' @export
+#' @examples
+#' # The overlap is computed across studies that were analysed with the same
+#' # inference detail, so the detail is the argument that says which question
+#' # the studies answered:
+#' inference_detail <- data.frame(
+#'   independent_variable = "Sample_Group",
+#'   family_test          = "wilcoxon",
+#'   transformation_y     = "none",
+#'   aggregation          = "MEAN",
+#'   scope                = "INSTANCE"
+#' )
+#' \dontrun{
+#' meta_association_overlaps_studies(
+#'   inference_detail    = inference_detail,
+#'   studies             = c("STUDY_A", "STUDY_B"),
+#'   statistic_parameter = "PVALUE",
+#'   result_folder       = tempdir()
+#' )
+#' }
+#' @keywords internal
+#' @noRd
 meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 0.05, adjust_per_area = FALSE,
   adjust_globally = FALSE,pvalue_column="PVALUE_ADJ_ALL_BH",statistic_parameter, adjustment_method = "BH",
   result_folder, ...)
 {
 
   pvalue_column <- core_name_cleaning(pvalue_column)
-  # AI-255: this used to keep the "depth 3" row, i.e. the per-area one. The rows
+  # this used to keep the "depth 3" row, i.e. the per-area one. The rows
   # are joined on the taxonomy below, so which detail supplies the run-level
   # parameters is no longer a question about depth: take the first.
   if (nrow(inference_detail) > 1)
@@ -90,7 +110,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
     for (m in unique(aggregated_study_results$MARKER))
     {
       tt <- aggregated_study_results[aggregated_study_results$MARKER == m, ]
-      # AI-255: the per-instance artefacts, said by the taxonomy instead of by a depth number
+      # the per-instance artefacts, said by the taxonomy instead of by a depth number
       tt <- tt[tt$SCOPE == "INSTANCE", ]
 
       tt$KEY <- paste0(tt$AREA,"_",tt$SUBAREA,"_",tt$MARKER,"_",tt$FIGURE,"_",tt$AREA_OF_TEST)
@@ -128,7 +148,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
       }
       # rename pvalue_column to the original name
       colnames(tt)[colnames(tt) == "alpha"] <- pvalue_column
-      dest_folder <- io_dir_check_and_create(ssEnv$result_folderInference,core_name_cleaning(inference_detail$areas_sql_condition))
+      dest_folder <- io_dir_check_and_create(ssEnv$result_folderInference,util_condition_folder(inference_detail$areas_sql_condition))
       filename <- io_inference_file_name(inference_detail, m, dest_folder ,prefix="" )
 
       if(file.exists(filename))
@@ -203,12 +223,12 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
       aggregated_study_results_table <- merge(aggregated_study_results_table, aggregated_study_results_table_statistic_parameter, by = c("AREA", "SUBAREA", "MARKER", "FIGURE", "AREA_OF_TEST"))
     }
 
-    # AI-106 (2026-06-09): removed the legacy round-trip
+    # 2026-06-09: removed the legacy round-trip
     #   gsub("-","_") then gsub("_","-")
     # which forced ALL underscores into dashes - a posticcio for CSV
     # written with the old sanitisation that incidentally corrupted
     # WGBS coordinate names ("chr1_12345_12346" → "chr1-12345-12346").
-    # Post-AI-106 all CSVs preserve raw names from the upstream
+    # Post-all CSVs preserve raw names from the upstream
     # annotation; no transformation is needed here.
 
 
@@ -256,9 +276,9 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
           categories <- names(SPLIT)
           if(length(categories)<2)
             next
-          # AI-044 (2026-06-09): use shared `util_pretty_label()` helper.
+          # 2026-06-09: use shared `util_pretty_label()` helper.
           categories <- util_pretty_label(categories)
-          folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("OVERLAPS",core_name_cleaning(inference_detail$areas_sql_condition)))
+          folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("OVERLAPS",util_condition_folder(inference_detail$areas_sql_condition)))
           filename <-
             paste(
               folder,  "/",

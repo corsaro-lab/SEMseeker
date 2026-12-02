@@ -30,19 +30,31 @@ assoc_validate_inference_schema <- function(inference_details, strict = TRUE) {
     "independent_variable",
     "family_test",
     "covariates",
+    # One transformation per covariate, "+"-separated and positionally paired
+    # with covariates, from the vocabulary of io_transform_apply(). "none" for a
+    # covariate used as it is. transformation_x covers the independent variable
+    # and no longer reaches here: a single value cannot answer for several
+    # covariates that need different treatment.
+    "covariates_transformation",
     "covariates_dummy",
     "covariates_pca",
     "collinearity_check",
     "transformation_y",
     "transformation_x",
-    # AI-308: which of the two aggregation branches the request wants. SAMPLE
+    # The order of the levels of an ordinal independent variable, "+"-separated
+    # and optional. Absent, the levels are sorted with gtools::mixedsort. It is
+    # not a presentation detail: the order decides which comparisons are
+    # consecutive, the sign of a difference between them, and levels()[1], which
+    # is the reference category of every regression fitted on the variable.
+    "independent_variable_order",
+    # which of the two aggregation branches the request wants. SAMPLE
     # reduces the positions to one number per sample, INSTANCE to one number per
     # instance of the region class. They are alternatives, not addends, so the
     # request has to name one. The region classes are NOT named here: they are
     # the (AREA, SUBAREA) pairs of the run, declared with
     # association_analysis(areas =, subareas =) and built at runtime.
     "scope",
-    # AI-248: which aggregation of the feature is tested (SUM, MEAN, MEDIAN,
+    # which aggregation of the feature is tested (SUM, MEAN, MEDIAN,
     # VARIANCE, IQR, MODELOW, MODEHIGH). Mandatory: with several aggregations
     # over the same scope, a request that does not name one does not identify
     # what it wants tested.
@@ -64,7 +76,7 @@ assoc_validate_inference_schema <- function(inference_details, strict = TRUE) {
   # ---- (a) Reject unknown columns with helpful diagnostic ----
   unknown_cols <- setdiff(colnames(inference_details), allowed_columns)
 
-  # AI-255: a column that was REMOVED is not a typo, and telling the user to
+  # a column that was REMOVED is not a typo, and telling the user to
   # register it as legal would send them the wrong way. Name it, say it is gone,
   # and say what replaced it.
   retired <- c(

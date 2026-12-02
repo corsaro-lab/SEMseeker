@@ -27,14 +27,11 @@ jobs:
 
       - uses: r-lib/actions/setup-pandoc@v2
 
-      # gdtools (transitive dep via ctdR → clusterProfiler) requires cairo + fontconfig
+      # cairo + fontconfig: graphics devices and font rendering.
       # libomp is required at runtime by binary R packages built with OpenMP (e.g. Rfast)
-      # XQuartz provides libX11 used by R 4.6's tcltk on macOS arm64 (aligns this
-      # workflow with R-CMD-check.yml — see SEMseeker README §macOS).
       - name: Install system libraries (macOS)
         run: |
           brew install cairo fontconfig pkg-config libomp
-          brew install --cask xquartz
           # libomp is keg-only → symlink so dyld finds it when loading Rfast.so
           sudo ln -sf "$(brew --prefix libomp)/lib/libomp.dylib" "$(brew --prefix)/lib/libomp.dylib"
 
@@ -46,7 +43,6 @@ jobs:
         run: |
           Sys.setenv(NOT_CRAN = "true")
           repos <- c(
-            rpolars = "https://community.r-multiverse.org",
             CRAN    = "https://packagemanager.posit.co/cran/latest"
           )
           install.packages(
@@ -59,7 +55,7 @@ jobs:
           )
           # Install Bioconductor packages used by the test suite. The set
           # mirrors R-CMD-check.yml and is kept in sync by the
-          # `test-0-suggests-installed.R` meta-test which fails CI if any
+          # `test-pkg_suggests_installed.R` meta-test which fails CI if any
           # named pkg is missing.
           # limma FIRST, and on its own. The three Illumina annotation packages
           # load minfi while they install, minfi needs limma, and asking for all
@@ -70,11 +66,15 @@ jobs:
           # technology heuristic and broke. A warm dependency cache hid this for
           # months; moving the repository to an organisation reset the cache and
           # exposed it.
-          BiocManager::install("limma", ask = FALSE, update = FALSE)
+          # KEGGREST and GenomicFeatures go in the same first call, as in
+          # R-CMD-check.yml: both are loaded by the annotation packages during
+          # their load test and are nobody's direct dependency here, so inside
+          # the vector below they were built after the packages that need them.
+          BiocManager::install(c("limma", "KEGGREST", "GenomicFeatures"), ask = FALSE, update = FALSE)
           # qvalue is a Bioconductor package. It used to sit in suggests_cran and
           # was therefore handed to install.packages(), which does not raise on
           # failure — so it was listed, never installed, and nothing noticed until
-          # test-0-taxonomy.R started reaching the `q` estimator behind
+          # test-io_misc_2.R started reaching the `q` estimator behind
           # skip_if_not_installed().
           BiocManager::install("qvalue", ask = FALSE, update = FALSE)
           BiocManager::install(
@@ -86,29 +86,33 @@ jobs:
               "TxDb.Hsapiens.UCSC.hg19.knownGene",
               # Not optional: it is what turns the Entrez keys of TxDb into the
               # gene symbols the Illumina path uses, so both backends name a gene
-              # the same way. test-5-area-granges-build.R
-              "org.Hs.eg.db"
+              # the same way. test-anno_area_granges_build.R
+              "org.Hs.eg.db",
+              # test-enrich_result_resume.R: the resume path of enrich_ctdR().
+              # On Bioconductor since 3.24, without the clusterProfiler chain.
+              "ctdR"
             ),
             ask = FALSE, update = FALSE
           )
           # Install Suggests that are safe to install from CRAN (no Bioconductor chain)
-          # Excluded: pathfindR, ctdR, GEOquery, STRINGdb, AnnotationDbi,
+          # Excluded: pathfindR, GEOquery, STRINGdb, AnnotationDbi,
           #           OpenCL, openai, WebGestaltR (require Bioc or non-CRAN sources)
           #
-          #   Rfast    test-0-glm_model_bulk.R (AI-044 binomial_bulk)
-          #   mockery  test-association_model_limma.R (mocked bindings)
+          #   Rfast    test-assoc_glm_model_bulk.R (binomial_bulk)
+          #   mockery  test-assoc_model_limma.R (mocked bindings)
+          #   nanoparquet  test-io_engine.R (third-party parquet reader)
           suggests_cran <- c(
             "boot", "car", "circlize", "fastDummies", "fitdistrplus",
             "ggpubr", "M3C", "mediation", "meta", "nnet",
             "quantreg", "UpSetR", "matrixStats",
             "caret", "wordcloud", "KMEANS.KNN", "tidyverse",
-            "Rfast", "mockery"
+            "Rfast", "mockery", "nanoparquet"
           )
           # Rfast install is verbose on purpose: macOS arm64 binary often
           # lags behind fresh R releases on PPM (e.g. R 4.6.0 in 2026-04),
           # forcing source build. install.packages() does NOT raise an R
           # error on install failure, so quiet=TRUE used to hide it and the
-          # test-0-suggests-installed meta-test only saw the symptom.
+          # test-pkg_suggests_installed meta-test only saw the symptom.
           # Diagnostic kept verbose until install is stably reproducible.
           for (pkg in suggests_cran) {
             is_diagnostic <- pkg %in% c("Rfast")

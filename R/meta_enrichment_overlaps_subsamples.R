@@ -1,8 +1,7 @@
 #' @title Enrichment stability across random subsamples of a study
 #' @description Tests the stability of enrichment (pathway/term) results under
 #'   random subsampling of a single cohort, quantifying how robust the enriched
-#'   terms are to sample variability. The intra-study counterpart of
-#'   [meta_enrichment_compare_studies()].
+#'   terms are to sample variability.
 #' @param inference_details Data frame describing the enrichment analyses to run
 #'   (one row per analysis).
 #' @param pathways_sql_selection Optional SQL WHERE fragment to restrict the
@@ -21,12 +20,12 @@
 #' @param ... Additional arguments forwarded to [core_init_env()].
 #' @return Invisibly `NULL`; stability tables and plots are written under
 #'   `result_folder`.
-#' @seealso [meta_enrichment_compare_studies()]
 #' @examples
 #' # See vignette("pathway-analysis", package = "SEMseeker") for a runnable
 #' # enrichment-stability (subsampling) workflow on real result folders.
 #' invisible(NULL)
-#' @export
+#' @keywords internal
+#' @noRd
 meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_selection="",
   old_label_samples_sql_condition = "", new_label_samples_sql_condition = "",
   old_label_association_results_sql_condition = "", new_label_association_results_sql_condition = "",
@@ -75,7 +74,7 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
     column_of_enrichment <- key_enrichment_format[pt,"column_of_enrichment"]
     enrichment_package <- key_enrichment_format[pt,"label"]
     signal_suffixes <-c("","with_signal","without_signal")
-    for (s in 1:3)
+    for (s in seq_len(3))
     {
       for (z in seq_along(association_results_sql_conditions))
       {
@@ -87,7 +86,7 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
           {
             inference_detail <- inference_details[i,]
             enrich_phenotype_analysis_name <- enrich_phenotype_analysis_name(inference_detail, localKeys[a,],prefix ="", suffix= signal_suffixes[s] , association_pvalue_column, ssEnv$alpha, significance)
-            path <- io_dir_check_and_create(ssEnv$result_folderEnrichment,c(enrichment_package, core_name_cleaning(inference_detail$areas_sql_condition), core_name_cleaning(inference_detail$samples_sql_condition), core_name_cleaning(association_results_sql_condition)))
+            path <- io_dir_check_and_create(ssEnv$result_folderEnrichment,c(enrichment_package, util_condition_folder(inference_detail$areas_sql_condition), util_condition_folder(inference_detail$samples_sql_condition), util_condition_folder(association_results_sql_condition)))
             pathway_report_path <- io_file_path_build(path,enrich_phenotype_analysis_name,"csv")
             if(file.exists(pathway_report_path))
             {
@@ -229,12 +228,15 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
           {
             filename <- io_inference_file_name(inference_detail, paste(keys[i, ]$AREA, keys[i, ]$SUBAREA, keys[i, ]$MARKER, keys[i, ]$FIGURE , sep="_"),dest_folder,file_extension = "csv",suffix = "PIVOT", prefix = "")
             # Create a simple pivot table
+            # Columns named as strings: the count column dplyr::count() adds is
+            # "n", and naming it here rather than reading a bare n keeps the
+            # pipeline free of names R CMD check cannot bind.
             pivot_table <- pathway_results %>%
-              dplyr::count(eval(parse(text=column_of_id)), KEY_SELECTOR) %>%   # Count occurrences of combinations
+              dplyr::count(dplyr::across(dplyr::all_of(c(column_of_id, "KEY_SELECTOR")))) %>%
               tidyr::pivot_wider(
-                names_from = KEY_SELECTOR,                    # Columns created from unique IDs
-                values_from = n,                    # Fill values from the count
-                values_fill = 0                     # Replace missing combinations with 0
+                names_from = "KEY_SELECTOR",        # one column per key
+                values_from = "n",                  # filled with the count
+                values_fill = 0                     # missing combinations are 0
               )
             colnames(pivot_table)[1] <- column_of_id
             pivot_table <- merge(unique(pathway_results[,c(column_of_description,column_of_id)]),pivot_table, by = column_of_id, all.y = TRUE)

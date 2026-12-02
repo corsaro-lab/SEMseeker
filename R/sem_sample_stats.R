@@ -1,6 +1,7 @@
 #' Materialise the per-sample statistics of the run
 #'
-#' AI-223, rewritten by AI-255. This used to produce `SAMPLE_STATS_RESULT.csv`,
+#' Written for the per-sample table, rewritten by the taxonomy unification.
+#' This used to produce `SAMPLE_STATS_RESULT.csv`,
 #' a second kind of artefact with its own shape - samples down the rows,
 #' features across the columns - and its own producer, mask and aggregation
 #' code. That shape is what hid the fact that a burden over the whole sample and
@@ -64,7 +65,7 @@ sem_sample_stats_build <- function() {
 
 #' Usable positions per sample, a property of the imputation (internal)
 #'
-#' AI-255. `N_PROBES` is **not** an aggregation of a marker and not a property
+#' `N_PROBES` is **not** an aggregation of a marker and not a property
 #' of a scope: it is how many positions of that sample survived the treatment of
 #' missing values. It therefore belongs on the sample sheet, with the other
 #' descriptive properties of the sample, and not in the taxonomy - which is why
@@ -85,15 +86,13 @@ sem_sample_stats_build <- function() {
   if (is.null(pivot))
     return(NULL)
 
-  cols <- setdiff(names(pivot), c("CHR", "START", "END", "PROBE", "AREA"))
+  cols <- setdiff(colnames(pivot), c("CHR", "START", "END", "PROBE", "AREA"))
   if (length(cols) == 0)
     return(NULL)
 
-  # polars' R bindings take expressions through `...`, not as a list: the list
-  # has to be splatted with do.call(). Same idiom as sem_deltaX_get().
-  counts <- as.data.frame(
-    do.call(pivot$select, lapply(cols, function(cl)
-      polars::pl$col(cl)$is_not_null()$sum()$alias(cl)))$collect())
+  # One pass over the pivot, every sample counted in the same query.
+  counts <- as.data.frame(dplyr::collect(dplyr::summarise(pivot,
+    dplyr::across(dplyr::all_of(cols), ~ sum(ifelse(is.na(.x), 0L, 1L), na.rm = TRUE)))))
 
   data.frame(Sample_ID = cols,
              N_PROBES  = as.numeric(counts[1, cols]),

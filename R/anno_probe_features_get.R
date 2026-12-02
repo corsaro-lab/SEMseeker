@@ -8,8 +8,8 @@
 #' and cached in the session environment.
 #'
 #' For \strong{WGBS} and \strong{LONGREAD} data, coordinates are read directly
-#' from the saved POSITION pivot parquet; semantic areas (GENE_*, ISLAND_*,
-#' CHR_CYTOBAND, DMR_*) are resolved via \code{\link{anno_area_granges_build}} and
+#' from the saved POSITION pivot parquet; semantic areas (GENE_*, ISLAND_*)
+#' are resolved via \code{\link{anno_area_granges_build}} and
 #' \code{GenomicRanges::findOverlaps()}.
 #'
 #' @section PROBE_WHOLE vs POSITION_WHOLE - technology semantics:
@@ -58,7 +58,7 @@ anno_probe_features_get <- function(area_subarea) {
     signal_pivot_lazy <- io_read_pivot("SIGNAL", io_signal_figure(), "PROBE", "WHOLE")
     if (is.null(signal_pivot_lazy))
       stop("SIGNAL PROBE pivot not available - cannot detect technology.")
-    signal_data_r <- as.data.frame(signal_pivot_lazy$collect())
+    signal_data_r <- as.data.frame(dplyr::collect(signal_pivot_lazy))
     if ("AREA" %in% colnames(signal_data_r)) {
       rownames(signal_data_r) <- signal_data_r$AREA
       signal_data_r$AREA <- NULL
@@ -74,12 +74,12 @@ anno_probe_features_get <- function(area_subarea) {
   # -----------------------------------------------------------------------
   # WGBS / LONGREAD path
   # Coordinate-only areas (CHR_WHOLE, PROBE_WHOLE) are handled inline.
-  # All semantic areas (GENE_*, ISLAND_*, CHR_CYTOBAND, DMR_*) are built
+  # All semantic areas (GENE_*, ISLAND_*) are built
   # via anno_area_granges_build() and CpG assignments resolved with findOverlaps().
   # -----------------------------------------------------------------------
   if (ssEnv$tech %in% c("WGBS", "LONGREAD")) {
 
-    # AI-027: read via unified dispatcher. NULL means neither cached
+    # read via unified dispatcher. NULL means neither cached
     # nor per-sample bed files exist for SIGNAL - same failure
     # mode as the previous file.exists() check.
     sig_pivot_lazy <- io_read_pivot("SIGNAL", io_signal_figure(), "POSITION", "WHOLE")
@@ -87,7 +87,9 @@ anno_probe_features_get <- function(area_subarea) {
       stop("POSITION pivot not found. Ensure io_signal_save() completed before ",
            "calling anno_probe_features_get() for area '", area_subarea, "'.")
 
-    pos <- as.data.frame(sig_pivot_lazy$collect())[, c("CHR", "START", "END")]
+    # Only the coordinates are needed: selected before collecting, so the
+    # sample columns are never read.
+    pos <- as.data.frame(dplyr::collect(dplyr::select(sig_pivot_lazy, dplyr::all_of(c("CHR", "START", "END")))))
     probe_ids <- paste0(pos$CHR, "_", pos$START)
 
     # --- Coordinate-only areas (no annotation needed) ---
@@ -99,7 +101,7 @@ anno_probe_features_get <- function(area_subarea) {
       # Canonical (AREA, SUBAREA) columns: PROBE_WHOLE and CHR_WHOLE are
       # required by association/enrichment code that does dynamic
       # `probe_features[[area_subarea]]` lookup (same shape as GENE_BODY,
-      # ISLAND_N_SHORE, CHR_CYTOBAND, DMR_*).
+      # ISLAND_N_SHORE).
       if (grepl("CHR", area_subarea)) probe_features$CHR_WHOLE   <- paste0("chr", probe_features$CHR)
       if (grepl("PROBE", area_subarea)) probe_features$PROBE_WHOLE <- probe_features$PROBE
       if (isTRUE(ssEnv$sex_chromosome_remove))
@@ -168,8 +170,7 @@ anno_probe_features_get <- function(area_subarea) {
     !is.na(probe_features[[ssEnv$tech]]) & probe_features[[ssEnv$tech]], ]
   probe_features$END <- probe_features$START
 
-  if ((grepl("CHR", area_subarea) || grepl("PROBE", area_subarea)) &&
-      !grepl("CHR_CYTOBAND", area_subarea)) {
+  if (grepl("CHR", area_subarea) || grepl("PROBE", area_subarea)) {
     probe_features <- dplyr::distinct(
       probe_features[, c(ssEnv$tech, "PROBE", "CHR", "START", "END")])
   } else {
@@ -190,8 +191,8 @@ anno_probe_features_get <- function(area_subarea) {
   # Canonical (AREA, SUBAREA) columns required by downstream
   # association/enrichment code that iterates over area_subarea names
   # and does dynamic `probe_features[[area_subarea]]` lookup (same shape
-  # as GENE_BODY, ISLAND_N_SHORE, CHR_CYTOBAND, DMR_*).
-  if (grepl("CHR", area_subarea) && !grepl("CHR_CYTOBAND", area_subarea))
+  # as GENE_BODY, ISLAND_N_SHORE).
+  if (grepl("CHR", area_subarea))
     probe_features$CHR_WHOLE <- paste0("chr", probe_features$CHR)
 
   if (grepl("PROBE", area_subarea))

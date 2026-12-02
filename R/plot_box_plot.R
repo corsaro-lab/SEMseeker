@@ -5,7 +5,7 @@
 # ggpubr::stat_compare_means(label = "p.format"), whose internal
 # after_stat(create_p_label()) expression fails under ggplot2 >= 4.0 when
 # ggpubr is loaded via :: but not attached - the CI ERROR observed in
-# test-2-box-plot.R ("could not find function 'create_p_label'").
+# test-plot_box_plot.R ("could not find function 'create_p_label'").
 #
 # The p-value is computed directly from the stats package, so the result no
 # longer depends on ggpubr/ggplot2 internal evaluation scoping. Returns
@@ -46,7 +46,7 @@ plot_box_plot <- function (dataFrameToPlot, independent_variable,dependent_varia
   figure <- as.character(key$FIGURE)
 
   ssEnv <- core_get_session_info()
-  chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,c("COMPARISON",core_name_cleaning(as.character(samples_sql_condition))))
+  chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,c("COMPARISON",util_condition_folder(samples_sql_condition)))
   filename  <-  io_file_path_build(chartFolder,toupper(c("BOX_PLOT",family_test,as.character(transformation_y), independent_variable,"Vs", dependent_variable,area, subarea, marker, figure)),ssEnv$plot_format)
   if(!file.exists(filename))
   {

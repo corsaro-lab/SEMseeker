@@ -26,11 +26,12 @@
 #' # BETA is the scale this particular run was written on; a run on the
 #' # logit scale produces SIGNAL_MVALUE_PROBE_WHOLE_HG19.parquet instead.
 #' sem_coverage_analysis_report(
-#'   signal_data   = "~/semseeker_results/Data/Pivots/SIGNAL/SIGNAL_BETA_PROBE_WHOLE_HG19.parquet",
-#'   result_folder = "~/semseeker_results/"
+#'   signal_data   = file.path(tempdir(), "semseeker_results", "Data", "Pivots", "SIGNAL", "SIGNAL_BETA_PROBE_WHOLE_HG19.parquet"),
+#'   result_folder = file.path(tempdir(), "semseeker_results")
 #' )
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 sem_coverage_analysis_report <- function (signal_data, result_folder, maxResources = 90, parallel_strategy  = "multisession", ...)
 {
 
@@ -42,7 +43,6 @@ sem_coverage_analysis_report <- function (signal_data, result_folder, maxResourc
   #   core_close_env()
   #   stop()
   # }
-  # signal_data <- polars::pl$read_parquet(signal_data_path)$to_data_frame()
   signal_data <- io_source_data_get(signal_data)
   ssEnv <- core_get_meth_tech(signal_data)
   if (ssEnv$tech=="WGBS")

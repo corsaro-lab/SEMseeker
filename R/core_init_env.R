@@ -8,7 +8,7 @@
 #   159 -> ~40 LOC orchestrator; every helper is under the 50-LOC threshold.
 #
 # Behaviour is preserved end-to-end; only the shape changes. Existing
-# tests in test-0-init_env.R, test-0-set-env_variable.R, test-0-log-event.R
+# tests in test-core_init_env.R, test-core_set_env_variable.R, test-core_log_event.R
 # pass without modification.
 # ---------------------------------------------------------------------------
 
@@ -29,14 +29,15 @@
   opencl                 = list(value = FALSE),
   bonferroni_threshold   = list(value = 0.05),
   iqrTimes               = list(value = 3),
-  LESIONS_BP             = list(value = 5000L),  # AI-092 + AI-044 merged: bp-based window radius. Default 5000 bp = 5 kbp (literature-aligned; AI-048 review pending - Bock 2012, Jaffe 2012 bumphunter, Aryee 2014 minfi DMR).
+  LESIONS_BP             = list(value = 5000L),  # bp-based window radius. Default 5000 bp = 5 kbp (literature-aligned; review pending - Bock 2012, Jaffe 2012 bumphunter, Aryee 2014 minfi DMR).
   tech                   = list(value = ""),
   genome_build           = list(value = "hg19", choices = c("hg19","hg38","mm10","legacy")),
   showprogress           = list(value = FALSE),
   openai_api_key         = list(value = ""),
   multiple_test_adj      = list(value = "q", choices = c("BY","fdr","BH","bonferroni","q")),
-  coverage_minimum       = list(value = 80),      # AI-074: minimum % of input positions that must be present in the reference annotation; below it sem_coverage_gate() stops the run.
-  bulk_population        = list(value = TRUE)    # AI-042: vectorized population is the default (no per-sample bed dump). Set FALSE only to core_recover the legacy per-sample loop.
+  coverage_minimum       = list(value = 80),      # minimum % of input positions that must be present in the reference annotation; below it sem_coverage_gate() stops the run.
+  bulk_population        = list(value = TRUE),   # vectorized population is the default (no per-sample bed dump). Set FALSE only to core_recover the legacy per-sample loop.
+  memory_limit           = list(value = "50%")   # memory limit of the data engine (DuckDB syntax: "50%", "8GB", "500MiB"). A percentage is of the physical memory, detected by DuckDB on every system; half and not DuckDB's 80% because DuckDB exceeds its limit by up to 130%.
 )
 
 .SS_FOLDERS <- c(
@@ -95,9 +96,45 @@
   arguments
 }
 
+#' Assembly recorded by a result folder
+#'
+#' A result folder works on one assembly for its whole life: the first run
+#' records it in the session, and every position written there is a coordinate
+#' of that assembly.
+#'
+#' @param result_folder a folder that may hold the results of a previous run.
+#' @return The recorded assembly, or \code{NULL} when the folder holds no
+#'   session or the session records none.
+#' @keywords internal
+core_result_folder_genome_build <- function(result_folder) {
+  if (is.null(result_folder) || !core_result_folder_is_own(result_folder))
+    return(NULL)
+  recorded <- readRDS(file.path(result_folder, "Log", "session_info.rds"))$genome_build
+  if (is.null(recorded) || !nzchar(recorded)) NULL else as.character(recorded)
+}
+
+#' Refuse to change the assembly of a result folder
+#'
+#' Runs before the session is opened, so before start_fresh deletes anything:
+#' a folder begun on one assembly is never reused, wiped or rewritten on
+#' another; another assembly takes another folder.
+#'
+#' @param result_folder the folder the session is opened on.
+#' @param declared_build the genome_build passed to core_init_env(), or
+#'   \code{NULL} when none was passed (the recorded one is then kept).
+#' @return Invisibly \code{NULL}; stops on a mismatch.
+#' @keywords internal
+.core_init_env_check_build <- function(result_folder, declared_build) {
+  recorded_build <- core_result_folder_genome_build(result_folder)
+  if (!is.null(recorded_build) && !is.null(declared_build) && !identical(as.character(declared_build), recorded_build))
+    stop("'", result_folder, "' holds results on ", recorded_build, " and keeps that assembly for good; genome_build = '",
+         declared_build, "' is refused, start_fresh included. Use a new result folder for ", declared_build, ".", call. = FALSE)
+  invisible(NULL)
+}
+
 .core_init_env_bootstrap_session <- function(result_folder, start_fresh) {
   if (start_fresh) {
-    unlink(result_folder, recursive = TRUE, force = TRUE)
+    core_folder_delete(result_folder)
     ssEnv <- list()
   } else if (dir.exists(result_folder)) {
     ssEnv <- core_get_session_info(result_folder)
@@ -130,17 +167,51 @@
                                stringi::stri_rand_strings(1, 7, pattern = "[A-Za-z0-9]"),
                                sep = "")
   ssEnv$result_folder <- result_folder
+  # The process that opened the session. Multisession workers receive a copy of
+  # the session and compare it with their own id: io_engine_connection() gives
+  # a worker a share of the memory limit and one thread.
+  ssEnv$main_process_id <- Sys.getpid()
   for (key in names(.SS_FOLDERS))
     ssEnv[[key]] <- io_dir_check_and_create(result_folder, .SS_FOLDERS[[key]])
   ssEnv
 }
 
+# The session copies the console to its log with a sink of its own. It used
+# to drop whatever sink was active, the caller's included, and never closed
+# its own: after a run the caller's output kept going to the log of a finished
+# analysis, and the log file stayed open (R CMD check stops on a connection an
+# example leaves open). The session now stacks its sink on top of any other,
+# remembers that it opened it, and core_close_env() removes exactly that one.
 .core_init_env_setup_log_sink <- function(session_folder) {
   if (identical(Sys.getenv("SEMSEEKER_CHILD"), "1")) return(invisible())
-  if (sink.number() != 0) sink(NULL)
+  # A nested open moves the log to the new session folder: its own sink is
+  # replaced, nobody else's.
+  .core_log_sink_close()
   file_name <- paste(as.character(Sys.info()["nodename"]), "_session_output.log", sep = "")
   sink(file.path(session_folder, file_name), split = TRUE, append = TRUE)
+  assign("log_sink_depth", sink.number(), envir = .pkgglobalenv)
   invisible()
+}
+
+#' Remove the sink the session opened, and only that one
+#'
+#' The session records the depth of the sink stack right after opening its
+#' sink. It removes its sink only when it is still the top of the stack: a sink
+#' opened afterwards by someone else would otherwise be the one removed, and
+#' their output would go to the session log. Called by
+#' .core_init_env_setup_log_sink() before opening a new one and by
+#' core_close_env().
+#'
+#' @return Invisibly, TRUE when the session's sink was removed.
+#' @keywords internal
+#' @noRd
+.core_log_sink_close <- function() {
+  own_depth <- .pkgglobalenv$log_sink_depth
+  assign("log_sink_depth", NULL, envir = .pkgglobalenv)
+  if (is.null(own_depth) || sink.number() != own_depth)
+    return(invisible(FALSE))
+  sink()
+  invisible(TRUE)
 }
 
 .core_init_env_setup_progress <- function(showprogress) {
@@ -241,21 +312,30 @@
 #'     \item{\code{parallel_strategy}}{parallelisation strategy for \pkg{future}:
 #'       \code{"sequential"} (default), \code{"multisession"}, \code{"multicore"},
 #'       \code{"cluster"}}
-#'     \item{\code{genome_build}}{reference genome assembly: \code{"hg19"} (default,
-#'       matches Illumina array annotation), \code{"hg38"} (GRCh38, typical for
-#'       long-read / Nanopore data), \code{"mm10"} (mouse - requires C-05).
-#'       Stored in \code{ssEnv$genome_build} and written to session provenance
-#'       metadata (C-06).}
+#'     \item{\code{genome_build}}{reference genome assembly: \code{"hg19"},
+#'       \code{"hg38"}, \code{"mm10"} or \code{"legacy"}. \code{semseeker()}
+#'       fixes it from the manifest or from the user's declaration; called
+#'       directly, the default is \code{"hg19"}. A folder that already holds a
+#'       session keeps its recorded assembly: a different one is refused,
+#'       \code{start_fresh} included. Stored in \code{ssEnv$genome_build} and
+#'       written to session provenance metadata.}
 #'     \item{\code{tech}}{override technology auto-detection: \code{"K850"},
 #'       \code{"K450"}, \code{"K27"}, \code{"WGBS"}, \code{"LONGREAD"}.
 #'       Required for long-read data because LONGREAD cannot be distinguished from
 #'       WGBS by probe-ID pattern alone.  Example:
 #'       \code{core_init_env(folder, tech = "LONGREAD", genome_build = "hg38")}}
+#'     \item{\code{memory_limit}}{memory limit of the data engine, in DuckDB
+#'       syntax: \code{"50\%"} (default, half of the physical memory),
+#'       \code{"8GB"}, \code{"500MiB"}. DuckDB can exceed it by up to 130\%,
+#'       so it is not a hard ceiling. Each parallel worker takes an equal
+#'       share of it.}
 #'   }
 #'
 #' @return the working ssEnvonment
 core_init_env <- function(result_folder, maxResources = 90, ...) {
- 
+
+  # First, before anything can attach a package: core_close_env() restores it.
+  .core_search_path_record()
   gc()
   .core_init_env_check_kwargs(list(...))
   withr::local_options(list(digits = 22))
@@ -265,6 +345,7 @@ core_init_env <- function(result_folder, maxResources = 90, ...) {
   popped       <- .core_pop_arg(arguments, "start_fresh", FALSE)
   start_fresh  <- popped$value
   arguments    <- popped$args
+  .core_init_env_check_build(result_folder, arguments[["genome_build"]])
   ssEnv        <- .core_init_env_bootstrap_session(result_folder, start_fresh)
 
   arguments <- .core_apply_defaults(arguments, .SS_DEFAULTS)
@@ -303,8 +384,8 @@ core_init_env <- function(result_folder, maxResources = 90, ...) {
 
   .core_init_env_log_focus(ssEnv)
   .core_init_env_validate_args(arguments)
-  # AI-060: one-line WARNING when R is linked against a single-thread BLAS.
-  # Hot for the AI-040 batch families (limma_/voom_) - solve()/crossprod()
+  # one-line WARNING when R is linked against a single-thread BLAS.
+  # Hot for the batch families (limma_/voom_) - solve()/crossprod()
   # inside lmFit scale ~linearly with cores on Accelerate/OpenBLAS/MKL.
   .core_warn_blas_single_thread()
   if (dry_run) .core_init_env_handle_dry_run(ssEnv)
