@@ -3,14 +3,23 @@ io_inference_file_name <- function(inference_detail, marker, folder,file_extensi
 {
   ssEnv <- core_get_session_info()
 
-  covariates <- util_split_and_clean(inference_detail$covariates, "\\+")
-  covariates_dummy <- util_split_and_clean(inference_detail$covariates_dummy, "\\+")
-  covariates_pca <- util_boolean_check(inference_detail$covariates_pca)
+  # util_split_and_clean() returns "" for a column the request does not have,
+  # and that "" counted as one dummy covariate and added "_dummy" to the name:
+  # a request written by hand without the optional columns named a file the
+  # analysis never wrote, so every reader called with it found nothing.
+  # The fields are read with exact matching: on a request without a
+  # covariates column, $covariates matched covariates_dummy partially and the
+  # dummy covariates entered the name twice.
+  covariates <- setdiff(util_split_and_clean(inference_detail[["covariates", exact = TRUE]], "\\+"), "")
+  covariates_dummy <- setdiff(util_split_and_clean(inference_detail[["covariates_dummy", exact = TRUE]], "\\+"), "")
+  covariates_pca <- util_boolean_check(inference_detail[["covariates_pca", exact = TRUE]])
   family_test <- util_split_and_clean(inference_detail$family_test)
   transformation_y <- util_split_and_clean(inference_detail$transformation_y)
   inference_detail$independent_variable <- as.character(inference_detail$independent_variable)
   inference_detail$independent_variable <- as.character(gsub("_SCALED","",inference_detail$independent_variable))
-  if(inference_detail$transformation_x=="scale")
+  # transformation_x is optional: the schema validator fills it with NA when the
+  # request leaves it out, and NA inside if() stops the analysis.
+  if(isTRUE(as.character(inference_detail$transformation_x) == "scale"))
     inference_detail$independent_variable <- paste0(inference_detail$independent_variable, "_SCALED")
   independent_variable <- util_split_and_clean(inference_detail$independent_variable)
 
@@ -36,7 +45,7 @@ io_inference_file_name <- function(inference_detail, marker, folder,file_extensi
   # filesystem: checking whether another study holds the results of a request
   # would otherwise create folders inside that study's tree. Same idiom as
   # io_bed_file_name().
-  if(length(inference_detail$samples_sql_condition)>0)
+  if(util_condition_given(inference_detail$samples_sql_condition))
   {
     if (skip_dir_create)
       folder <- file.path(folder, core_name_cleaning(inference_detail$samples_sql_condition))

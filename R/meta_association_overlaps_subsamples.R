@@ -27,7 +27,25 @@
 #' @return Called for its side effect: CSV files written under the inference
 #'   folder. Returns \code{NULL} invisibly, and early if no results are found.
 # compare inference associations of different sub samples
-#' @export
+#' @examples
+#' # The overlap is computed across the subsamples of one study, so the details
+#' # are several rows of the same shape, one per subsample run:
+#' inference_details <- data.frame(
+#'   independent_variable = "Sample_Group",
+#'   family_test          = "wilcoxon",
+#'   transformation_y     = "none",
+#'   aggregation          = "MEAN",
+#'   scope                = "INSTANCE"
+#' )
+#' \dontrun{
+#' meta_association_overlaps_subsamples(
+#'   inference_details   = inference_details,
+#'   statistic_parameter = "PVALUE",
+#'   result_folder       = tempdir()
+#' )
+#' }
+#' @keywords internal
+#' @noRd
 meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05, adjust_per_area = FALSE,
   adjust_globally = FALSE,pvalue_column="PVALUE_ADJ_ALL_BH",statistic_parameter, adjustment_method = "BH",
   old_label = NULL, new_label = NULL, run_prefix = "",
@@ -57,7 +75,7 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
   localKeys <- unique(ssEnv$keys_areas_subareas_markers_figures[,c("MARKER","AREA")])
 
   aggregated_results <- data.frame()
-  for (a in 1:nrow(localKeys))
+  for (a in seq_len(nrow(localKeys)))
   {
     MARKER <- localKeys[a, "MARKER"]
     AREA <- localKeys[a, "AREA"]
@@ -89,16 +107,16 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
     # write a file for each marker
     for (marker in unique(aggregated_results$MARKER))
     {
-      tt <- subset(aggregated_results, MARKER == marker)
-      # AI-255: per-instance artefacts, said by the taxonomy
-      tt <- subset(tt, SCOPE == "INSTANCE")
+      tt <- aggregated_results[which(aggregated_results$MARKER == marker), , drop = FALSE]
+      # per-instance artefacts, said by the taxonomy
+      tt <- tt[which(tt$SCOPE == "INSTANCE"), , drop = FALSE]
 
       tt$KEY <- paste0(tt$AREA,"_",tt$SUBAREA,"_",tt$MARKER,"_",tt$FIGURE,"_",tt$AREA_OF_TEST)
       SPLIT <- split(tt$KEY, tt$SAMPLES_SQL_CONDITION)
       # get the common keys
       common_keys <- Reduce(intersect, SPLIT)
       # get the common keys
-      tt <- subset(tt, KEY %in% common_keys)
+      tt <- tt[which(tt$KEY %in% common_keys), , drop = FALSE]
       # remove KEY column
       tt$KEY <- NULL
 
@@ -193,8 +211,8 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
       aggregated_results_table <- merge(aggregated_results_table, aggregated_results_table_statistic_parameter, by = c("AREA", "SUBAREA", "MARKER", "FIGURE", "AREA_OF_TEST"))
     }
 
-    # AI-106 (2026-06-09): removed legacy gsub round-trip (same fix as
-    # inter_study_association_overlaps.R). Post-AI-106 all CSVs preserve
+    # 2026-06-09: removed legacy gsub round-trip (same fix as
+    # inter_study_association_overlaps.R). Post-all CSVs preserve
     # raw names from upstream annotation; no transformation needed.
     markers <- unique(aggregated_results_table[, c("MARKER")])
     # for (i in seq_along(markers))
@@ -255,7 +273,7 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
           categories <- ifelse(categories == "", "ALL", categories)
           if(length(categories)<2)
             next
-          # AI-044 (2026-06-09): use shared `util_pretty_label()` helper.
+          # 2026-06-09: use shared `util_pretty_label()` helper.
           categories <- util_pretty_label(categories)
           dest_folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("ASSOCIATION_CROSS_SAMPLE_ANALYSIS",core_name_cleaning(unique(inference_details$association_results_sql_condition),"ALL"), core_name_cleaning(paste(family_test, pvalue_column, run_prefix))))
           filename <-
@@ -315,7 +333,7 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
             next
           # remove from column name _PVALUE_ADJ
           to_remove <- paste0("_",pvalue_column)
-          # AI-044 (2026-06-09): use shared `util_pretty_label()` helper.
+          # 2026-06-09: use shared `util_pretty_label()` helper.
           categories <- util_pretty_label(categories)
           colnames(area_set) <- gsub(to_remove, "", colnames(area_set))
           colnames(area_set) <- gsub("_", " ", colnames(area_set))

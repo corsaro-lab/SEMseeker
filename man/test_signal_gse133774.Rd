@@ -12,7 +12,7 @@ A numeric matrix with 18,089 rows (EPIC probe IDs) and 10 columns
 }
 \source{
 GEO accession GSE133774, series matrix file parsed by
-  \code{data-raw/build_test_signal_fixture.R}.  Original study: Docherty
+  \code{inst/scripts/build_test_signal_fixture.R}.  Original study: Docherty
   \emph{et al.} (2020), NLRP5 variants associated with MLID and BWS.
 }
 \usage{

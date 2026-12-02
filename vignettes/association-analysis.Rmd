@@ -1,12 +1,15 @@
 ---
-title: "Association analysis — statistical models, correlation and group tests"
+title: "Association analysis: statistical models, correlation and group tests"
+description: >
+  Test SEMseeker markers and delta metrics against phenotypes:
+  regression models, correlation, group tests, permutation and mediation.
 output:
   rmarkdown::html_vignette:
     toc: true
     toc_depth: 3
 bibliography: association-analysis.bib
 vignette: >
-  %\VignetteIndexEntry{Association analysis — statistical models, correlation and group tests}
+  %\VignetteIndexEntry{Association analysis: statistical models, correlation and group tests}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -532,7 +535,7 @@ controlled over, and `<m>` is the method the run declared (`multiple_test_adj`).
 Which one to report is an analytical choice that belongs in your Methods:
 
 - at `SCOPE = INSTANCE` the `KEY` level is the usual one — its members are the
-  genes (or islands, or cytobands) tested for one measurement;
+  genes (or islands, or chromosomes) tested for one measurement;
 - at `SCOPE = SAMPLE` the key holds a **single row**, so `PVALUE_ADJ_KEY_<m>`
   equals the raw p-value by arithmetic. The `SCOPE` level is the one with
   members to count there;
@@ -561,109 +564,6 @@ plot(-log10(results$Q), results$SCORE,
      col  = ifelse(results$SIGNIFICATIVE_ADJ, "red", "grey"),
      pch  = 16, main = "Spearman rho vs FDR")
 abline(h = 0, lty = 2)
-```
-
-<hr>
-
-## Cross-study and cross-subsample analyses
-
-After running `association_analysis()` on two or more independent cohorts stored
-in separate `result_folder`s, semseeker provides functions to compare and
-meta-analyse results across studies:
-
-```{r cross_study, eval=FALSE}
-# Overlap significant hits across two studies
-meta_association_overlaps_studies(
-  studies       = list("~/study_A/", "~/study_B/"),
-  result_folder = "~/meta_results/",
-  pvalue_column = "PVALUE_ADJ_ALL_BH"
-)
-
-# Meta-analysis (combines p-values / effect sizes)
-meta_association_across_studies(
-  studies       = list("~/study_A/", "~/study_B/"),
-  result_folder = "~/meta_results/"
-)
-
-# Subsample stability analysis (bootstrap cohort sub-sampling)
-meta_association_overlaps_subsamples(
-  result_folder = "~/semseeker_results/",
-  n_subsamples  = 100,
-  fraction      = 0.8
-)
-```
-
-<hr>
-
-## Complementary: Bayesian posterior probability
-
-While `association_analysis()` reports frequentist p-values / q-values for each
-region, `assoc_bayes_analysis()` provides the *probabilistic complement*: per-region
-posterior probabilities computed via empirical Bayes.
-
-For each `(MARKER, AREA, SUBAREA, AREA_OF_TEST)` it estimates:
-
-- `P(case  | epimutated)` — how likely a sample is a case given the SEM hit
-- `P(control | not-epimutated)` — how likely a sample is a control given absence of the SEM hit
-
-A region is reported as a candidate biomarker when both posteriors exceed the
-configured thresholds (`bayes_case_threshold` and `bayes_control_threshold`).
-Output is written as CSV files under `<result_folder>/Euristic/`, sorted by
-posterior probability.
-
-```{r assoc_bayes_analysis, eval=FALSE}
-assoc_bayes_analysis(
-  result_folder           = "~/semseeker_results/",
-  independent_variable    = "Sample_Group",
-  bayes_case_threshold    = 0.9,   # min P(case | epimutated)
-  bayes_control_threshold = 0.1,   # max P(control | epimutated)
-  parallel_strategy       = "multicore",
-  maxResources            = 90
-)
-```
-
-This is most useful when the frequentist q-value ranking is similar across many
-regions and you want a probability-based criterion to triage candidates. The two
-analyses are independent — running both gives you a frequentist and a Bayesian
-view of the same data.
-
-<hr>
-
-## Diagnostic performance: sensitivity and specificity
-
-For binary outcomes (case vs control), `diagnostic_performance()` computes per-region
-sensitivity, specificity, Jensen-Shannon distance, and a combined diagnostic score —
-treating each SEM mutation as a candidate diagnostic marker.
-
-```{r diagnostic_performance, eval=FALSE}
-diagnostic_performance(
-  combinations         = list(c("CASE_A", "CASE_B")),
-  result_folder        = "~/semseeker_results/",
-  independent_variable = "Sample_Group",
-  parallel_strategy    = "multicore"
-)
-```
-
-Output (per marker) is sorted descending by `SCORE`; the top rows are the
-regions with the most promising diagnostic profile in the studied cohort. CSV
-files are written to `<result_folder>/Euristic/`.
-
-<hr>
-
-## Cross-study replication
-
-`meta_association_replication()` reruns the association on a target study restricted
-to the regions that were already significant in a reference study, then merges
-the two result sets. It's the standard "replication / validation" workflow when
-you have a discovery cohort and a validation cohort.
-
-```{r cross_study_replication, eval=FALSE}
-meta_association_replication(
-  inference_details_origin = inference_discovery,
-  inference_details        = inference_validation,
-  result_folder            = "~/semseeker_replication/",
-  parallel_strategy        = "multicore"
-)
 ```
 
 <hr>

@@ -1,4 +1,4 @@
-# AI-096 (2026-06-09): lazy passthrough for the resume path. The legacy
+# 2026-06-09: lazy passthrough for the resume path. The legacy
 # behaviour materialised the SIGNAL pivot into a ~12 GB R data.frame even
 # in resume mode (where io_signal_save would just early-return), then doubled
 # that with an R-side match+sort to align signal_data with probe_features.
@@ -6,7 +6,7 @@
 # kill on 64 GB Macs (v18, v21 confirmed). This refactor:
 #
 #   - In RESUME mode (POSITION pivot in cache): keep signal_data as a
-#     Polars LazyFrame end-to-end. Extract schema (colnames, nrow) lazily.
+#     lazy table of the data engine end-to-end. Extract schema (colnames, nrow) lazily.
 #     Reference population thresholds use a lazy column subset materialised
 #     ONLY for the ~10% reference samples → 1-2 GB peak instead of 12.
 #     io_signal_save call is skipped entirely (would have early-returned).
@@ -21,65 +21,61 @@
 #     row order doesn't matter.
 #
 # Sort gate policy: there is exactly ONE canonical sort in the pipeline,
-# inside `io_signal_save()`, chunked per-chr by START → sink_parquet. Every
+# inside `io_signal_save()`, by chromosome, START and END. Every
 # downstream consumer reads from disk and trusts that order. No re-sort.
 
+#' Run the SEM detection on one batch: thresholds from the Reference, then
+#' every population against them
+#'
+#' The entry point of the batch for sem_core(). It saves the signal pivots
+#' when they do not exist yet (fresh mode) or reads them back lazily when
+#' they do (resume mode), as the header of this file explains.
+#'
+#' @param signal_data data.frame of signal values, probes in the rows and
+#'   samples in the columns; used in fresh mode only
+#' @param sample_sheet data.frame with Sample_ID and Sample_Group; the
+#'   Reference group defines the thresholds
+#' @return NULL, invisibly; the side effects are the pivots and bed files
+#' @keywords internal
+#' @noRd
 sem_analyze_batch <- function(signal_data, sample_sheet)
 {
 
  
   ssEnv <- core_get_session_info()
   batch_id <- ssEnv$running_batch_id
-  # AI-224: idempotent - sem_core() already normalised the sheet, but
+  # idempotent - sem_core() already normalised the sheet, but
   # sem_analyze_batch() is also called directly (tests, resume tooling).
   sample_sheet <- core_normalize_sample_ids(sample_sheet)$sample_sheet
 
-  # AI-027: read via unified dispatcher. CASE 2 (streaming merge) lets
+  # read via unified dispatcher. CASE 2 (streaming merge) lets
   # the SEM step pick up raw bed/bedgraph files when the SIGNAL
   # pivot has not been materialised yet.
-  signal_pivot <- io_read_pivot("SIGNAL", io_signal_figure(), "POSITION", "WHOLE")
-  resume_mode  <- !is.null(signal_pivot)
+  signal_pivot_path <- io_pivot_ensure("SIGNAL", io_signal_figure(), "POSITION", "WHOLE")
+  resume_mode  <- !is.null(signal_pivot_path)
 
   if (resume_mode) {
     # ----------------------------------------------------------------
     # RESUME PATH - lazy passthrough
     # ----------------------------------------------------------------
-    # AI-061+ (2026-06-09): extract schema + row count from the RAW
-    # POSITION pivot (signal_pivot) BEFORE the anno_position_pivot_to_probe
-    # join. Reason: signal_pivot is a direct scan_parquet LazyFrame, so
-    # collect_schema() and select(pl$len())$collect() resolve from the
-    # parquet footer (O(1) metadata read). After anno_position_pivot_to_probe
-    # builds the join LazyFrame, those same calls FORCE the join to
-    # execute - Polars cannot infer the post-join schema/count without
-    # running the join, which on ewas-scale (367k × 4014 cols) allocates
-    # ~12 GB of Rust heap and triggers jetsam silently (v18, v21, v25-v30).
-    # Sample columns are the SAME pre/post join (only CHR/START/END are
-    # dropped and PROBE is added), so taking them from the raw pivot is
-    # equivalent and cheap.
-    schema_cols_position <- names(signal_pivot$collect_schema())
-    # polars 1.x R bindings: $to_data_frame() does NOT exist; coerce via
-    # as.data.frame() instead. (Pattern was inherited from older polars 0.x
-    # samples and silently broke when this code path was finally exercised.)
-    n_probes    <- as.integer(
-      as.data.frame(signal_pivot$select(polars::pl$len())$collect())$len[1]
-    )
+    # Columns and row count come from the parquet footer of the POSITION
+    # pivot, before the join with the probe annotation: the sample columns
+    # are the same on both sides of the join, and counting after it would
+    # run the join.
+    connection <- io_engine_connection()
+    pivot_source <- sprintf("read_parquet(%s)", DBI::dbQuoteString(connection, signal_pivot_path))
+    schema_cols_position <- DBI::dbGetQuery(connection, paste("DESCRIBE SELECT * FROM", pivot_source))$column_name
+    n_probes <- as.integer(DBI::dbGetQuery(connection, paste("SELECT count(*) AS row_count FROM", pivot_source))$row_count)
     sample_cols <- setdiff(schema_cols_position,
                            c("CHR", "START", "END", "PROBE"))
 
-    # anno_position_pivot_to_probe returns a LazyFrame post AI-096; the PROBE
-    # column is the probe identifier, sample columns follow.
+    signal_pivot <- io_scan_parquet(signal_pivot_path)
     if ("CHR" %in% schema_cols_position) {
       signal_lazy <- anno_position_pivot_to_probe(signal_pivot)
     } else {
       signal_lazy <- signal_pivot
     }
     rm(signal_pivot)
-
-    # If anno_position_pivot_to_probe (legacy or another caller) returned a
-    # DataFrame instead of LazyFrame, coerce.
-    if (inherits(signal_lazy, "polars_data_frame")) {
-      signal_lazy <- signal_lazy$lazy()
-    }
 
     core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " working on batch:", batch_id, " of ", n_probes,
@@ -92,7 +88,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     # to a tiny lazy collect of first 10k rows + 1 column.
     if (is.null(ssEnv$tech) || !nzchar(ssEnv$tech)) {
       probe_ids <- as.character(
-        as.data.frame(signal_lazy$select("PROBE")$head(10000L)$collect())$PROBE
+        dplyr::collect(utils::head(dplyr::select(signal_lazy, "PROBE"), 10000L))$PROBE
       )
       tech_signal <- data.frame(
         PROBE = probe_ids,
@@ -114,13 +110,13 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " pre-probe_ids_collect mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
     probe_ids_vec <- as.character(
-      as.data.frame(signal_lazy$select("PROBE")$collect())$PROBE
+      dplyr::collect(dplyr::select(signal_lazy, "PROBE"))$PROBE
     )
     core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " post-probe_ids_collect mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
               " n_probe_ids=", length(probe_ids_vec))
 
-    # AI-074: the gate applies to the resume path too - resuming from a SIGNAL
+    # the gate applies to the resume path too - resuming from a SIGNAL
     # pivot still runs the SEM detection downstream.
     sem_coverage_gate(probe_ids_vec)
 
@@ -168,7 +164,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
               " pre-ref-collect mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
               " n_ref=", length(ref_sample_ids))
     referencePopulationMatrix <- as.data.frame(
-      signal_lazy$select(c("PROBE", ref_sample_ids))$collect()
+      dplyr::collect(dplyr::select(signal_lazy, dplyr::all_of(c("PROBE", ref_sample_ids))))
     )
     rownames(referencePopulationMatrix) <- referencePopulationMatrix$PROBE
     referencePopulationMatrix$PROBE     <- NULL
@@ -176,9 +172,11 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
               " post-ref-collect mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
               " dim=", nrow(referencePopulationMatrix), "x", ncol(referencePopulationMatrix))
 
+    left_out_ids <- .sem_batch_left_out_ids(sample_sheet, colnames(referencePopulationMatrix))
     populationControlRangeBetaValues <- as.data.frame(
-      sem_signal_range_values(referencePopulationMatrix, batch_id, probe_features)
+      sem_signal_range_values(referencePopulationMatrix, batch_id, probe_features, left_out_ids)
     )
+    .sem_batch_bias_report(sample_sheet, referencePopulationMatrix)
     rm(referencePopulationMatrix); gc()
     core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " post-thresholds mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
@@ -202,11 +200,12 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
         signal_data       = NULL,
         sample_sheet      = sample_sheet,
         signal_thresholds = populationControlRangeBetaValues,
-        probe_features    = probe_features
+        probe_features    = probe_features,
+        left_out_ids      = left_out_ids
       )
-      # AI-061+ (2026-06-09): release the thresholds R data.frame after
-      # the bulk pass - sem_analyze_population_bulk copied the data into
-      # polars (Rust heap) and rm()'d its own local binding, but R
+      # 2026-06-09: release the thresholds R data.frame after
+      # the bulk pass - sem_analyze_population_bulk registered the data with
+      # the data engine and rm()'d its own local binding, but R
       # would otherwise keep this parent-frame reference alive for the
       # rest of sem_analyze_batch's body (which we are about to return from
       # anyway, but make the intent explicit so future edits don't
@@ -223,6 +222,9 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     # bounded by population size.
     for (i in seq_along(ssEnv$keys_sample_groups[, 1])) {
       sample_group <- ssEnv$keys_sample_groups[i, 1]
+      # After the cleanup the Reference holds only pure reference samples:
+      # they build the thresholds and are not judged by them.
+      if (identical(as.character(sample_group), "Reference")) next
       populationSampleSheet <- sample_sheet[sample_sheet$Sample_Group == sample_group, ]
       populationMatrixColumns <- intersect(sample_cols, populationSampleSheet$Sample_ID)
 
@@ -236,7 +238,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
                 " Working on population ", sample_group, " with ",
                 n_probes, " probes (lazy resume).")
       population_signal <- as.data.frame(
-        signal_lazy$select(c("PROBE", populationMatrixColumns))$collect()
+        dplyr::collect(dplyr::select(signal_lazy, dplyr::all_of(c("PROBE", populationMatrixColumns))))
       )
       rownames(population_signal) <- population_signal$PROBE
       population_signal$PROBE     <- NULL
@@ -260,7 +262,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " working on batch:", batch_id, " of ", nrow(signal_data),
             " rows and ", ncol(signal_data), " samples (fresh mode).")
-  # AI-224: normalise the signal columns with the SAME function used on the
+  # normalise the signal columns with the SAME function used on the
   # sheet identifiers, so the name-based subsetting below cannot silently miss.
   signal_data <- core_normalize_sample_ids(sample_sheet = NULL,
                                            signal_data = signal_data)$signal_data
@@ -276,15 +278,15 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " I will work on:", nrow(signal_data), " PROBES.")
 
-  # AI-074: mandatory coverage gate - charts are produced on every run and the
+  # mandatory coverage gate - charts are produced on every run and the
   # run stops when the input barely overlaps the reference annotation.
   sem_coverage_gate(rownames(signal_data))
 
-  # AI-106+ (2026-06-09): single source of truth for input → annotation
+  # 2026-06-09: single source of truth for input → annotation
   # alignment. sem_prepare_batch_signal() centralises:
   #   - tech-specific probe_features build (manifest for Illumina,
   #     io_coord_probe_features for WGBS / LONGREAD)
-  #   - dmr_annotation duplicate-PROBE collapse
+  #   - duplicate-PROBE collapse
   #   - intersection with input rownames
   #   - uniform sex-chromosome removal across all techs
   #   - signal_data ⇔ probe_features alignment with strict invariant
@@ -308,7 +310,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     stop(sample_group_checkResult)
   }
 
-  # AI-224: last gate before every name-based column subset below
+  # last gate before every name-based column subset below
   # (io_signal_save, reference matrix, per-population matrices). Fails with the
   # offending identifiers instead of R's opaque "undefined columns selected".
   core_normalize_sample_ids(sample_sheet, signal_data, require_all_ids = TRUE)
@@ -339,8 +341,10 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
 
   core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
             " pre-thresholds   mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
+  left_out_ids <- .sem_batch_left_out_ids(sample_sheet, colnames(referencePopulationMatrix))
   populationControlRangeBetaValues <- as.data.frame(
-    sem_signal_range_values(referencePopulationMatrix, batch_id, probe_features))
+    sem_signal_range_values(referencePopulationMatrix, batch_id, probe_features, left_out_ids))
+  .sem_batch_bias_report(sample_sheet, referencePopulationMatrix)
   core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
             " post-thresholds  mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
   rm(referencePopulationMatrix); gc()
@@ -351,13 +355,14 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   referenceSamples <- referenceSamples[!(referenceSamples$Sample_ID %in% otherSamples$Sample_ID), ]
   sample_sheet     <- rbind(otherSamples, referenceSamples)
 
-  # AI-042: bulk_population path skips the per-sample loop entirely.
+  # bulk_population path skips the per-sample loop entirely.
   if (isTRUE(ssEnv$bulk_population)) {
     sem_analyze_population_bulk(
       signal_data       = signal_data,
       sample_sheet      = sample_sheet,
       signal_thresholds = populationControlRangeBetaValues,
-      probe_features    = probe_features
+      probe_features    = probe_features,
+      left_out_ids      = left_out_ids
     )
     core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " Batch completed (bulk mode):", batch_id)
@@ -367,6 +372,9 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   i <- 0
   for (i in seq_along(ssEnv$keys_sample_groups[, 1])) {
     sample_group <- ssEnv$keys_sample_groups[i, 1]
+    # After the cleanup the Reference holds only pure reference samples:
+    # they build the thresholds and are not judged by them.
+    if (identical(as.character(sample_group), "Reference")) next
     populationSampleSheet <- sample_sheet[sample_sheet$Sample_Group == sample_group, ]
     populationMatrixColumns <- intersect(colnames(signal_data), populationSampleSheet$Sample_ID)
 
@@ -392,4 +400,39 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   }
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " Batch completed:", batch_id)
+}
+
+
+#' The two-role samples that get thresholds of their own in this batch
+#'
+#' @param sample_sheet the batch's sample sheet before the cleanup that drops
+#'   the Reference rows of two-role samples (both rows are needed to see the
+#'   two roles).
+#' @param reference_columns the Sample_ID columns of the reference matrix.
+#' @return character vector: the two-role samples of the batch when the
+#'   session's reference_mode is "leave_one_out", empty otherwise.
+#' @keywords internal
+#' @noRd
+.sem_batch_left_out_ids <- function(sample_sheet, reference_columns) {
+  ssEnv <- core_get_session_info()
+  if (!identical(ssEnv$reference_mode, "leave_one_out"))
+    return(character(0))
+  intersect(sem_reference_roles(sample_sheet)$two_role_ids, reference_columns)
+}
+
+#' Report the bias of the whole reference for the two-role samples of a batch
+#'
+#' @param sample_sheet the batch's sample sheet before the cleanup.
+#' @param reference_matrix the reference matrix of the batch, Sample_ID in the
+#'   columns.
+#' @return Invisibly, what sem_reference_bias_report() returns.
+#' @keywords internal
+#' @noRd
+.sem_batch_bias_report <- function(sample_sheet, reference_matrix) {
+  ssEnv <- core_get_session_info()
+  two_role_ids <- sem_reference_roles(sample_sheet)$two_role_ids
+  sem_reference_bias_report(reference_matrix, two_role_ids,
+                            reference_mode = if (is.null(ssEnv$reference_mode)) "all" else ssEnv$reference_mode,
+                            iqr_times = as.numeric(ssEnv$iqrTimes),
+                            beta_scale = identical(io_signal_figure(), "BETA"))
 }

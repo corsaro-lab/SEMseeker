@@ -1,4 +1,4 @@
-# AI-040 Fase 2 + Fase 3: batch path for limma_<N> and voom_<N>.
+# batch path for limma_<N> and voom_<N>.
 #
 # Why a separate batch path:
 #   - Per-area limma (one area at a time) feeds lmFit a 1-row matrix, so
@@ -71,16 +71,18 @@ assoc_apply_stat_model_batch <- function(tempDataFrame, g_start, family_test,
 
   # Same pre-processing the per-area path runs
   transformation_x_local <- if (!is.null(inference_detail$transformation_x)) as.character(inference_detail$transformation_x) else "none"
+  level_order_local <- if (!is.null(inference_detail$independent_variable_order))
+    as.character(inference_detail$independent_variable_order) else NULL
   prepared <- io_data_preparation(family_test, transformation_y, tempDataFrame,
                                 independent_variable, g_start, ncol(tempDataFrame),
                                 covariates, key,
-                                transformation_x = transformation_x_local)
+                                transformation_x = transformation_x_local,
+                                independent_variable_order = level_order_local)
   tempDataFrame <- prepared$tempDataFrame
 
-  cols <- colnames(tempDataFrame)
-  g_end <- length(cols)
-  if (g_start > g_end) return(NULL)
-  area_cols <- cols[g_start:g_end]
+  # The burden columns by name, as io_data_preparation() found and checked them.
+  area_cols <- prepared$burden_columns
+  if (length(area_cols) == 0L) return(NULL)
 
   # Drop areas with no variance - uninformative, would crash lmFit.
   area_keep <- vapply(area_cols, function(a) {
@@ -126,10 +128,10 @@ assoc_apply_stat_model_batch <- function(tempDataFrame, g_start, family_test,
     design <- cbind(`(Intercept)` = 1, poly_mat)
   }
 
-  # Response matrix: M areas x N samples. NAs in burden -> 0 (matches
-  # the implicit handling in the per-area path).
+  # Response matrix: M areas x N samples. An empty burden cell follows the
+  # one rule for pivot values (util_absent_as_zero).
   y_mat <- t(as.matrix(td[, area_cols, drop = FALSE]))
-  y_mat[is.na(y_mat)] <- 0
+  y_mat <- util_absent_as_zero(y_mat, key$MARKER)
   rownames(y_mat) <- area_cols
   mode(y_mat) <- "numeric"
 
@@ -207,7 +209,7 @@ assoc_apply_stat_model_batch <- function(tempDataFrame, g_start, family_test,
     result_temp[[enames[i]]] <- fit$coefficients[, i]
   }
 
-  # AI-044 (2026-06-09): emit eBayes-derived goodness-of-fit metrics
+  # 2026-06-09: emit eBayes-derived goodness-of-fit metrics
   # registered in metrics_properties.rda. These replace R²/R²_adj for the
   # limma/voom batch path (R² isn't natively returned by lmFit and is
   # not the canonical limma diagnostic anyway).

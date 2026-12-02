@@ -28,7 +28,7 @@
 #
 #   one operation in a fresh process          ~1.2 GB
 #   a process that has been working            4.0 - 4.7 GB   <- it plateaus
-#   cost assumed per worker (dev/run-suite.R)  4.6 GB
+#   cost assumed per worker (run-suite.R harness)  4.6 GB
 #
 # It plateaus rather than growing: five processes doing eighteen files each
 # reach the same figure as one process doing eighty-eight. It is STRUCTURE, not
@@ -59,7 +59,7 @@
 #   /sys/fs/cgroup/memory.max            6 GB  <- honours the cgroup
 #   /proc/meminfo MemTotal              49 GB  <- reports the host
 #
-# dev/run-suite.R derives the worker count from the first of each pair. Nothing
+# The run-suite.R harness derives the worker count from the first of each pair. Nothing
 # here should use the second.
 #
 # -----------------------------------------------------------------------------
@@ -80,9 +80,12 @@
 # populationMatrix <- as.data.frame(matrix(runif(num_rows * num_cols), nrow = num_rows, ncol = num_cols))
 # library(future)
 # options(future.globals.maxSize = 10 * 1024^3)
-Sys.setenv(OBJC_DISABLE_INITIALIZE_FORK_SAFETY='YES')
 
-rm(list = ls())
+# No rm(list = ls()) here. testthat sources the helper-*.R files into this same
+# environment before this file, so clearing it deleted every helper whose name
+# does not start with a dot, and the tests that needed one had to source the
+# helper again by hand.
+
 # DEBUG: trace setup.R progress so we can see, in a run log, at which step the
 # annotation and its dependency chain get loaded.
 #
@@ -110,8 +113,8 @@ utils::data("test_master_features", package = "SEMseeker", envir = environment()
 .trace_step(sprintf("loaded test_master_features: %d probes", nrow(.probe_features_all)))
 
 # ── Beta matrix: real GSE133774 (EPIC 850k, BWS + MLID, 10 samples) ───────
-# Built once by data-raw/build_test_signal_fixture.R; ships in data/.
-# Single source of truth for both automated tests and vignette (AI-123).
+# Built once by inst/scripts/build_test_signal_fixture.R; ships in data/.
+# Single source of truth for both automated tests and vignette.
 .trace_step("loading bundled test_signal_gse133774 fixture")
 utils::data("test_signal_gse133774",      package = "SEMseeker", envir = environment())
 utils::data("test_samplesheet_gse133774", package = "SEMseeker", envir = environment())
@@ -179,7 +182,7 @@ nprobes                    <<- nprobes
 
 
 
-LESIONS_BP <<- 5000L  # AI-092 + AI-044 merged: bp-based window, literature-aligned default 5 kbp (see AI-048).
+LESIONS_BP <<- 5000L  # bp-based window, literature-aligned default 5 kbp.
 bonferroni_threshold <<- 0.1
 batch_id <<- 1
 iqrTimes <<- 3
@@ -253,9 +256,18 @@ tmp <- normalizePath(tempdir())
 # that reuse a folder deliberately - resume paths, idempotency - keep doing so:
 # they hold it in a local variable, and only where that variable comes from has
 # changed.
+#
+# The name comes from tempfile(), not from R's random number generator. The
+# suite fixes the seed in many places, and a name drawn with stringi after the
+# same seed was the same name: two tests were handed one folder. Where the
+# first test's folder could not be removed (on Windows, files still open), the
+# second found it full and core_init_env(start_fresh = TRUE) refused to delete
+# a folder SEMseeker had not created. tempfile() ignores set.seed() and never
+# returns a path that already exists.
 sem_test_folder <- function() {
-  d <- file.path(normalizePath(tempdir()), "semseeker",
-                 stringi::stri_rand_strings(1, 12, pattern = "[A-Za-z0-9]"))
+  test_root <- file.path(normalizePath(tempdir()), "semseeker")
+  dir.create(test_root, recursive = TRUE, showWarnings = FALSE)
+  d <- tempfile(pattern = "", tmpdir = test_root)
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
   d
 }
@@ -275,8 +287,3 @@ check_execution_context <- function() {
 }
 
 check_execution_context()
-
-# TODO
-# core_recover session stored
-#
-tmp <- tempdir()

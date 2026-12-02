@@ -28,9 +28,9 @@ io_enrichment_folder <- function(inference_detail, label, base = NULL,
     base <- ssEnv$result_folderEnrichment
   }
   parts <- c(as.character(label),
-             core_name_cleaning(inference_detail$areas_sql_condition),
-             core_name_cleaning(inference_detail$samples_sql_condition),
-             core_name_cleaning(inference_detail$association_results_sql_condition))
+             util_condition_folder(inference_detail$areas_sql_condition),
+             util_condition_folder(inference_detail$samples_sql_condition),
+             util_condition_folder(inference_detail$association_results_sql_condition))
   if (skip_dir_create) do.call(file.path, as.list(c(base, parts)))
   else io_dir_check_and_create(base, parts)
 }

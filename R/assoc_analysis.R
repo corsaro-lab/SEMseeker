@@ -11,11 +11,64 @@
 #'   \describe{
 #'     \item{independent_variable}{Sample sheet column used as grouping /
 #'       covariate variable.}
+#'     \item{independent_variable_order}{Optional. The levels of an ordinal
+#'       independent variable in the order the request intends,
+#'       \code{"+"}-separated, e.g.
+#'       \code{"reference + in situ + I + II + III + IV"}.
+#'
+#'       It is not a presentation detail. The order decides which comparisons
+#'       are consecutive, the sign of a difference between two levels, and
+#'       \code{levels()[1]}, which is the reference category every regression on
+#'       the variable is expressed against. Sorting the labels answers a
+#'       different question: the stage above sorts to
+#'       \code{I, II, III, in situ, IV, reference}, so the two comparisons that
+#'       matter are not adjacent and two that mean nothing are.
+#'
+#'       It also removes the need for a hand-built numeric column. The
+#'       regression families coerce their data to numeric, so a labelled ordinal
+#'       variable became \code{NA} and the only way to analyse it was to add a
+#'       second column holding the same thing as a number. With a declared order
+#'       the labels have positions and the position is the number.
+#'
+#'       A level present in the data that the order does not place is refused and
+#'       named: appending it would invent a position and dropping it would remove
+#'       samples silently. A declared level absent from the subset is dropped,
+#'       because a samples filter legitimately removes one.
+#'
+#'       Absent, the levels are sorted with \code{gtools::mixedsort}, which reads
+#'       embedded numbers as numbers (\code{"2"} before \code{"10"}). That helps
+#'       levels that are numbers written as text and does nothing for words. The
+#'       order used is recorded in the result as
+#'       \code{INDEPENDENT_VARIABLE_ORDER}.}
 #'     \item{family_test}{Statistical model: \code{"wilcoxon"},
 #'       \code{"stats::t.test"}, \code{"gaussian"}, \code{"poisson"},
 #'       \code{"binomial"}, \code{"pearson"}, \code{"kendall"},
 #'       \code{"spearman"}, or quantile regression as
 #'       \code{"quantreg_<tau>_<runs>"} (e.g. \code{"quantreg_0.25_2000"}).}
+#'     \item{covariates}{Sample sheet columns to adjust for,
+#'       \code{"+"}-separated. They enter the model as main effects, which is
+#'       what holding them constant means.}
+#'     \item{covariates_transformation}{Optional. One transformation per
+#'       covariate, \code{"+"}-separated and paired with \code{covariates} by
+#'       position, e.g. \code{"exp + pow_2 + none"} for three covariates of
+#'       which the third is used as it is. The vocabulary is the one
+#'       \code{transformation_y} uses, plus \code{"pow_<n>"}.
+#'
+#'       A single value cannot answer for several covariates: asking for
+#'       \code{log10} of the covariates would mean \code{log10} of age and of
+#'       body mass index alike, and the reason to transform one is rarely the
+#'       reason to transform another. If the burden grows exponentially with age,
+#'       adjusting a second-degree polynomial in stage with a LINEAR term in age
+#'       does not leave small residuals: it leaves a curvature in age inside the
+#'       residual, and the model attributes it to stage, because stage is the
+#'       only term that can curve. The approximation does not blur the covariate,
+#'       it contaminates the estimate the request is about.
+#'
+#'       The values are transformed before the formula sees them, so a
+#'       transformed covariate is a new column named
+#'       \code{<COVARIATE>_<TRANSFORMATION>} and its coefficient is reported
+#'       under that name. The lengths of the two fields have to agree; they are
+#'       not recycled.}
 #'     \item{transformation_y}{Transformation applied to the dependent variable:
 #'       \code{"none"}, \code{"scale"}, \code{"log"}, \code{"log2"},
 #'       \code{"log10"}, \code{"exp"}, or
@@ -78,8 +131,11 @@
 #'   \code{"multisession"}: it means fork(), which is unsafe with this
 #'   package's native thread pool on every platform that offers it, and
 #'   absent on Windows. The conversion is logged.
-#' @param start_fresh logical. If \code{TRUE}, delete previous inference
-#'   results before running (default \code{FALSE}).
+#' @param start_fresh logical. If \code{TRUE}, delete the previous inference
+#'   results (the \code{Inference} folder inside \code{result_folder}) before
+#'   running (default \code{FALSE}). The deletion is refused, and the run
+#'   stops, when \code{result_folder} is not a folder SEMseeker created (it
+#'   holds no \code{Log/session_info.rds}).
 #' @param ... Additional arguments passed to \code{core_init_env()}.
 #'
 #' @return Invisibly \code{NULL}. Inference result CSV files are written to
@@ -97,7 +153,7 @@
 #'     aggregation          = "MEAN",
 #'     scope                = "INSTANCE"
 #'   ),
-#'   result_folder     = "~/semseeker_results/",
+#'   result_folder     = file.path(tempdir(), "semseeker_results"),
 #'   markers           = "DELTARP",
 #'   areas             = "GENE",
 #'   subareas          = "WHOLE",
@@ -122,7 +178,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
     " SEMseeker will perform the association analysys for project \n in ",
     ssEnv$result_folderData)
 
-  if (start_fresh) unlink(ssEnv$result_folderInference, recursive = TRUE)
+  if (start_fresh) core_folder_delete(ssEnv$result_folderInference, result_folder = result_folder)
   io_dir_check_and_create(ssEnv$result_folderInference, c())
 
   localKeys <- ssEnv$keys_markers_figures
@@ -131,18 +187,19 @@ association_analysis <- function(inference_details, result_folder, maxResources 
   anno_annotate_position_pivots()
 
   inference_details <- assoc_validate_inference_schema(unique(inference_details))
-  # AI-248: shape first, then meaning. Refuse a request that cannot be honoured
+  # shape first, then meaning. Refuse a request that cannot be honoured
   # before any result is written: checking it inside the per-marker loop would
   # surface the mistake after part of the output exists.
   #
-  # AI-308: the scope goes first, because which aggregations are admissible
+  # the scope goes first, because which aggregations are admissible
   # depends on it. The two peaks of a bimodal density need one big group, so
   # they exist at SCOPE = SAMPLE and nowhere else; asking for them per instance
   # used to travel all the way to io_pivot_build() and stop there, with the run
   # already under way.
   inference_details <- assoc_validate_scope(inference_details)
   inference_details <- assoc_validate_aggregation(inference_details)
-  # AI-309: and the model. A family test that is absent or unknown used to make
+  inference_details <- assoc_validate_transformation(inference_details)
+  # and the model. A family test that is absent or unknown used to make
   # the row vanish from the loop below, leaving a result file indistinguishable
   # from one where the test had run.
   inference_details <- assoc_validate_family(inference_details)
@@ -150,17 +207,16 @@ association_analysis <- function(inference_details, result_folder, maxResources 
   for (z in seq_len(nrow(inference_details))) {
     start_time <- Sys.time()
     inference_detail <- inference_details[z, ]
-    filter_p_value <- if (!is.null(inference_detail$filter_p_value))
-      inference_detail$filter_p_value else TRUE
+    filter_p_value <- .assoc_filter_p_value(inference_detail)
 
     core_log_inference_header(inference_detail)
 
-    # AI-309: validated at the door, so there is nothing to check and nothing to
+    # validated at the door, so there is nothing to check and nothing to
     # skip here. The `next` this replaces is the reason a malformed request
     # could produce a complete-looking file.
     family_test <- util_split_and_clean(inference_detail$family_test)
 
-    # AI-255: the models read artefacts, not columns - assoc_run_marker() opens
+    # the models read artefacts, not columns - assoc_run_marker() opens
     # the pivot for every key, collapsed or not. So what this needs from the
     # sample sheet is the phenotype and the covariates, and joining the
     # per-sample statistics onto it would build artefacts nobody then reads:
@@ -181,7 +237,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
                                              collapse = ", "),
                 ", which the sample sheet does not carry: joining the per-sample ",
                 "features as well.")
-      # AI-308: the request no longer names region classes: they are the
+      # the request no longer names region classes: they are the
       # (AREA, SUBAREA) pairs of the run. A covariate the sheet does not carry
       # can name any of them, plus "SAMPLE" for the unrestricted feature, so the
       # join offers the whole registry rather than a list the request no longer
@@ -205,7 +261,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
           paste(areas_selection, "_", sep = "")))
       core_log_event("JOURNAL:", "Result saved into file:", fileNameResults, ".")
 
-      # AI-255: one road. There used to be two calls here, chosen by
+      # one road. There used to be two calls here, chosen by
       # depth_analysis, because the collapsed artefact and the per-instance one
       # had different shapes - a table of columns against a pivot of rows. They
       # have the same shape now, so a model handed a row does not know, and has
@@ -221,7 +277,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
       last_results  <- results
       last_filename <- fileNameResults
 
-      # AI-061+ (2026-06-09): volcano plot for this marker right after the
+      # 2026-06-09: volcano plot for this marker right after the
       # CSV is finalised. One call per marker; assoc_volcano_plot_inference
       # splits internally by (AREA, SUBAREA) and writes one PNG per
       # combination under <result_folder>/Chart/VOLCANO/. Best-effort:
@@ -246,4 +302,26 @@ association_analysis <- function(inference_details, result_folder, maxResources 
   }
 
   core_close_env()
+}
+
+#' Whether a request keeps only its significant results
+#'
+#' `filter_p_value` is optional in a request, and absent it means TRUE. The
+#' schema validator fills an absent optional column with NA, so a test for NULL
+#' alone let NA through, and NA stopped the run at the very end, when the
+#' results were saved ("missing value where TRUE/FALSE needed"). A request with
+#' only the required columns could not complete.
+#'
+#' @param inference_detail one row of the validated `inference_details`; its
+#'   `filter_p_value` field may be missing, NULL, NA, or a logical (or a value
+#'   `as.logical()` reads, such as "TRUE").
+#' @return `TRUE` when the field is missing, NULL or NA; otherwise the field as
+#'   a single logical, `FALSE` for any value that does not read as `TRUE`.
+#' @keywords internal
+#' @noRd
+.assoc_filter_p_value <- function(inference_detail) {
+  requested <- inference_detail$filter_p_value
+  if (length(requested) == 0 || is.na(requested[1]))
+    return(TRUE)
+  isTRUE(as.logical(requested[1]))
 }

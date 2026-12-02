@@ -4,7 +4,7 @@ enrich_pathfindR <- function(study,
   inference_detail, significance = TRUE)
 {
 
-  # AI-311: what an enrichment can be about is declared once, not written
+  # what an enrichment can be about is declared once, not written
   # out again here. A pathway is a set of genes, so the input is one row
   # per gene (SCOPE = INSTANCE) of the GENE region class.
   .enrich_in <- enrich_input_invariant()
@@ -50,17 +50,11 @@ enrich_pathfindR <- function(study,
         # db <- "KEGG"
         # pvalue_column <- "PVALUE_ADJ_ALL_BH"
 
-        if(exists("existing_db"))
-          existing_keys <- unique(pathway_report[pathway_report$source==db,"key"])
-
         if(ssEnv$showprogress)
           progress_bar(sprintf("Searching for pathway using pathfindR for %s, %s, %s, %s",keys[i,]$AREA,keys[i,]$SUBAREA,keys[i,]$MARKER,keys[i,]$FIGURE))
 
         key <- paste(keys[i,]$AREA,keys[i,]$SUBAREA,keys[i,]$MARKER,keys[i,]$FIGURE, sep="_")
 
-        if(exists("existing_db") & exists("existing_keys"))
-          if(any(key %in% existing_keys))
-            next
         suffix <- ""
         if(statistic_parameter=="")
           suffix <- "without_signal_"
@@ -74,12 +68,11 @@ enrich_pathfindR <- function(study,
           result_pathway <- utils::read.csv2(pathway_report_path)
           enrich_result_save(result_pathway, pathway_report_path, "pathfindR", study = study)
           next
-          # existing_db <-   unique(pathway_report$source)
         }
 
         results_inference <- assoc_results_get(
           inference_detail =  inference_detail,
-          # AI-257: enrichment happens for genes and nothing else - a pathway is a set
+          # enrichment happens for genes and nothing else - a pathway is a set
           # of genes. And it needs a p-value PER gene, so a collapsed artefact (one
           # number per sample) has nothing to list. Two coordinates, both invariant.
           area  = .enrich_in$area,

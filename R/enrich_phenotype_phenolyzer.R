@@ -4,7 +4,7 @@ enrich_phenotype_phenolyzer <- function(study,
   inference_detail, significance = TRUE)
 {
 
-  # AI-311: what an enrichment can be about is declared once, not written
+  # what an enrichment can be about is declared once, not written
   # out again here. A pathway is a set of genes, so the input is one row
   # per gene (SCOPE = INSTANCE) of the GENE region class.
   .enrich_in <- enrich_input_invariant()
@@ -51,7 +51,7 @@ enrich_phenotype_phenolyzer <- function(study,
       progress_bar(sprintf("Searching for disease using phenolyzer: %s",keys[i,]$COMBINED))
     key <- paste(keys[i,]$FIGURE,keys[i,]$MARKER,keys[i,]$AREA,keys[i,]$SUBAREA, sep="_")
 
-    base_path <- io_dir_check_and_create(ssEnv$result_folderPhenotype,c("phenolyzer",core_name_cleaning(inference_detail$areas_sql_condition)))
+    base_path <- io_dir_check_and_create(ssEnv$result_folderPhenotype,c("phenolyzer",util_condition_folder(inference_detail$areas_sql_condition)))
     path <- io_dir_check_and_create(baseFolder = base_path, subFolders = "scores")
     annotated_gene_file <- file.path(tempFolder,"ex8.annotated_gene_scores")
     enrich_phenotype_analysis_name <- enrich_phenotype_analysis_name( inference_detail = inference_detail,key = keys[i,], prefix="",suffix=paste("_",disease_label,"_gene_scores",sep=""), pvalue_column=pvalue_column, ssEnv$alpha, significance)
@@ -63,7 +63,7 @@ enrich_phenotype_phenolyzer <- function(study,
     results_inference <- assoc_results_get(
       inference_detail =  inference_detail,
       marker = keys[i,"MARKER"],
-      # AI-257: neither coordinate was declared here, so this read took the
+      # neither coordinate was declared here, so this read took the
       # GENE default and every scope - the collapsed rows included. A pathway
       # needs a p-value per gene; a per-sample burden has no genes to list.
       area  = .enrich_in$area,

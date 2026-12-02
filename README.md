@@ -1,211 +1,167 @@
-
-<!-- README.md is generated from README.Rmd. Please edit that file -->
-
-# semseeker
+# SEMseeker
 
 <!-- badges: start -->
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.5095416.svg)](https://doi.org/10.5281/zenodo.5095416)
-[![](https://img.shields.io/badge/devel%20version-0.99.5-blue.svg)](https://github.com/corsaro-lab/SEMseeker)
+[![](https://img.shields.io/badge/devel%20version-0.99.6-blue.svg)](https://github.com/corsaro-lab/SEMseeker)
 [![](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![](https://codecov.io/gh/corsaro-lab/SEMseeker/branch/main/graph/badge.svg)](https://codecov.io/gh/corsaro-lab/SEMseeker)
+[![](https://codecov.io/gh/corsaro-lab/SEMseeker/branch/main/graph/badge.svg)](https://app.codecov.io/gh/corsaro-lab/SEMseeker)
 [![](https://img.shields.io/github/last-commit/corsaro-lab/SEMseeker.svg)](https://github.com/corsaro-lab/SEMseeker/commits/main)
-[![R build status](https://github.com/corsaro-lab/SEMseeker/workflows/R-CMD-check/badge.svg)](https://github.com/corsaro-lab/SEMseeker/actions)
-[![Project Status: Active – The project has reached a stable, usable state and is being actively developed.](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
+[![R build status](https://github.com/corsaro-lab/SEMseeker/actions/workflows/R-CMD-check.yml/badge.svg)](https://github.com/corsaro-lab/SEMseeker/actions/workflows/R-CMD-check.yml)
+[![Project Status: Active. The project has reached a stable, usable state and is being actively developed.](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 
 <!-- badges: end -->
 
-**semseeker** detects **Stochastic Epigenetic Mutations (SEMs)** — aberrant,
-sample-specific methylation changes that deviate from the expected population
-signal. Starting from a normalised beta-value (or M-value) matrix, semseeker
-identifies hypomethylated and hypermethylated mutations at single-probe
-resolution, aggregates them into lesions (genomic clusters of co-occurring
-mutations), and computes per-region delta metrics — the signed deviation
-beyond the reference interval (`DELTAS`), its ratio to the interval width
-(`DELTAR`), and their equal-width and quantile ranked variants
-(`DELTAP`/`DELTARP`, `DELTAQ`/`DELTARQ`) — that quantify stochastic epigenetic
-variability per region.
+**SEMseeker** detects **Stochastic Epigenetic Mutations (SEMs)**: aberrant,
+sample-specific methylation changes that fall outside the range of a reference
+population. Starting from a methylation signal (beta values), SEMseeker calls
+hypomethylated and hypermethylated mutations at single-position resolution,
+groups them into lesions (genomic windows of co-occurring mutations), and
+computes per-region deviation metrics: the signed deviation beyond the
+reference interval (`DELTAS`), its ratio to the interval width (`DELTAR`), and
+their equal-width and quantile ranked variants (`DELTAP`/`DELTARP`,
+`DELTAQ`/`DELTARQ`).
 
-Supported input technologies:
+The package has three entry points:
 
-- **Illumina microarrays**: EPIC (850k), 450k, 27k — detected automatically
-- **Bisulfite sequencing (WGBS / RRBS)** and **long-read sequencing (ONT / PacBio)**: planned (see [documents/requirements.md](documents/requirements.md))
+- `semseeker()` calls the markers and writes them to a result folder;
+- `association_analysis()` tests the markers against sample phenotypes;
+- `enrichment_analysis()` runs pathway and term enrichment on the significant
+  results.
+
+Supported inputs:
+
+- **Illumina arrays** (EPIC 850k, 450k, 27k): a matrix with probe IDs as row
+  names; the array is detected automatically.
+- **Bisulfite sequencing (WGBS / RRBS)** and **long-read sequencing
+  (Oxford Nanopore, PacBio)**: bedmethyl files (modkit, nanopolish) or data
+  frames indexed by coordinates (`CHR`, `START`, optionally `END`).
+
+Documentation and vignettes: <https://corsaro-lab.github.io/SEMseeker/>
 
 ---
 
 ## Installation
 
-Install from GitHub using devtools:
-
 ```r
-install.packages("devtools")
-library(devtools)
-install_github("corsaro-lab/SEMseeker")
+install.packages("remotes")
+remotes::install_github("corsaro-lab/SEMseeker")
 ```
 
-### System requirements
+### Linux, building from source
 
-#### macOS
-
-R 4.6's base `tcltk` package is linked against XQuartz's
-`/opt/X11/lib/libX11.6.dylib` at install time. Plain SEMseeker usage
-(`library(SEMseeker)`, `semseeker(...)`, `association_analysis(...)`)
-does NOT load tcltk and works without XQuartz. But some Bioconductor
-optional features (e.g. annotation chains pulling `minfi` / `GEOquery`)
-transitively load tcltk, and without XQuartz the load segfaults with
-`invalid permissions`. To avoid the surprise:
-
-```sh
-brew install --cask xquartz
-```
-
-or download the installer from <https://www.xquartz.org/>. A logout/login
-may be required for the path to be picked up.
-
-#### Linux (build-from-source)
-
-Building from source on Linux requires `libuv` ≥ 1, a build-time dependency
-of the `fs` package (a transitive dep of `rmarkdown`/`pkgdown`/`bslib`).
-Either install it system-wide:
+The `fs` package, a dependency of `rmarkdown`, needs `libuv` at build time.
+Install it system-wide:
 
 ```sh
 sudo apt-get install libuv1-dev          # Debian / Ubuntu
 sudo dnf install libuv-devel             # Fedora / RHEL
 ```
 
-…or skip the system dep entirely by exporting `USE_BUNDLED_LIBUV=1` before
-installing — `fs` will then build its own bundled libuv. This is what the
-project's CI workflows do.
-
-### Dependencies
-
-semseeker relies on several CRAN packages. Install them before the first use:
-
-```r
-install.packages(c(
-  "doFuture", "FactoMineR", "factoextra", "FSA", "fst",
-  "future", "future.apply", "ggplot2", "gridExtra", "gtools",
-  "Hmisc", "lqmm", "progressr", "reshape2", "zoo",
-  "VennDiagram", "effsize", "pwr", "combinat", "philentropy",
-  "parallelly", "knitr", "lmtest", "usethis", "wordcloud",
-  "WebGestaltR", "sqldf", "caret", "openai", "glmnet"
-))
-```
+or export `USE_BUNDLED_LIBUV=1` before installing, and `fs` builds its own
+copy.
 
 ---
 
-## Quick Example
+## Quick example
 
-### Step 1 — Load and normalise IDAT files with ChAMP
-
-```r
-library(ChAMP)
-
-idat_folder  <- "~/source_idat/"
-result_folder <- "~/result/"
-
-myLoad <- champ.load(
-  directory      = idat_folder,
-  method         = "minfi",
-  methValue      = "B",
-  autoimpute     = TRUE,
-  filterDetP     = TRUE,
-  ProbeCutoff    = 0,
-  SampleCutoff   = 0.1,
-  detPcut        = 0.01,
-  filterBeads    = TRUE,
-  beadCutoff     = 0.05,
-  filterNoCG     = TRUE,
-  filterSNPs     = TRUE,
-  filterMultiHit = TRUE,
-  filterXY       = TRUE,
-  arraytype      = "EPIC"   # or "450K"
-)
-
-myNorm <- champ.norm(
-  beta       = myLoad$beta,
-  rgSet      = myLoad$rgSet,
-  mset       = myLoad$mset,
-  resultsDir = result_folder,
-  method     = "SWAN",
-  arraytype  = "EPIC",
-  cores      = parallel::detectCores() - 1
-)
-
-saveRDS(myNorm, "~/normalizedData.rds")
-```
-
-### Step 2 — Run semseeker
+The input values are used as they are: the scale (beta values or M-values)
+is detected from their range.
 
 ```r
-library(semseeker)
+library(SEMseeker)
 
-normalizedData <- readRDS("~/normalizedData.rds")
-sample_sheet   <- read.csv2("~/sample_sheet.csv")
+beta_matrix  <- readRDS("~/normalized_beta.rds")   # probes x samples
+sample_sheet <- read.csv2("~/sample_sheet.csv")
 
 semseeker(
+  input         = beta_matrix,
   sample_sheet  = sample_sheet,
-  signal_data   = normalizedData,
   result_folder = "~/semseeker_result/"
 )
 ```
 
-Results (BED files, pivot tables, delta-metric summaries) are written to
-`result_folder`.
+For coordinate inputs (bedmethyl files, WGBS or long-read data frames) the
+assembly of the coordinates is known only to whoever aligned the reads, so
+`genome_build` is required:
+
+```r
+semseeker(
+  input         = list.files("bedmethyl/", pattern = "\\.bed$", full.names = TRUE),
+  sample_sheet  = sample_sheet,
+  result_folder = "~/semseeker_result/",
+  tech          = "LONGREAD",
+  genome_build  = "hg38"
+)
+```
+
+A complete worked example on public GEO data (GSE133774, Beckwith-Wiedemann
+syndrome) is in the vignette:
+
+```r
+vignette("getting-started", package = "SEMseeker")
+```
 
 ---
 
-## Complete Example
+## Input requirements
 
-A fully worked example using public data from Gene Expression Omnibus (GEO) is
-available in the repository's `example/` folder.
+### Signal
 
----
-
-## Input Requirements
-
-### Beta-value matrix
-
-- Rows = probes (Illumina probe IDs, e.g. `cg...`)
-- Columns = samples
-- Values = beta values in [0, 1] or M-values (detected automatically)
+- Rows are positions (Illumina probe IDs such as `cg00000029`, or genomic
+  coordinates); columns are samples.
+- Values are beta values in [0, 1] or M-values; the scale is detected from
+  the range of the values.
 
 ### Sample sheet
 
-A data frame (or CSV readable with `read.csv2`) with **at minimum** these columns:
+A data frame with at least these columns:
 
 | Column | Description |
 |---|---|
-| `Sample_ID` | Unique sample identifier (must match matrix column names) |
-| `Sample_Name` | Human-readable label |
-| `Sample_Group` | Must be one of `"Case"`, `"Control"`, `"Reference"` |
+| `Sample_ID` | Sample identifier, matching the column names of the signal |
+| `Sample_Group` | One of `"Reference"`, `"Control"`, `"Case"` |
 
-> **Note:** If no Reference population is available, duplicate the Control
-> rows and assign `Sample_Group = "Reference"` to the duplicates.
+`Case` and `Control` need at least four samples each. The `Reference` group
+defines the expected range of each position; it needs at least two values to
+compute the quartiles, and the more samples it has, the less each of them
+weighs on the thresholds. If no separate reference population is available,
+the Control rows can be repeated with `Sample_Group = "Reference"`. Such a
+sample has two roles, and `semseeker()` then asks how to judge it:
+`reference_mode = "leave_one_out"` (recommended) computes its thresholds on
+the Reference without it, `reference_mode = "all"` uses the whole Reference,
+itself included, as earlier versions did, at the cost of losing calls. The run
+reports, for each two-role sample, its calls with the two sets of thresholds.
+Samples only in the Reference build the thresholds and are not in the results.
 
-> **Note:** `Sample_ID` values are uppercased internally by semseeker
-> (`name_cleaning()`); output file names and pivot column headers reflect the
-> uppercased form.
+The names of the output files are uppercase.
 
 ---
 
 ## Output
 
-For each sample semseeker writes to `result_folder/Data/`:
+`semseeker()` writes into `result_folder`:
 
-- `*_MUTATIONS_HYPO.bed` / `*_MUTATIONS_HYPER.bed` — probe-level mutations
-- `*_LESIONS_HYPO.bed` / `*_LESIONS_HYPER.bed` — genomic lesion clusters
-- `*_DELTAS_*.bed` / `*_DELTAR_*.bed` — per-region signed deviation (`DELTAS`) and its ratio to the reference interval (`DELTAR`)
-- Pivot tables aggregating all samples per marker
+- `Data/Pivots/<MARKER>/`: one Parquet pivot per marker, figure (`HYPO`,
+  `HYPER`), region and aggregation, with one column per sample; the
+  file name ends with the assembly of the run, for example
+  `MUTATIONS_HYPER_INSTANCE_GENE_BODY_SUM_HG19.parquet`;
+- `Data/SAMPLE_SHEET_RESULT.csv`: the sample sheet of the run;
+- `Data/1_SIGNAL_THRESHOLDS.parquet`: the reference interval of each position;
+- `Data/COVERAGE_GATE.json` and the coverage charts in `Chart/`: the share of
+  input positions found in the annotation (the run stops below
+  `coverage_minimum`, 80% by default);
+- `Log/`: the session, which makes the folder reusable by
+  `association_analysis()` and `enrichment_analysis()`.
 
 ---
 
 ## Citation
 
-If you use semseeker in published work, please cite the package:
+If you use SEMseeker in published work, please cite the package:
 
 ```r
-citation("semseeker")
+citation("SEMseeker")
 ```
 
 The package is archived on Zenodo under the concept DOI

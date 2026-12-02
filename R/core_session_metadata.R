@@ -117,7 +117,8 @@ core_pivot_sidecar_write <- function(pivot_path) {
 #'                             auto_unbox = TRUE),
 #'            file.path(d2, "session_metadata.json"))
 #' core_check_session_compatibility(c(d1, d2))
-#' @export
+#' @keywords internal
+#' @noRd
 core_check_session_compatibility <- function(session_list) {
   if (length(session_list) < 2L) {
     core_log_event("INFO: [core_check_session_compatibility] Only one session - nothing to compare.")

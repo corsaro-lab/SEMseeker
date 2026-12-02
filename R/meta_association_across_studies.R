@@ -60,7 +60,8 @@
 #'   p-values and the heterogeneity statistics, plus the coordinates that
 #'   identify the class the row came from.
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 #' @examples
 #' # This function refuses every call; see the "Not implemented" section for the
 #' # contract it will honour.

@@ -19,11 +19,64 @@ association_analysis(
   \describe{
     \item{independent_variable}{Sample sheet column used as grouping /
       covariate variable.}
+    \item{independent_variable_order}{Optional. The levels of an ordinal
+      independent variable in the order the request intends,
+      \code{"+"}-separated, e.g.
+      \code{"reference + in situ + I + II + III + IV"}.
+
+      It is not a presentation detail. The order decides which comparisons
+      are consecutive, the sign of a difference between two levels, and
+      \code{levels()[1]}, which is the reference category every regression on
+      the variable is expressed against. Sorting the labels answers a
+      different question: the stage above sorts to
+      \code{I, II, III, in situ, IV, reference}, so the two comparisons that
+      matter are not adjacent and two that mean nothing are.
+
+      It also removes the need for a hand-built numeric column. The
+      regression families coerce their data to numeric, so a labelled ordinal
+      variable became \code{NA} and the only way to analyse it was to add a
+      second column holding the same thing as a number. With a declared order
+      the labels have positions and the position is the number.
+
+      A level present in the data that the order does not place is refused and
+      named: appending it would invent a position and dropping it would remove
+      samples silently. A declared level absent from the subset is dropped,
+      because a samples filter legitimately removes one.
+
+      Absent, the levels are sorted with \code{gtools::mixedsort}, which reads
+      embedded numbers as numbers (\code{"2"} before \code{"10"}). That helps
+      levels that are numbers written as text and does nothing for words. The
+      order used is recorded in the result as
+      \code{INDEPENDENT_VARIABLE_ORDER}.}
     \item{family_test}{Statistical model: \code{"wilcoxon"},
       \code{"stats::t.test"}, \code{"gaussian"}, \code{"poisson"},
       \code{"binomial"}, \code{"pearson"}, \code{"kendall"},
       \code{"spearman"}, or quantile regression as
       \code{"quantreg_<tau>_<runs>"} (e.g. \code{"quantreg_0.25_2000"}).}
+    \item{covariates}{Sample sheet columns to adjust for,
+      \code{"+"}-separated. They enter the model as main effects, which is
+      what holding them constant means.}
+    \item{covariates_transformation}{Optional. One transformation per
+      covariate, \code{"+"}-separated and paired with \code{covariates} by
+      position, e.g. \code{"exp + pow_2 + none"} for three covariates of
+      which the third is used as it is. The vocabulary is the one
+      \code{transformation_y} uses, plus \code{"pow_<n>"}.
+
+      A single value cannot answer for several covariates: asking for
+      \code{log10} of the covariates would mean \code{log10} of age and of
+      body mass index alike, and the reason to transform one is rarely the
+      reason to transform another. If the burden grows exponentially with age,
+      adjusting a second-degree polynomial in stage with a LINEAR term in age
+      does not leave small residuals: it leaves a curvature in age inside the
+      residual, and the model attributes it to stage, because stage is the
+      only term that can curve. The approximation does not blur the covariate,
+      it contaminates the estimate the request is about.
+
+      The values are transformed before the formula sees them, so a
+      transformed covariate is a new column named
+      \code{<COVARIATE>_<TRANSFORMATION>} and its coefficient is reported
+      under that name. The lengths of the two fields have to agree; they are
+      not recycled.}
     \item{transformation_y}{Transformation applied to the dependent variable:
       \code{"none"}, \code{"scale"}, \code{"log"}, \code{"log2"},
       \code{"log10"}, \code{"exp"}, or
@@ -90,8 +143,11 @@ Asking for \code{"multicore"} is accepted and converted to
 package's native thread pool on every platform that offers it, and
 absent on Windows. The conversion is logged.}
 
-\item{start_fresh}{logical. If \code{TRUE}, delete previous inference
-results before running (default \code{FALSE}).}
+\item{start_fresh}{logical. If \code{TRUE}, delete the previous inference
+results (the \code{Inference} folder inside \code{result_folder}) before
+running (default \code{FALSE}). The deletion is refused, and the run
+stops, when \code{result_folder} is not a folder SEMseeker created (it
+holds no \code{Log/session_info.rds}).}
 
 \item{...}{Additional arguments passed to \code{core_init_env()}.}
 }
@@ -118,7 +174,7 @@ association_analysis(
     aggregation          = "MEAN",
     scope                = "INSTANCE"
   ),
-  result_folder     = "~/semseeker_results/",
+  result_folder     = file.path(tempdir(), "semseeker_results"),
   markers           = "DELTARP",
   areas             = "GENE",
   subareas          = "WHOLE",
