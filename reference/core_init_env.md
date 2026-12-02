@@ -30,11 +30,14 @@ core_init_env(result_folder, maxResources = 90, ...)
 
   `genome_build`
 
-  :   reference genome assembly: `"hg19"` (default, matches Illumina
-      array annotation), `"hg38"` (GRCh38, typical for long-read /
-      Nanopore data), `"mm10"` (mouse - requires C-05). Stored in
-      `ssEnv$genome_build` and written to session provenance metadata
-      (C-06).
+  :   reference genome assembly: `"hg19"`, `"hg38"`, `"mm10"` or
+      `"legacy"`.
+      [`semseeker()`](https://corsaro-lab.github.io/SEMseeker/reference/semseeker.md)
+      fixes it from the manifest or from the user's declaration; called
+      directly, the default is `"hg19"`. A folder that already holds a
+      session keeps its recorded assembly: a different one is refused,
+      `start_fresh` included. Stored in `ssEnv$genome_build` and written
+      to session provenance metadata.
 
   `tech`
 
@@ -43,6 +46,13 @@ core_init_env(result_folder, maxResources = 90, ...)
       LONGREAD cannot be distinguished from WGBS by probe-ID pattern
       alone. Example:
       `core_init_env(folder, tech = "LONGREAD", genome_build = "hg38")`
+
+  `memory_limit`
+
+  :   memory limit of the data engine, in DuckDB syntax: `"50%"`
+      (default, half of the physical memory), `"8GB"`, `"500MiB"`.
+      DuckDB can exceed it by up to 130%, so it is not a hard ceiling.
+      Each parallel worker takes an equal share of it.
 
 ## Value
 

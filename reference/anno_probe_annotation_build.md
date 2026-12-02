@@ -1,12 +1,8 @@
 # Build the Illumina probe annotation table
 
 Internal helper. Assembles the per-probe annotation (genomic position,
-cytoband and DMR/area membership) for an Illumina methylation array
-platform, joining the bundled
-[`cytoband_hg19`](https://corsaro-lab.github.io/SEMseeker/reference/cytoband_hg19.md)
-and
-[`dmr_annotation`](https://corsaro-lab.github.io/SEMseeker/reference/dmr_annotation.md)
-reference data.
+gene and CpG island context) for an Illumina methylation array platform,
+from its Bioconductor manifest alone.
 
 ## Usage
 

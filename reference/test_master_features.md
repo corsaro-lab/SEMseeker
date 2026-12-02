@@ -43,22 +43,22 @@ A data frame with 20,000 rows and 6 columns:
 
 ## Source
 
-Built from
-[`dmr_annotation`](https://corsaro-lab.github.io/SEMseeker/reference/dmr_annotation.md)
-and the `IlluminaHumanMethylationEPICanno.ilm10b4.hg19` Bioconductor
-annotation package with `set.seed(20210713)` (date of the v.0.1.9 Zenodo
+Built from the curated probe-to-DMR table in
+`inst/extdata/dmr_annotation.rda` and the
+`IlluminaHumanMethylationEPICanno.ilm10b4.hg19` Bioconductor annotation
+package with `set.seed(20210713)` (date of the v.0.1.9 Zenodo
 software-archive release, DOI
 [10.5281/zenodo.5095416](https://doi.org/10.5281/zenodo.5095416)).
-Re-generate with `Rscript data-raw/build_test_master_features.R`.
+Re-generate with `Rscript inst/scripts/build_test_master_features.R`.
 
 ## Details
 
-Construction strategy (see `data-raw/build_test_master_features.R`):
+Construction strategy (see `inst/scripts/build_test_master_features.R`):
 
-1.  All unique probe IDs in
-    [`dmr_annotation`](https://corsaro-lab.github.io/SEMseeker/reference/dmr_annotation.md)
-    are kept as the biological *signal* layer (~820 probes labelled with
-    their parent DMR in `DMR_LABEL`).
+1.  All unique probe IDs of a curated probe-to-DMR table
+    (`inst/extdata/dmr_annotation.rda`, a dataset of the package until
+    0.99.6) are kept as the biological *signal* layer (~820 probes
+    labelled with their parent DMR in `DMR_LABEL`).
 
 2.  Each imprinting DMR is expanded into a genomic window of \\\pm
     500\\\textrm{kb}\\ to capture the surrounding imprinted gene
@@ -72,6 +72,4 @@ This makes the fixture biology-aware (BWS / SRS / PWS-AS / GNAS-related
 regions are guaranteed to be represented) while preserving statistical
 validity (20k probes is the minimum size used by the test suite for IQR
 robustness). Because the fixture ships with real EPIC probe IDs, the
-Bioconductor annotation package is not required at test-setup time –
-eliminating the macOS `tcltk`/XQuartz segfault path triggered by
-[`requireNamespace("IlluminaHumanMethylationEPICanno.ilm10b4.hg19")`](https://bitbucket.com/kasperdanielhansen/Illumina_EPIC).
+Bioconductor annotation package is not required at test-setup time.

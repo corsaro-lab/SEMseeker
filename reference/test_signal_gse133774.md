@@ -25,7 +25,7 @@ the original GEO submission).
 ## Source
 
 GEO accession GSE133774, series matrix file parsed by
-`data-raw/build_test_signal_fixture.R`. Original study: Docherty *et
+`inst/scripts/build_test_signal_fixture.R`. Original study: Docherty *et
 al.* (2020), NLRP5 variants associated with MLID and BWS.
 
 ## Details

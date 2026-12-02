@@ -5,12 +5,16 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Getting started — epimutations and delta metrics • SEMseeker</title>
+<title>Getting started: epimutations and delta metrics • SEMseeker</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Getting started — epimutations and delta metrics">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Getting started: epimutations and delta metrics">
+<meta name="description" content="Detect stochastic epigenetic mutations (SEMs) and compute per-region delta metrics from DNA methylation data with SEMseeker, from input preparation to result files.
+">
+<meta property="og:description" content="Detect stochastic epigenetic mutations (SEMs) and compute per-region delta metrics from DNA methylation data with SEMseeker, from input preparation to result files.
+">
 <script>
   window.vmtrcq = window.vmtrcq || [];
   window.vmtrc = window.vmtrc || function (){window.vmtrcq.push(Array.prototype.slice.call(arguments))};
@@ -24,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SEMseeker</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +63,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Getting started — epimutations and delta metrics</h1>
+      <h1>Getting started: epimutations and delta metrics</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/corsaro-lab/SEMseeker/blob/docs-site/vignettes/getting-started.Rmd" class="external-link"><code>vignettes/getting-started.Rmd</code></a></small>
@@ -69,17 +73,18 @@
     
     
 <div class="section level2">
-<h2 id="what-is-semseeker">What is semseeker?<a class="anchor" aria-label="anchor" href="#what-is-semseeker"></a>
+<h2 id="what-is-semseeker">What is SEMseeker?<a class="anchor" aria-label="anchor" href="#what-is-semseeker"></a>
 </h2>
-<p><strong>semseeker</strong> is an R package for detecting, quantifying
+<p><strong>SEMseeker</strong> is an R package for detecting, quantifying
 and analysing <strong>Stochastic Epigenetic Mutations (SEMs)</strong>
-from Illumina array-based DNA methylation data <span class="citation">(Corsaro 2025)</span>.</p>
+from DNA methylation data <span class="citation">(Corsaro
+2025)</span>.</p>
 <div class="section level3">
 <h3 id="background-what-is-a-sem">Background: what is a SEM?<a class="anchor" aria-label="anchor" href="#background-what-is-a-sem"></a>
 </h3>
 <p>A <strong>Stochastic Epigenetic Mutation</strong> is a rare,
-sample-specific aberration in DNA methylation at a single CpG site — a
-probe that deviates from the population-level signal in an individual
+sample-specific aberration in DNA methylation at a single CpG site: a
+position that deviates from the population-level signal in an individual
 sample beyond what can be explained by normal biological or technical
 variability <span class="citation">(Gentilini et al. 2015)</span>.</p>
 <p>SEMs were first formally defined and quantified by Gentilini <em>et
@@ -90,20 +95,21 @@ work <span class="citation">(Corsaro et al. 2023; Spada et al.
 introducing the concept of <em>lesions</em> (genomic clusters of
 co-occurring SEMs) and <em>delta metrics</em> for population-level
 variability summaries.</p>
-<p><strong>semseeker</strong> implements this methodology and wraps it
+<p><strong>SEMseeker</strong> implements this methodology and wraps it
 into a fully reproducible R workflow, from raw beta-value matrix to
 association analysis and pathway enrichment <span class="citation">(Corsaro 2025; Corsaro et al. 2023)</span>.</p>
 </div>
 <div class="section level3">
-<h3 id="what-semseeker-computes">What semseeker computes<a class="anchor" aria-label="anchor" href="#what-semseeker-computes"></a>
+<h3 id="what-semseeker-computes">What SEMseeker computes<a class="anchor" aria-label="anchor" href="#what-semseeker-computes"></a>
 </h3>
 <p>Starting from a normalised beta-value (or M-value) matrix,
-semseeker:</p>
+SEMseeker:</p>
 <ol style="list-style-type: decimal">
-<li>Derives <strong>signal thresholds</strong> (IQR-based) per probe
+<li>Derives <strong>signal thresholds</strong> (IQR-based) per position
 from the reference population.</li>
 <li>Identifies <strong>hypomethylated</strong> and
-<strong>hypermethylated</strong> SEMs at single-probe resolution.</li>
+<strong>hypermethylated</strong> SEMs at single-position
+resolution.</li>
 <li>Aggregates adjacent SEMs into <strong>lesions</strong> (genomic
 clusters of co-occurring mutations).</li>
 <li>Computes per-region <strong>delta metrics</strong>: the signed
@@ -115,8 +121,10 @@ variants (<code>DELTAP</code>/<code>DELTARP</code>,
 directly (the <code>SIGNAL</code> marker, reduced per region the way you
 ask) for differential methylation without mutation calling.</li>
 </ol>
-<p>Supported input platforms: Illumina EPIC (850k), 450k, and 27k arrays
-(detected automatically from probe IDs).</p>
+<p>Supported inputs: Illumina EPIC (850k), 450k and 27k arrays (detected
+automatically from the probe IDs), and bisulfite or long-read sequencing
+given as bedmethyl files or as data frames indexed by coordinates
+(<code>CHR</code>, <code>START</code>, optionally <code>END</code>).</p>
 <hr>
 </div>
 </div>
@@ -129,52 +137,34 @@ ask) for differential methylation without mutation calling.</li>
 <span></span>
 <span><span class="co"># Install SEMseeker from GitHub</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"corsaro-lab/SEMseeker"</span><span class="op">)</span></span></code></pre></div>
-<blockquote>
-<p><strong>Note:</strong> semseeker requires the <code>polars</code>
-package from R-multiverse. It is installed automatically as a
-dependency. If you get an installation error, try:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>NOT_CRAN <span class="op">=</span> <span class="st">"true"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"polars"</span>, repos <span class="op">=</span> <span class="st">"https://community.r-multiverse.org"</span><span class="op">)</span></span></code></pre></div>
-</blockquote>
 <div class="section level3">
 <h3 id="system-dependencies">System dependencies<a class="anchor" aria-label="anchor" href="#system-dependencies"></a>
 </h3>
-<p><strong>macOS — XQuartz.</strong> R 4.6’s base <code>tcltk</code>
-package is linked against <code>/opt/X11/lib/libX11.6.dylib</code> at
-install time. Plain SEMseeker usage (<code><a href="https://github.com/corsaro-lab/SEMseeker" class="external-link">library(SEMseeker)</a></code>,
-<code>semseeker(...)</code>, <code>association_analysis(...)</code>)
-does not load tcltk. However, some Bioconductor optional features that
-transitively pull <code>minfi</code> or <code>GEOquery</code>
-(e.g. running the annotation-concordance checks) load tcltk and segfault
-if XQuartz is not installed. Install XQuartz once via:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="ex">brew</span> install <span class="at">--cask</span> xquartz</span></code></pre></div>
-<p>or download from <a href="https://www.xquartz.org/" class="external-link uri">https://www.xquartz.org/</a>. You may need to log out and
-back in for the path to be picked up. Linux and Windows users do not
-need XQuartz.</p>
-<p><strong>Linux — libuv.</strong> Building from source on Linux pulls
-<code>fs</code> which needs <code>libuv</code> ≥ 1 at compile time.
-Install via <code>sudo apt-get install libuv1-dev</code> (Debian/Ubuntu)
-or <code>sudo dnf install libuv-devel</code> (Fedora/RHEL), or set
+<p><strong>Linux, libuv.</strong> Building from source on Linux pulls
+<code>fs</code>, which needs <code>libuv</code> at compile time. Install
+via <code>sudo apt-get install libuv1-dev</code> (Debian/Ubuntu) or
+<code>sudo dnf install libuv-devel</code> (Fedora/RHEL), or set
 <code>USE_BUNDLED_LIBUV=1</code> to compile against a bundled copy.</p>
 <hr>
 </div>
 </div>
 <div class="section level2">
-<h2 id="step-1-prepare-your-data">Step 1 — Prepare your data<a class="anchor" aria-label="anchor" href="#step-1-prepare-your-data"></a>
+<h2 id="step-1-prepare-your-data">Step 1: prepare your data<a class="anchor" aria-label="anchor" href="#step-1-prepare-your-data"></a>
 </h2>
 <div class="section level3">
 <h3 id="beta-value-matrix">Beta-value matrix<a class="anchor" aria-label="anchor" href="#beta-value-matrix"></a>
 </h3>
-<p>semseeker expects a <strong>probe × sample</strong> matrix of beta
-values (0–1) or M-values. Probe IDs must be Illumina CpG identifiers
-(e.g. <code>cg00000029</code>).</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Example: load a pre-normalised matrix (rows = probes, columns = samples).</span></span>
-<span><span class="co"># Here we use the small synthetic matrix prepared in the hidden setup</span></span>
-<span><span class="co"># chunk above; in practice you would readRDS("normalised_beta.rds").</span></span>
+<p>For an Illumina array, SEMseeker takes a <strong>probe x
+sample</strong> matrix of beta values (0 to 1) or M-values, with
+Illumina CpG identifiers (e.g. <code>cg00000029</code>) as row names.
+The scale is detected from the range of the values, which are used as
+they are.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Example: a pre-normalised matrix (rows = probes, columns = samples).</span></span>
+<span><span class="co"># Here it is the subset of real EPIC beta values (GSE133774) prepared in the</span></span>
+<span><span class="co"># hidden setup chunk above; in practice you would readRDS("normalised_beta.rds").</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">beta_matrix</span><span class="op">)</span>       <span class="co"># e.g. 866895 × 50 on a real EPIC dataset</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">beta_matrix</span><span class="op">)</span>       <span class="co"># e.g. 866895 x 50 on a real EPIC dataset</span></span>
 <span><span class="co">#&gt; [1] 77 10</span></span>
 <span><span class="va">beta_matrix</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span></span>
 <span><span class="co">#&gt;               CTRL01    CTRL02    CTRL03</span></span>
@@ -182,7 +172,7 @@ values (0–1) or M-values. Probe IDs must be Illumina CpG identifiers
 <span><span class="co">#&gt; cg13210239 0.6379258 0.6371134 0.6563844</span></span>
 <span><span class="co">#&gt; cg17985533 0.5566887 0.5739348 0.5200354</span></span></code></pre></div>
 <p>If you are starting from raw IDAT files, normalise first with <a href="https://bioconductor.org/packages/ChAMP/" class="external-link">ChAMP</a>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">ChAMP</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">myLoad</span> <span class="op">&lt;-</span> <span class="fu">champ.load</span><span class="op">(</span></span>
@@ -203,7 +193,7 @@ values (0–1) or M-values. Probe IDs must be Illumina CpG identifiers
 <div class="section level3">
 <h3 id="sample-sheet">Sample sheet<a class="anchor" aria-label="anchor" href="#sample-sheet"></a>
 </h3>
-<p>A data frame with at minimum:</p>
+<p>A data frame with at least these columns:</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -216,55 +206,74 @@ values (0–1) or M-values. Probe IDs must be Illumina CpG identifiers
 <tbody>
 <tr class="odd">
 <td><code>Sample_ID</code></td>
-<td>Unique sample identifier — must match column names of the beta
-matrix</td>
+<td>Sample identifier, matching the column names of the beta matrix</td>
 </tr>
 <tr class="even">
-<td><code>Sample_Name</code></td>
-<td>Human-readable label</td>
-</tr>
-<tr class="odd">
 <td><code>Sample_Group</code></td>
-<td>One of <code>"Case"</code>, <code>"Control"</code>,
-<code>"Reference"</code>
+<td>One of <code>"Reference"</code>, <code>"Control"</code>,
+<code>"Case"</code>
 </td>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Example: load a sample sheet (here we use the synthetic one prepared</span></span>
-<span><span class="co"># in the hidden setup chunk; in practice you would read.csv2("sample_sheet.csv")).</span></span>
-<span></span>
-<span><span class="co"># Minimal required columns</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sample_sheet</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sample_ID"</span>, <span class="st">"Sample_Name"</span>, <span class="st">"Sample_Group"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Sample_ID Sample_Name Sample_Group</span></span>
-<span><span class="co">#&gt; 1    CTRL01      CTRL01    Reference</span></span>
-<span><span class="co">#&gt; 2    CTRL02      CTRL02    Reference</span></span>
-<span><span class="co">#&gt; 3    CTRL03      CTRL03    Reference</span></span>
-<span><span class="co">#&gt; 4    CTRL04      CTRL04    Reference</span></span>
-<span><span class="co">#&gt; 5    CTRL05      CTRL05    Reference</span></span>
-<span><span class="co">#&gt; 6    CTRL06      CTRL06    Reference</span></span></code></pre></div>
-<blockquote>
-<p><strong>Tip:</strong> If you have no independent reference
-population, duplicate the Control rows and set
-<code>Sample_Group = "Reference"</code> for the duplicates.</p>
-</blockquote>
+<p><code>Case</code> and <code>Control</code> need at least four samples
+each; the <code>Reference</code> needs at least two values to compute
+the quartiles. Further columns (phenotypes, covariates) are kept and are
+what <code><a href="../reference/association_analysis.html">association_analysis()</a></code> tests.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Example: the sample sheet of the same subset, prepared in the hidden setup</span></span>
+<span><span class="co"># chunk; in practice you would read.csv2("sample_sheet.csv").</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sample_sheet</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sample_ID"</span>, <span class="st">"Sample_Group"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Sample_ID Sample_Group</span></span>
+<span><span class="co">#&gt; 1    CTRL01    Reference</span></span>
+<span><span class="co">#&gt; 2    CTRL02    Reference</span></span>
+<span><span class="co">#&gt; 3    CTRL03    Reference</span></span>
+<span><span class="co">#&gt; 4    CTRL04    Reference</span></span>
+<span><span class="co">#&gt; 5    CTRL05    Reference</span></span>
+<span><span class="co">#&gt; 6    CTRL06    Reference</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">sample_sheet</span><span class="op">$</span><span class="va">Sample_Group</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;      Case   Control Reference </span></span>
+<span><span class="co">#&gt;         4         6         6</span></span></code></pre></div>
+<p>If you have no independent reference population, repeat the Control
+rows with <code>Sample_Group = "Reference"</code>, as this sheet does:
+CTRL01 to CTRL06 are both Reference and Control. A sample with two roles
+would be judged on thresholds it helped build, and lose calls: with six
+reference samples most of them, with four or fewer all of them.
+<code><a href="../reference/semseeker.html">semseeker()</a></code> therefore asks how to judge it, and refuses the
+run until <code>reference_mode</code> says:</p>
+<ul>
+<li>
+<code>"leave_one_out"</code>: each two-role sample is judged on
+thresholds computed from the Reference without it. This is the
+recommended choice.</li>
+<li>
+<code>"all"</code>: every sample is judged on the whole Reference,
+itself included. It reproduces the results of earlier versions.</li>
+</ul>
+<p>Either way the run reports, for each two-role sample, how many calls
+it has with the two sets of thresholds. Samples only in the Reference
+build the thresholds and are not in the results; samples only in
+<code>Case</code> or <code>Control</code> are judged on the whole
+Reference in both modes.</p>
 <hr>
 </div>
 </div>
 <div class="section level2">
-<h2 id="step-2-detect-epimutations">Step 2 — Detect epimutations<a class="anchor" aria-label="anchor" href="#step-2-detect-epimutations"></a>
+<h2 id="step-2-detect-epimutations">Step 2: detect epimutations<a class="anchor" aria-label="anchor" href="#step-2-detect-epimutations"></a>
 </h2>
 <p>The main entry point is <code><a href="../reference/semseeker.html">semseeker()</a></code>. A single call runs
-the full pipeline: normalisation → mutation calling → lesion aggregation
-→ delta metric computation.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">semseeker</span><span class="op">)</span></span>
+the whole pipeline: reference thresholds, mutation calling, lesion
+aggregation, delta metrics and the pivots per region. Normalisation is
+not part of it: the input is expected to be normalised already.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/corsaro-lab/SEMseeker" class="external-link">SEMseeker</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/semseeker.html">semseeker</a></span><span class="op">(</span></span>
-<span>  input         <span class="op">=</span> <span class="va">beta_matrix</span>,</span>
-<span>  sample_sheet  <span class="op">=</span> <span class="va">sample_sheet</span>,</span>
-<span>  result_folder <span class="op">=</span> <span class="st">"~/semseeker_results/"</span></span>
+<span>  input          <span class="op">=</span> <span class="va">beta_matrix</span>,</span>
+<span>  sample_sheet   <span class="op">=</span> <span class="va">sample_sheet</span>,</span>
+<span>  result_folder  <span class="op">=</span> <span class="st">"~/semseeker_results/"</span>,</span>
+<span>  reference_mode <span class="op">=</span> <span class="st">"leave_one_out"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="key-parameters">Key parameters<a class="anchor" aria-label="anchor" href="#key-parameters"></a>
@@ -282,53 +291,125 @@ the full pipeline: normalisation → mutation calling → lesion aggregation
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code>parallel_strategy</code></td>
-<td><code>"multicore"</code></td>
-<td>Parallelisation backend (<code>"sequential"</code>,
-<code>"multicore"</code>, <code>"multisession"</code>)</td>
+<td><code>reference_mode</code></td>
+<td>none</td>
+<td>
+<code>"leave_one_out"</code> or <code>"all"</code>; required when a
+sample is both in the Reference and in another group</td>
 </tr>
 <tr class="even">
+<td><code>parallel_strategy</code></td>
+<td><code>"sequential"</code></td>
+<td>Parallelisation backend (<code>"sequential"</code>,
+<code>"multisession"</code>, <code>"cluster"</code>)</td>
+</tr>
+<tr class="odd">
 <td><code>maxResources</code></td>
 <td><code>90</code></td>
 <td>% of CPU cores to use</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>iqrTimes</code></td>
 <td><code>3</code></td>
-<td>IQR multiplier for aberration threshold</td>
+<td>IQR multiplier for the reference thresholds</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>alpha</code></td>
 <td><code>0.05</code></td>
 <td>Significance threshold</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>areas</code></td>
-<td><code>c("GENE","CHR","ISLAND","PROBE")</code></td>
+<td>all: <code>GENE</code>, <code>ISLAND</code>, <code>CHR</code>,
+<code>PROBE</code>
+</td>
 <td>Genomic aggregation levels</td>
 </tr>
+<tr class="odd">
+<td><code>subareas</code></td>
+<td>all of the chosen areas</td>
+<td>Subareas of the areas (table below)</td>
+</tr>
 <tr class="even">
-<td><code>marker</code></td>
-<td><code>c("MUTATIONS","LESIONS","DELTARQ",...)</code></td>
+<td><code>markers</code></td>
+<td>all: <code>MUTATIONS</code>, <code>LESIONS</code>,
+<code>DELTAS</code>, <code>DELTAR</code>, <code>DELTAP</code>,
+<code>DELTARP</code>, <code>DELTAQ</code>, <code>DELTARQ</code>,
+<code>SIGNAL</code>
+</td>
 <td>Which markers to compute</td>
 </tr>
 <tr class="odd">
+<td><code>LESIONS_BP</code></td>
+<td><code>5000</code></td>
+<td>Maximum distance in bp between two mutations of the same lesion
+window</td>
+</tr>
+<tr class="even">
+<td><code>coverage_minimum</code></td>
+<td><code>80</code></td>
+<td>Minimum % of input positions found in the annotation; below it the
+run stops</td>
+</tr>
+<tr class="odd">
 <td><code>sex_chromosome_remove</code></td>
-<td><code>TRUE</code></td>
-<td>Remove sex chromosomes from analysis</td>
+<td><code>FALSE</code></td>
+<td>Remove sex chromosomes from the analysis</td>
 </tr>
 </tbody>
 </table>
-<p>Example — run only probe-level mutations, sequential mode, 2
-cores:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>An argument SEMseeker does not know is refused, with its name.</p>
+<p>Example: only the mutations and the lesions, at probe level,
+sequentially:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/semseeker.html">semseeker</a></span><span class="op">(</span></span>
 <span>  input             <span class="op">=</span> <span class="va">beta_matrix</span>,</span>
 <span>  sample_sheet      <span class="op">=</span> <span class="va">sample_sheet</span>,</span>
 <span>  result_folder     <span class="op">=</span> <span class="st">"~/semseeker_results/"</span>,</span>
+<span>  reference_mode    <span class="op">=</span> <span class="st">"leave_one_out"</span>,</span>
 <span>  parallel_strategy <span class="op">=</span> <span class="st">"sequential"</span>,</span>
-<span>  areas             <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PROBE"</span><span class="op">)</span>,</span>
-<span>  marker            <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"MUTATIONS"</span>, <span class="st">"LESIONS"</span><span class="op">)</span></span>
+<span>  areas             <span class="op">=</span> <span class="st">"PROBE"</span>,</span>
+<span>  markers           <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"MUTATIONS"</span>, <span class="st">"LESIONS"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="genome-assembly">Genome assembly<a class="anchor" aria-label="anchor" href="#genome-assembly"></a>
+</h3>
+<p>SEMseeker keys every result by its coordinates, so the assembly is
+part of what each position means. Four rules follow.</p>
+<ul>
+<li>
+<strong>One assembly per run.</strong> It names every pivot
+(<code>..._HG19.parquet</code>) and is recorded in the session of the
+result folder.</li>
+<li>
+<strong>Who sets it depends on the input.</strong> Illumina probe
+ids are placed on their coordinates through the Bioconductor manifest of
+the array, and the manifest fixes the assembly: hg19 for the 27k, 450k
+and EPIC manifests, so <code>genome_build</code> can be omitted, and a
+different value is refused. Coordinate input (bedmethyl files, WGBS or
+long-read data frames) carries no assembly SEMseeker could read: only
+whoever aligned the reads knows it, so <code>genome_build</code> has no
+default and must be given.</li>
+<li>
+<strong>A result folder keeps its assembly for good.</strong> A
+later run on the same folder that declares another assembly is refused
+before anything is written, <code>start_fresh = TRUE</code> included;
+another assembly takes another folder. A run that declares none uses the
+recorded one.</li>
+<li>
+<strong>No conversion between assemblies.</strong> SEMseeker never
+lifts coordinates over from one assembly to another. Data on another
+assembly are lifted over before the run and passed as coordinates.</li>
+</ul>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Long reads aligned to GRCh38: the assembly is declared.</span></span>
+<span><span class="fu"><a href="../reference/semseeker.html">semseeker</a></span><span class="op">(</span></span>
+<span>  input         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="st">"bedmethyl/"</span>, pattern <span class="op">=</span> <span class="st">"\\.bed$"</span>, full.names <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  sample_sheet  <span class="op">=</span> <span class="va">sample_sheet</span>,</span>
+<span>  result_folder <span class="op">=</span> <span class="st">"~/semseeker_longreads/"</span>,</span>
+<span>  tech          <span class="op">=</span> <span class="st">"LONGREAD"</span>,</span>
+<span>  genome_build  <span class="op">=</span> <span class="st">"hg38"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -353,7 +434,7 @@ aggregated region-by-region. The available subareas per area:</p>
 <td>
 <code>BODY</code>, <code>TSS1500</code>, <code>TSS200</code>,
 <code>1STEXON</code>, <code>5UTR</code>, <code>3UTR</code>,
-<code>EXONBND</code>, <code>WHOLE</code>
+<code>EXONBND</code>, <code>PROMOTER</code>, <code>WHOLE</code>
 </td>
 </tr>
 <tr class="even">
@@ -366,17 +447,9 @@ aggregated region-by-region. The available subareas per area:</p>
 </tr>
 <tr class="odd">
 <td><code>CHR</code></td>
-<td>
-<code>WHOLE</code>, <code>CYTOBAND</code>
-</td>
+<td><code>WHOLE</code></td>
 </tr>
 <tr class="even">
-<td><code>DMR</code></td>
-<td>
-<code>WHOLE</code>, <code>DMR</code>
-</td>
-</tr>
-<tr class="odd">
 <td><code>PROBE</code></td>
 <td><code>WHOLE</code></td>
 </tr>
@@ -387,7 +460,7 @@ aggregated region-by-region. The available subareas per area:</p>
 </h4>
 <p>The <code>ISLAND</code> subareas mirror Illumina’s
 <code>Relation_to_Island</code>, which classifies every probe into one
-of six mutually exclusive categories. SEMseeker maps them as follows —
+of six mutually exclusive categories. SEMseeker maps them as follows;
 and, exactly as <code>GENE_WHOLE</code> covers the <strong>whole
 gene</strong>, <code>ISLAND_WHOLE</code> covers the <strong>whole island
 neighbourhood</strong>:</p>
@@ -416,7 +489,7 @@ neighbourhood</strong>:</p>
 <td>
 <code>N_SHORE</code> / <code>S_SHORE</code>
 </td>
-<td>island coordinate (±2 kb flank)</td>
+<td>island coordinate (2 kb flank)</td>
 </tr>
 <tr class="odd">
 <td>
@@ -425,7 +498,7 @@ neighbourhood</strong>:</p>
 <td>
 <code>N_SHELF</code> / <code>S_SHELF</code>
 </td>
-<td>island coordinate (2–4 kb flank)</td>
+<td>island coordinate (2 to 4 kb flank)</td>
 </tr>
 <tr class="even">
 <td><code>OpenSea</code></td>
@@ -443,8 +516,8 @@ neighbourhood</strong>:</p>
 <ul>
 <li>
 <strong><code>WHOLE</code> = <code>ISLAND</code> + shores +
-shelves</strong> (the whole CpG-island neighbourhood, island core ±4
-kb). It is <strong>not</strong> the island core alone — use
+shelves</strong> (the whole CpG-island neighbourhood, island core plus 4
+kb on each side). It is <strong>not</strong> the island core alone: use
 <code>ISLAND</code> for the core.</li>
 <li>
 <strong><code>OPENSEA</code></strong> are the CpGs outside every
@@ -462,28 +535,29 @@ identical region semantics.</li>
 </div>
 </div>
 <div class="section level2">
-<h2 id="step-3-understand-the-output">Step 3 — Understand the output<a class="anchor" aria-label="anchor" href="#step-3-understand-the-output"></a>
+<h2 id="step-3-understand-the-output">Step 3: understand the output<a class="anchor" aria-label="anchor" href="#step-3-understand-the-output"></a>
 </h2>
-<p>Results are written under <code>result_folder/Data/</code>. Each
-sample produces:</p>
+<p>Results are written under <code>result_folder/Data/</code>:</p>
 <pre><code>Data/
-├── SAMPLEID_MUTATIONS_HYPO.bed       ← probe-level hypomethylated mutations
-├── SAMPLEID_MUTATIONS_HYPER.bed      ← probe-level hypermethylated mutations
-├── SAMPLEID_LESIONS_HYPO.bed         ← genomic lesion clusters (hypo)
-├── SAMPLEID_LESIONS_HYPER.bed        ← genomic lesion clusters (hyper)
-├── SAMPLE_GROUP/SIGNAL_BETA/SAMPLEID_SIGNAL_BETA.bedgraph.gz
-└── ...</code></pre>
-<p>Population-level pivot tables aggregate all samples per marker:</p>
+  SAMPLE_SHEET_RESULT.csv           the sample sheet of the run
+  1_SIGNAL_THRESHOLDS.parquet       the reference interval of each position
+  COVERAGE_GATE.json                the share of positions found in the annotation
+  Pivots/                           one folder per marker</code></pre>
+<p>The pivot tables hold all samples, one column per sample:</p>
 <pre><code>Data/Pivots/
-├── SIGNAL/SIGNAL_BETA_INSTANCE_PROBE_WHOLE_VALUE_HG19.parquet    ← one row per probe
-├── MUTATIONS/MUTATIONS_HYPO_INSTANCE_PROBE_WHOLE_VALUE_HG19.parquet
-├── DELTARP/DELTARP_HYPER_INSTANCE_GENE_WHOLE_SUM_HG19.parquet    ← one row per gene
-├── MUTATIONS/MUTATIONS_HYPER_SAMPLE_PROBE_WHOLE_SUM_HG19.parquet ← one row: the whole sample
-└── ...</code></pre>
+  SIGNAL/SIGNAL_BETA_INSTANCE_PROBE_WHOLE_VALUE_HG19.parquet     one row per probe
+  MUTATIONS/MUTATIONS_HYPO_INSTANCE_PROBE_WHOLE_VALUE_HG19.parquet
+  DELTARP/DELTARP_HYPER_INSTANCE_GENE_WHOLE_SUM_HG19.parquet     one row per gene
+  MUTATIONS/MUTATIONS_HYPER_SAMPLE_PROBE_WHOLE_SUM_HG19.parquet  one row: the whole sample
+  ...</code></pre>
+<p>The coverage charts are in <code>Chart/COVERAGE/</code>, and
+<code>Log/</code> holds the session, which
+<code><a href="../reference/association_analysis.html">association_analysis()</a></code> and
+<code><a href="../reference/enrichment_analysis.html">enrichment_analysis()</a></code> read back.</p>
 <p>Pivot file names follow
 <code>&lt;MARKER&gt;_&lt;FIGURE&gt;_&lt;SCOPE&gt;_&lt;AREA&gt;_&lt;SUBAREA&gt;_&lt;AGGREGATION&gt;_&lt;GENOME_BUILD&gt;.parquet</code>
 under <code>Data/Pivots/&lt;MARKER&gt;/</code>, uppercased. Read them as
-a sentence — <em>DELTARP hyper, over each instance, for GENE WHOLE, by
+a sentence: <em>DELTARP hyper, over each instance, for GENE WHOLE, by
 SUM</em>. Six coordinates, and each one answers a different
 question:</p>
 <table class="table">
@@ -512,7 +586,7 @@ for the logit-transformed one</td>
 <td>
 <code>SAMPLE</code> = one number per sample, so the file is
 <strong>one row tall</strong>; <code>INSTANCE</code> = one row per gene,
-island, cytoband or probe</td>
+island, chromosome or probe</td>
 </tr>
 <tr class="even">
 <td>
@@ -522,7 +596,7 @@ island, cytoband or probe</td>
 </tr>
 <tr class="odd">
 <td><code>AGGREGATION</code></td>
-<td>how those positions are reduced — <code>SUM</code>,
+<td>how those positions are reduced: <code>SUM</code>,
 <code>MEAN</code>, <code>MEDIAN</code>, <code>VARIANCE</code>,
 <code>IQR</code>, and <code>VALUE</code> when the row is already a
 single position so nothing is reduced</td>
@@ -535,13 +609,13 @@ MUTATIONS_HYPER_SAMPLE_GENE_WHOLE_SUM_HG19     the same total, over gene probes 
 <div class="section level3">
 <h3 id="reading-results">Reading results<a class="anchor" aria-label="anchor" href="#reading-results"></a>
 </h3>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pola-rs.github.io/r-polars/" class="external-link">polars</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Read the DELTARP pivot table (the marker name is identical at every</span></span>
-<span><span class="co"># aggregation level; only the AREA segment changes, e.g. GENE vs PROBE)</span></span>
-<span><span class="va">deltarp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span></span>
-<span>  <span class="va">pl</span><span class="op">$</span><span class="fu">read_parquet</span><span class="op">(</span><span class="st">"~/semseeker_results/Data/Pivots/DELTARP/DELTARP_HYPER_GENE_WHOLE_hg19.parquet"</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Read the DELTARP pivot table (the marker name is identical at every</span></span>
+<span><span class="co"># aggregation level; only the AREA segment changes, e.g. GENE vs PROBE).</span></span>
+<span><span class="co"># Pivots are plain parquet files: any parquet reader opens them. Each row is</span></span>
+<span><span class="co"># one instance, named in the AREA column; the other columns are the samples.</span></span>
+<span><span class="va">deltarp</span> <span class="op">&lt;-</span> <span class="fu">nanoparquet</span><span class="fu">::</span><span class="fu">read_parquet</span><span class="op">(</span></span>
+<span>  <span class="st">"~/semseeker_results/Data/Pivots/DELTARP/DELTARP_HYPER_INSTANCE_GENE_WHOLE_SUM_HG19.parquet"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">deltarp</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
@@ -549,12 +623,12 @@ MUTATIONS_HYPER_SAMPLE_GENE_WHOLE_SUM_HG19     the same total, over gene probes 
 </div>
 </div>
 <div class="section level2">
-<h2 id="step-4-delta-metrics-explained">Step 4 — Delta metrics explained<a class="anchor" aria-label="anchor" href="#step-4-delta-metrics-explained"></a>
+<h2 id="step-4-delta-metrics-explained">Step 4: delta metrics explained<a class="anchor" aria-label="anchor" href="#step-4-delta-metrics-explained"></a>
 </h2>
-<p>semseeker computes delta metrics for each genomic position relative
+<p>SEMseeker computes delta metrics for each genomic position relative
 to a reference signal interval <code>[inferior, superior]</code>,
-derived per probe from the control population as IQR-based lower and
-upper thresholds:</p>
+derived per position from the Reference population as IQR-based lower
+and upper thresholds:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -571,7 +645,7 @@ upper thresholds:</p>
 <td><code>DELTAS</code></td>
 <td>Delta Signal</td>
 <td>Signed deviation beyond the reference threshold
-(<code>value − superior</code> for hyper, <code>inferior − value</code>
+(<code>value - superior</code> for hyper, <code>inferior - value</code>
 for hypo)</td>
 </tr>
 <tr class="even">
@@ -579,8 +653,8 @@ for hypo)</td>
 <td>Delta Ratio</td>
 <td>
 <code>DELTAS</code> divided by the reference interval width
-(<code>superior − inferior</code>) — the deviation as a proportion of
-the reference range</td>
+(<code>superior - inferior</code>): the deviation as a proportion of the
+reference range</td>
 </tr>
 <tr class="odd">
 <td>
@@ -608,27 +682,26 @@ bins; each position gets an integer rank weight <code>1..Q</code>
 analysis: by ranking the relative deviation (<code>DELTAR</code>) into
 equal-width bins it is robust to outliers and directly comparable across
 regions. The marker name is the same at every aggregation level (locus,
-gene, island, …) — only the AREA segment of the pivot file name
+gene, island, …): only the AREA segment of the pivot file name
 changes.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Load DELTARP at gene level (hyper figure)</span></span>
-<span><span class="va">deltarp_gene</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span></span>
-<span>  <span class="va">pl</span><span class="op">$</span><span class="fu">read_parquet</span><span class="op">(</span><span class="st">"~/semseeker_results/Data/Pivots/DELTARP/DELTARP_HYPER_GENE_WHOLE_hg19.parquet"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
+<span><span class="va">deltarp_gene</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">nanoparquet</span><span class="fu">::</span><span class="fu">read_parquet</span><span class="op">(</span></span>
+<span>  <span class="st">"~/semseeker_results/Data/Pivots/DELTARP/DELTARP_HYPER_INSTANCE_GENE_WHOLE_SUM_HG19.parquet"</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Top regions by mean DELTARP across cases</span></span>
-<span><span class="va">case_cols</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^CASE"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">deltarp_gene</span><span class="op">)</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">deltarp_gene</span><span class="op">$</span><span class="va">mean_deltarp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowMeans</a></span><span class="op">(</span><span class="va">deltarp_gene</span><span class="op">[</span>, <span class="va">case_cols</span><span class="op">]</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co"># Top genes by mean DELTARP across the Case samples of the sample sheet</span></span>
+<span><span class="va">case_cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">sample_sheet</span><span class="op">$</span><span class="va">Sample_ID</span><span class="op">[</span><span class="va">sample_sheet</span><span class="op">$</span><span class="va">Sample_Group</span> <span class="op">==</span> <span class="st">"Case"</span><span class="op">]</span>,</span>
+<span>                       <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">deltarp_gene</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">deltarp_gene</span><span class="op">$</span><span class="va">mean_deltarp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowMeans</a></span><span class="op">(</span><span class="va">deltarp_gene</span><span class="op">[</span>, <span class="va">case_cols</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">deltarp_gene</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">deltarp_gene</span><span class="op">$</span><span class="va">mean_deltarp</span><span class="op">)</span>,</span>
-<span>                  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHR"</span>, <span class="st">"START"</span>, <span class="st">"END"</span>, <span class="st">"mean_deltarp"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
-<hr>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">deltarp_gene</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">deltarp_gene</span><span class="op">$</span><span class="va">mean_deltarp</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"AREA"</span>, <span class="st">"mean_deltarp"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="step-5-differential-signal-analysis">Step 5 — Differential signal analysis<a class="anchor" aria-label="anchor" href="#step-5-differential-signal-analysis"></a>
+<h2 id="step-5-differential-signal-analysis">Step 5: differential signal analysis<a class="anchor" aria-label="anchor" href="#step-5-differential-signal-analysis"></a>
 </h2>
-<p>Beyond mutation calling, semseeker also tracks the <strong>raw
+<p>Beyond mutation calling, SEMseeker also tracks the <strong>raw
 methylation signal</strong> per region via the <code>SIGNAL</code>
 marker:</p>
 <table class="table">
@@ -649,30 +722,35 @@ marker:</p>
 (<code>BETA</code>, or <code>MVALUE</code>)</td>
 </tr></tbody>
 </table>
-<p>This pivot table has exactly the same structure as the mutation/delta
-tables and can be passed directly to <code><a href="../reference/association_analysis.html">association_analysis()</a></code>
-— allowing you to test whether mean methylation differs by phenotype,
-without any mutation-calling step.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># inference_details specifies the PREDICTOR and the test — not a model formula.</span></span>
+<p>This pivot table has the same structure as the mutation and delta
+tables, and <code><a href="../reference/association_analysis.html">association_analysis()</a></code> reads it like the
+others: the same call tests whether the mean methylation of a region
+differs by phenotype, without any mutation calling.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># inference_details names the predictor and the test, not a model formula.</span></span>
 <span><span class="co"># `independent_variable` is the phenotype column, `family_test` the statistical</span></span>
-<span><span class="co"># test. The dependent marker (SIGNAL, MUTATIONS, …) is NOT named here: it</span></span>
-<span><span class="co"># comes from the markers you ran through semseeker(); association_analysis()</span></span>
-<span><span class="co"># iterates over them and reads the matching pivot tables internally.</span></span>
+<span><span class="co"># test, `scope` and `aggregation` the number the test is fitted on: here one</span></span>
+<span><span class="co"># number per region instance (INSTANCE), the mean of its positions (MEAN).</span></span>
+<span><span class="co"># The marker is not named here: the `markers` argument of the call chooses it,</span></span>
+<span><span class="co"># and every row of the request is tested on each marker.</span></span>
 <span><span class="va">inference_details</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  independent_variable <span class="op">=</span> <span class="st">"Sample_Group"</span>,</span>
 <span>  family_test          <span class="op">=</span> <span class="st">"wilcoxon"</span>,   <span class="co"># two independent groups, non-parametric</span></span>
 <span>  transformation_y     <span class="op">=</span> <span class="st">"none"</span>,</span>
-<span>  depth_analysis       <span class="op">=</span> <span class="fl">3</span>,            <span class="co"># per genomic area (region-level / EWAS-style)</span></span>
-<span>  filter_p_value       <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  scope                <span class="op">=</span> <span class="st">"INSTANCE"</span>,</span>
+<span>  aggregation          <span class="op">=</span> <span class="st">"MEAN"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/association_analysis.html">association_analysis</a></span><span class="op">(</span></span>
 <span>  inference_details <span class="op">=</span> <span class="va">inference_details</span>,</span>
 <span>  result_folder     <span class="op">=</span> <span class="st">"~/semseeker_results/"</span>,</span>
-<span>  parallel_strategy <span class="op">=</span> <span class="st">"multicore"</span>,</span>
-<span>  maxResources      <span class="op">=</span> <span class="fl">90</span></span>
+<span>  markers           <span class="op">=</span> <span class="st">"SIGNAL"</span>,</span>
+<span>  areas             <span class="op">=</span> <span class="st">"GENE"</span>,</span>
+<span>  subareas          <span class="op">=</span> <span class="st">"WHOLE"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>The full request vocabulary (covariates, transformations, filters) is
+in the <a href="association-analysis.html">Association analysis
+vignette</a>.</p>
 <p>This is particularly useful when you want to detect
 <strong>differential methylation</strong> at the region level (classic
 EWAS-style analysis) alongside the epimutation burden analysis, using a
@@ -685,26 +763,26 @@ single unified framework.</p>
 <p>The runnable demo above uses a <strong>subset</strong> of probes
 (only those around the BWS-related imprinting DMRs
 <code>KCNQ1OT1:TSS-DMR</code> and <code>H19_IGF2:IG-DMR</code>) so the
-vignette builds in seconds during CRAN/Bioconductor checks. This is
+vignette builds in seconds during Bioconductor checks. This is
 <strong>not</strong> representative of a real-world workflow: a
 production analysis would normalise IDAT files for an entire cohort,
 correct for biological confounders (age, cell composition for
-whole-blood samples), and then run semseeker on the full beta
-matrix.</p>
-<p>The block below — kept as commented <code>eval = FALSE</code>
-reference — shows the <strong>complete end-to-end pipeline</strong> as
-you would run it on a real GEO dataset such as Beckwith-Wiedemann
-GSE95486. Uncomment and adapt to your study.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># ─── Full pipeline from raw GEO data (~30-60 min on a laptop) ──────────────</span></span>
+whole-blood samples), and then run <code><a href="../reference/semseeker.html">semseeker()</a></code> on the full
+beta matrix.</p>
+<p>The block below, kept as an <code>eval = FALSE</code> reference,
+shows the <strong>complete end-to-end pipeline</strong> as you would run
+it on a real GEO dataset such as Beckwith-Wiedemann GSE95486. Uncomment
+and adapt to your study.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># --- Full pipeline from raw GEO data (30 to 60 min on a laptop) ---</span></span>
 <span></span>
-<span><span class="co">## Step 0 — Download IDAT files from GEO (e.g. BWS GSE95486)</span></span>
+<span><span class="co">## Step 0: download IDAT files from GEO (e.g. BWS GSE95486)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/seandavi/GEOquery" class="external-link">GEOquery</a></span><span class="op">)</span></span>
 <span><span class="va">gse</span> <span class="op">&lt;-</span> <span class="fu"><a href="http://seandavi.github.io/GEOquery/reference/getGEO.html" class="external-link">getGEO</a></span><span class="op">(</span><span class="st">"GSE95486"</span>, GSEMatrix <span class="op">=</span> <span class="cn">FALSE</span>, destdir <span class="op">=</span> <span class="st">"./raw"</span><span class="op">)</span></span>
 <span><span class="fu">GEOquery</span><span class="fu">::</span><span class="fu"><a href="http://seandavi.github.io/GEOquery/reference/getGEOSuppFiles.html" class="external-link">getGEOSuppFiles</a></span><span class="op">(</span><span class="st">"GSE95486"</span>, baseDir <span class="op">=</span> <span class="st">"./raw"</span>, makeDirectory <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co"># (then extract the IDATs into ./raw/GSE95486/IDATs/)</span></span>
 <span></span>
-<span><span class="co">## Step 1 — Load &amp; SWAN-normalise IDAT files via ChAMP</span></span>
+<span><span class="co">## Step 1: load and SWAN-normalise IDAT files via ChAMP</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">ChAMP</span><span class="op">)</span></span>
 <span><span class="va">myLoad</span> <span class="op">&lt;-</span> <span class="fu">champ.load</span><span class="op">(</span></span>
 <span>  directory      <span class="op">=</span> <span class="st">"./raw/GSE95486/IDATs"</span>,</span>
@@ -723,9 +801,9 @@ GSE95486. Uncomment and adapt to your study.</p>
 <span>  cores      <span class="op">=</span> <span class="fu">parallel</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/parallel/detectCores.html" class="external-link">detectCores</a></span><span class="op">(</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co">## Step 2 — Age correction</span></span>
+<span><span class="co">## Step 2: age correction</span></span>
 <span><span class="co">##   Confounding by chronological age is the strongest known driver of SEM</span></span>
-<span><span class="co">##   burden (Gentilini et al., 2015 — SEMs accumulate exponentially with</span></span>
+<span><span class="co">##   burden (Gentilini et al., 2015: SEMs accumulate exponentially with</span></span>
 <span><span class="co">##   age). Always regress age out before disease-vs-control comparison.</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/SmythLab/limma" class="external-link">limma</a></span><span class="op">)</span></span>
 <span><span class="va">age_residuals</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/limma/man/removeBatchEffect.html" class="external-link">removeBatchEffect</a></span><span class="op">(</span></span>
@@ -733,7 +811,7 @@ GSE95486. Uncomment and adapt to your study.</p>
 <span>  covariates <span class="op">=</span> <span class="va">sample_sheet</span><span class="op">$</span><span class="va">Age</span>   <span class="co"># numeric, years</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co">## Step 3 — Cell composition deconvolution (whole-blood samples ONLY)</span></span>
+<span><span class="co">## Step 3: cell composition deconvolution (whole-blood samples ONLY)</span></span>
 <span><span class="co">##   In peripheral whole blood, methylation is strongly confounded by the</span></span>
 <span><span class="co">##   relative proportions of B cells, CD4/CD8 T, monocytes, NK and granulocytes.</span></span>
 <span><span class="co">##   For tissues other than whole blood, skip this step.</span></span>
@@ -749,13 +827,13 @@ GSE95486. Uncomment and adapt to your study.</p>
 <span>  covariates <span class="op">=</span> <span class="va">cells</span><span class="op">$</span><span class="va">counts</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co">## Step 4 — Run SEMseeker on the fully preprocessed matrix</span></span>
+<span><span class="co">## Step 4: run SEMseeker on the fully preprocessed matrix</span></span>
 <span><span class="fu">SEMseeker</span><span class="fu">::</span><span class="fu"><a href="../reference/semseeker.html">semseeker</a></span><span class="op">(</span></span>
 <span>  input         <span class="op">=</span> <span class="va">adjusted</span>,</span>
 <span>  sample_sheet  <span class="op">=</span> <span class="va">sample_sheet</span>,</span>
 <span>  result_folder <span class="op">=</span> <span class="st">"./bws_full_results/"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co"># ──────────────────────────────────────────────────────────────────────────</span></span></code></pre></div>
+<span><span class="co"># ---</span></span></code></pre></div>
 <p><strong>Pre-processing checklist</strong> before running
 <code><a href="../reference/semseeker.html">semseeker()</a></code>:</p>
 <ul class="task-list">
@@ -766,15 +844,15 @@ multi-hit/SNP/cross-reactive probe removal</label></li>
 <li><label><input type="checkbox"><strong>Age</strong> residualisation
 (mandatory if cohort age range &gt; a few years)</label></li>
 <li><label><input type="checkbox"><strong>Cell composition</strong>
-deconvolution (whole-blood only —
+deconvolution (whole-blood only,
 <code>FlowSorted.Blood.EPIC</code>)</label></li>
 <li><label><input type="checkbox">Batch / processing-date correction
 (if known)</label></li>
 <li><label><input type="checkbox">Sample QC pass (detection rate, bead
 count, predicted-sex check)</label></li>
 </ul>
-<p>semseeker assumes upstream preprocessing has already been performed.
-Skipping these steps inflates the false-positive SEM rate — particularly
+<p>SEMseeker assumes upstream preprocessing has already been performed.
+Skipping these steps inflates the false-positive SEM rate, particularly
 in older cohorts and whole-blood studies.</p>
 <hr>
 </div>
@@ -795,14 +873,16 @@ vignette</a>.</li>
 <li>
 <strong>Pathway and enrichment analysis</strong>: see the <a href="pathway-analysis.html">Pathway analysis vignette</a>.</li>
 <li>
-<strong>Full function reference</strong>: see the <a href="../reference/index.html">Reference</a> page.</li>
+<strong>Full function reference</strong>:
+<code><a href="https://rdrr.io/pkg/SEMseeker/man" class="external-link">help(package = "SEMseeker")</a></code>, or the <a href="https://corsaro-lab.github.io/SEMseeker/reference/index.html">reference
+pages</a> of the package site.</li>
 </ul>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="session-info">Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
 </h2>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
 <span><span class="co">#&gt; Platform: aarch64-apple-darwin23</span></span>
@@ -823,7 +903,7 @@ vignette</a>.</li>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    </span></span>
-<span><span class="co">#&gt;  [5] xfun_0.62         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  </span></span>
+<span><span class="co">#&gt;  [5] xfun_0.63         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  </span></span>
 <span><span class="co">#&gt;  [9] rmarkdown_2.32    lifecycle_1.0.5   cli_3.6.6         sass_0.5.0       </span></span>
 <span><span class="co">#&gt; [13] pkgdown_2.2.1     textshaping_1.1.0 jquerylib_0.1.4   systemfonts_1.3.4</span></span>
 <span><span class="co">#&gt; [17] compiler_4.6.2    tools_4.6.2       ragg_1.5.2        bslib_0.12.0     </span></span>

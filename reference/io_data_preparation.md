@@ -14,7 +14,8 @@ io_data_preparation(
   g_end,
   covariates,
   key,
-  transformation_x = "none"
+  transformation_x = "none",
+  independent_variable_order = NULL
 )
 ```
 
@@ -38,7 +39,10 @@ io_data_preparation(
 
 - g_start:
 
-  index of the first burden column in tempDataFrame
+  index of the first burden column in tempDataFrame. Checked, not
+  trusted: the burden columns are found by name (every column but the
+  independent variable and the covariates) and the run stops if
+  g_start:g_end does not point at exactly those.
 
 - g_end:
 
@@ -55,12 +59,20 @@ io_data_preparation(
 
 - transformation_x:
 
-  transformation to apply to the independent variable before the fit;
-  "none" leaves it untouched
+  not applied here: the independent variable is transformed upstream, in
+  assoc_predictors_prepare(), into a column of its own. Kept so the
+  callers' signature does not change.
+
+- independent_variable_order:
+
+  optional order of the levels of an ordinal independent variable,
+  "+"-separated. See util_level_order(). before the fit; "none" leaves
+  it untouched
 
 ## Value
 
-A named list with two elements: `tempDataFrame` (the prepared and
-optionally transformed data.frame) and `independent_variableLevels` (the
-factor levels of the independent variable, or `NULL` for continuous
-outcomes).
+A named list: `tempDataFrame` (the prepared and optionally transformed
+data.frame), `independent_variableLevels` (the factor levels of the
+independent variable, or `NULL` for continuous outcomes) and
+`burden_columns` (the names of the burden columns that survived, which
+is what the callers iterate over).

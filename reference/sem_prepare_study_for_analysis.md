@@ -1,7 +1,7 @@
 # Prepare study_summary, covariates, and sample_names for one inference job
 
 Extracted from association_analysis() (was inline at lines 143-214).
-Wraps assoc_covariates_model() + independent_variable validation +
+Wraps assoc_predictors_prepare() + independent_variable validation +
 factor conversion for dichotomous families + sample_names construction
 with complete_cases filtering.
 

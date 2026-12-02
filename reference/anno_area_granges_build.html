@@ -16,7 +16,7 @@ identical region semantics with Illumina array analyses."><script>
 
     <a class="navbar-brand me-2" href="../index.html">SEMseeker</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,7 +64,7 @@ identical region semantics with Illumina array analyses.</p>
 
 <dl><dt id="arg-area-subarea">area_subarea<a class="anchor" aria-label="anchor" href="#arg-area-subarea"></a></dt>
 <dd><p>Character scalar: area and subarea joined by <code>"_"</code>
-(e.g. <code>"GENE_BODY"</code>, <code>"ISLAND_N_SHORE"</code>, <code>"CHR_CYTOBAND"</code>).</p></dd>
+(e.g. <code>"GENE_BODY"</code>, <code>"ISLAND_N_SHORE"</code>, <code>"CHR_WHOLE"</code>).</p></dd>
 
 
 <dt id="arg-genome-build">genome_build<a class="anchor" aria-label="anchor" href="#arg-genome-build"></a></dt>
@@ -77,7 +77,7 @@ identical region semantics with Illumina array analyses.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>GRanges</code> object.  <code>mcols(gr)$label</code> contains the
   subarea identifier used downstream to group CpGs (gene symbol, island
-  coordinate, cytoband name, etc.).</p>
+  coordinate, chromosome name).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -115,8 +115,8 @@ inline by <code><a href="anno_probe_features_get.html">anno_probe_features_get</
 <dd><p><code>AnnotationHub</code> (downloads track on first use,
     then caches locally).</p></dd>
 
-  <dt>CHR / DMR areas</dt>
-<dd><p>no extra packages needed.</p></dd>
+  <dt>CHR areas</dt>
+<dd><p>the chromosome lengths of the TxDb package of the build.</p></dd>
 
 
 </dl></div>

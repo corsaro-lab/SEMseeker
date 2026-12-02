@@ -39,9 +39,6 @@ pick it up automatically via `core_get_session_info()`.
     association_analysis()    →  statistical associations (CSV in Inference/)
           ↓
     pathway_*()               →  enriched pathways / networks (CSV in Pathway/)
-          ↓
-    meta_enrichment_compare_studies()       →  cross-cohort Venn diagrams
-    meta_enrichment_overlaps_subsamples()   →  stability across subsamples
 
 The `inference_details` object passed to the pathway functions is the
 **same** data frame used in
@@ -433,43 +430,6 @@ Sorts by adjusted p-value
 
 ------------------------------------------------------------------------
 
-## Cross-study and cross-subsample comparison
-
-### `meta_enrichment_compare_studies()`
-
-Compares enriched pathways across two or more independent cohorts and
-produces Venn diagrams (Chen and Boutros 2011) of overlapping terms:
-
-``` r
-
-meta_enrichment_compare_studies(
-  result_folder = "~/meta_results/",
-  # studies A and B must already have Pathway/ results
-)
-```
-
-### `meta_enrichment_overlaps_subsamples()`
-
-Tests the **stability** of pathway enrichment under random subsampling
-of the cohort. Run this to assess how robust the enriched pathways are
-to sample variability:
-
-``` r
-
-meta_enrichment_overlaps_subsamples(
-  inference_details  = inference_details,
-  result_folder      = "~/semseeker_results/",
-  pathway_package    = "WebGestalt",            # "" = compare all backends
-  significance       = TRUE,
-  pathways_sql_selection = "",                  # SQL to filter specific pathways
-  old_label_samples_sql_condition    = "",
-  new_label_samples_sql_condition    = "",
-  association_pvalue_column          = "PVALUE_ADJ_ALL_BH"
-)
-```
-
-------------------------------------------------------------------------
-
 ## Choosing the right backend
 
 | Scenario | Recommended backend |
@@ -481,8 +441,6 @@ meta_enrichment_overlaps_subsamples(
 | Partial pathway activation (sparse hits) | `enrich_pathfindR()` |
 | Environmental/chemical exposure study | `enrich_ctdR()` |
 | Known disease hypothesis | `enrich_Phenolyzer_WebGestalt()` or `enrich_Phenolyzer_STRINGdb()` |
-| Replication across cohorts | [`meta_enrichment_compare_studies()`](https://corsaro-lab.github.io/SEMseeker/reference/meta_enrichment_compare_studies.md) |
-| Bootstrap stability check | [`meta_enrichment_overlaps_subsamples()`](https://corsaro-lab.github.io/SEMseeker/reference/meta_enrichment_overlaps_subsamples.md) |
 
 ## Session info
 
@@ -508,7 +466,7 @@ sessionInfo()
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    
-#>  [5] xfun_0.62         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  
+#>  [5] xfun_0.63         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  
 #>  [9] rmarkdown_2.32    lifecycle_1.0.5   cli_3.6.6         sass_0.5.0       
 #> [13] pkgdown_2.2.1     textshaping_1.1.0 jquerylib_0.1.4   systemfonts_1.3.4
 #> [17] compiler_4.6.2    tools_4.6.2       ragg_1.5.2        bslib_0.12.0     
@@ -528,10 +486,6 @@ Boyle, Matthew R. et al. 2004. “GO:: TermFinder–Open Source Software for
 Accessing Gene Ontology Information and Finding Significantly Enriched
 Gene Ontology Terms Associated with a List of Genes.” *Bioinformatics*
 20 (18): 3710–15. <https://doi.org/10.1093/bioinformatics/bth456>.
-
-Chen, Hanbo, and Paul C. Boutros. 2011. “VennDiagram: A Package for the
-Generation of Highly-Customizable Venn and Euler Diagrams in R.” *BMC
-Bioinformatics* 12: 35. <https://doi.org/10.1186/1471-2105-12-35>.
 
 Davis, Allan Peter et al. 2023. “Comparative Toxicogenomics Database
 (CTD): Update 2023.” *Nucleic Acids Research* 51 (D1): D1257–62.

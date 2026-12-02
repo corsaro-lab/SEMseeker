@@ -10,7 +10,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SEMseeker</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,7 +46,12 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sem_signal_range_values</span><span class="op">(</span><span class="va">populationMatrix</span>, <span class="va">batch_id</span>, <span class="va">probe_features</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sem_signal_range_values</span><span class="op">(</span></span>
+<span>  <span class="va">populationMatrix</span>,</span>
+<span>  <span class="va">batch_id</span>,</span>
+<span>  <span class="va">probe_features</span>,</span>
+<span>  left_out_ids <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -64,11 +69,21 @@
 <dt id="arg-probe-features">probe_features<a class="anchor" aria-label="anchor" href="#arg-probe-features"></a></dt>
 <dd><p>data.frame of probe annotations (from anno_probe_features_get) with columns PROBE, CHR, START, END</p></dd>
 
+
+<dt id="arg-left-out-ids">left_out_ids<a class="anchor" aria-label="anchor" href="#arg-left-out-ids"></a></dt>
+<dd><p>character vector of the two-role samples of a run with
+reference_mode = "leave_one_out" (empty otherwise, the default). For each
+of them the thresholds are computed again on the reference without it and
+added as the columns named by sem_thresholds_columns(); the cache then has
+its own name, so a run of the other mode never reads it.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>data.frame of per-probe thresholds with columns signal_inferior_thresholds,
-  signal_superior_thresholds, signal_median_values, iqr, q1, q3, PROBE, CHR, START, END</p>
+  signal_superior_thresholds, signal_median_values, iqr, q1, q3, CHR, START, END
+  and the annotation columns; the probe id is used for the join and not kept,
+  because results are indexed by coordinates only</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

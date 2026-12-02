@@ -1,4 +1,4 @@
-# Association analysis — statistical models, correlation and group tests
+# Association analysis: statistical models, correlation and group tests
 
 ## Overview
 
@@ -527,7 +527,7 @@ was controlled over, and `<m>` is the method the run declared
 belongs in your Methods:
 
 - at `SCOPE = INSTANCE` the `KEY` level is the usual one — its members
-  are the genes (or islands, or cytobands) tested for one measurement;
+  are the genes (or islands, or chromosomes) tested for one measurement;
 - at `SCOPE = SAMPLE` the key holds a **single row**, so
   `PVALUE_ADJ_KEY_<m>` equals the raw p-value by arithmetic. The `SCOPE`
   level is the one with members to count there;
@@ -558,123 +558,6 @@ plot(-log10(results$Q), results$SCORE,
      col  = ifelse(results$SIGNIFICATIVE_ADJ, "red", "grey"),
      pch  = 16, main = "Spearman rho vs FDR")
 abline(h = 0, lty = 2)
-```
-
-------------------------------------------------------------------------
-
-## Cross-study and cross-subsample analyses
-
-After running
-[`association_analysis()`](https://corsaro-lab.github.io/SEMseeker/reference/association_analysis.md)
-on two or more independent cohorts stored in separate `result_folder`s,
-semseeker provides functions to compare and meta-analyse results across
-studies:
-
-``` r
-
-# Overlap significant hits across two studies
-meta_association_overlaps_studies(
-  studies       = list("~/study_A/", "~/study_B/"),
-  result_folder = "~/meta_results/",
-  pvalue_column = "PVALUE_ADJ_ALL_BH"
-)
-
-# Meta-analysis (combines p-values / effect sizes)
-meta_association_across_studies(
-  studies       = list("~/study_A/", "~/study_B/"),
-  result_folder = "~/meta_results/"
-)
-
-# Subsample stability analysis (bootstrap cohort sub-sampling)
-meta_association_overlaps_subsamples(
-  result_folder = "~/semseeker_results/",
-  n_subsamples  = 100,
-  fraction      = 0.8
-)
-```
-
-------------------------------------------------------------------------
-
-## Complementary: Bayesian posterior probability
-
-While
-[`association_analysis()`](https://corsaro-lab.github.io/SEMseeker/reference/association_analysis.md)
-reports frequentist p-values / q-values for each region,
-[`assoc_bayes_analysis()`](https://corsaro-lab.github.io/SEMseeker/reference/assoc_bayes_analysis.md)
-provides the *probabilistic complement*: per-region posterior
-probabilities computed via empirical Bayes.
-
-For each `(MARKER, AREA, SUBAREA, AREA_OF_TEST)` it estimates:
-
-- `P(case | epimutated)` — how likely a sample is a case given the SEM
-  hit
-- `P(control | not-epimutated)` — how likely a sample is a control given
-  absence of the SEM hit
-
-A region is reported as a candidate biomarker when both posteriors
-exceed the configured thresholds (`bayes_case_threshold` and
-`bayes_control_threshold`). Output is written as CSV files under
-`<result_folder>/Euristic/`, sorted by posterior probability.
-
-``` r
-
-assoc_bayes_analysis(
-  result_folder           = "~/semseeker_results/",
-  independent_variable    = "Sample_Group",
-  bayes_case_threshold    = 0.9,   # min P(case | epimutated)
-  bayes_control_threshold = 0.1,   # max P(control | epimutated)
-  parallel_strategy       = "multicore",
-  maxResources            = 90
-)
-```
-
-This is most useful when the frequentist q-value ranking is similar
-across many regions and you want a probability-based criterion to triage
-candidates. The two analyses are independent — running both gives you a
-frequentist and a Bayesian view of the same data.
-
-------------------------------------------------------------------------
-
-## Diagnostic performance: sensitivity and specificity
-
-For binary outcomes (case vs control),
-[`diagnostic_performance()`](https://corsaro-lab.github.io/SEMseeker/reference/diagnostic_performance.md)
-computes per-region sensitivity, specificity, Jensen-Shannon distance,
-and a combined diagnostic score — treating each SEM mutation as a
-candidate diagnostic marker.
-
-``` r
-
-diagnostic_performance(
-  combinations         = list(c("CASE_A", "CASE_B")),
-  result_folder        = "~/semseeker_results/",
-  independent_variable = "Sample_Group",
-  parallel_strategy    = "multicore"
-)
-```
-
-Output (per marker) is sorted descending by `SCORE`; the top rows are
-the regions with the most promising diagnostic profile in the studied
-cohort. CSV files are written to `<result_folder>/Euristic/`.
-
-------------------------------------------------------------------------
-
-## Cross-study replication
-
-[`meta_association_replication()`](https://corsaro-lab.github.io/SEMseeker/reference/meta_association_replication.md)
-reruns the association on a target study restricted to the regions that
-were already significant in a reference study, then merges the two
-result sets. It’s the standard “replication / validation” workflow when
-you have a discovery cohort and a validation cohort.
-
-``` r
-
-meta_association_replication(
-  inference_details_origin = inference_discovery,
-  inference_details        = inference_validation,
-  result_folder            = "~/semseeker_replication/",
-  parallel_strategy        = "multicore"
-)
 ```
 
 ------------------------------------------------------------------------
@@ -747,7 +630,7 @@ sessionInfo()
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    
-#>  [5] xfun_0.62         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  
+#>  [5] xfun_0.63         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  
 #>  [9] rmarkdown_2.32    lifecycle_1.0.5   cli_3.6.6         sass_0.5.0       
 #> [13] pkgdown_2.2.1     textshaping_1.1.0 jquerylib_0.1.4   systemfonts_1.3.4
 #> [17] compiler_4.6.2    tools_4.6.2       ragg_1.5.2        bslib_0.12.0     

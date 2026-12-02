@@ -16,7 +16,7 @@ anno_area_granges_build(area_subarea, genome_build = NULL)
 - area_subarea:
 
   Character scalar: area and subarea joined by `"_"` (e.g.
-  `"GENE_BODY"`, `"ISLAND_N_SHORE"`, `"CHR_CYTOBAND"`).
+  `"GENE_BODY"`, `"ISLAND_N_SHORE"`, `"CHR_WHOLE"`).
 
 - genome_build:
 
@@ -28,8 +28,8 @@ anno_area_granges_build(area_subarea, genome_build = NULL)
 ## Value
 
 A `GRanges` object. `mcols(gr)$label` contains the subarea identifier
-used downstream to group CpGs (gene symbol, island coordinate, cytoband
-name, etc.).
+used downstream to group CpGs (gene symbol, island coordinate,
+chromosome name).
 
 ## Details
 
@@ -69,6 +69,6 @@ Install via
 
   `AnnotationHub` (downloads track on first use, then caches locally).
 
-- CHR / DMR areas:
+- CHR areas:
 
-  no extra packages needed.
+  the chromosome lengths of the TxDb package of the build.

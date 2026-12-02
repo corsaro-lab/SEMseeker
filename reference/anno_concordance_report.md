@@ -6,9 +6,9 @@ Validates
 annotation used by
 [`anno_probe_annotation_build`](https://corsaro-lab.github.io/SEMseeker/reference/anno_probe_annotation_build.md).
 The two pipelines are expected to assign CpGs to the same semantic areas
-(`GENE_*`, `ISLAND_*`, `CHR_CYTOBAND`, `DMR_*`). This function takes a
-subset of Illumina probes of known annotation, runs the WGBS pipeline on
-the same coordinates, and reports the concordance rate per area.
+(`GENE_*`, `ISLAND_*`). This function takes a subset of Illumina probes
+of known annotation, runs the WGBS pipeline on the same coordinates, and
+reports the concordance rate per area.
 
 ## Usage
 
@@ -64,9 +64,6 @@ A `data.frame` with one row per area and columns: `area`, `category`,
 
 Concordance categories (informational, returned in the `category`
 column):
-
-- `"bundled"` - both pipelines use the same bundled data
-  (`cytoband_hg19.rda`, `dmr_annotation.rda`). Expected rate: 1.0.
 
 - `"txdb"` - WGBS path uses `TxDb` UCSC `knownGene` while the Illumina
   manifest uses RefSeq. Some probes map to different gene symbols

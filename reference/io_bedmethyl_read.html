@@ -18,7 +18,7 @@ min_coverage are set to NA."><script>
 
     <a class="navbar-brand me-2" href="../index.html">SEMseeker</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,7 +91,7 @@ are dropped. Default 5 (common threshold for Nanopore methylation calls).</p></d
     <p>Expected bedmethyl schema (modkit, tab-separated, no header):</p><ol><li><p><code>chrom</code></p></li>
 <li><p><code>start_position</code></p></li>
 <li><p><code>end_position</code></p></li>
-<li><p><code>modified_base_code</code> (e.g. <code>m</code> for 5mC)</p></li>
+<li><p><code>modified_base_code</code> (<code>m</code> for 5mC, <code>h</code> for 5hmC)</p></li>
 <li><p><code>score</code></p></li>
 <li><p><code>strand</code></p></li>
 <li><p><code>start_code</code></p></li>
@@ -100,7 +100,15 @@ are dropped. Default 5 (common threshold for Nanopore methylation calls).</p></d
 <li><p><code>N_valid_cov</code></p></li>
 <li><p><code>fraction_modified</code> (percent, 0-100)</p></li>
 <li><p>... remaining modkit columns (ignored)</p></li>
-</ol></div>
+</ol><p>Only the 5mC rows (code <code>m</code>) are read. <code>modkit pileup</code> writes
+one row per modification at the same position, 5mC and 5hmC, and SEMseeker
+measures methylation: keeping both would give a position two values in the
+same sample. A file with no 5mC row is refused, because its sample would
+enter the analysis as a column with no value. A position that still
+appears twice in one sample after the filter is refused too, because the
+wide table has one cell per position and sample and keeping either value
+would be a silent choice.</p>
+    </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

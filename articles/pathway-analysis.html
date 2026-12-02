@@ -11,6 +11,10 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Pathway and enrichment analysis">
+<meta name="description" content="Run pathway and gene-set enrichment on SEMseeker association results through WebGestalt, STRINGdb, pathfindR and CTD.
+">
+<meta property="og:description" content="Run pathway and gene-set enrichment on SEMseeker association results through WebGestalt, STRINGdb, pathfindR and CTD.
+">
 <script>
   window.vmtrcq = window.vmtrcq || [];
   window.vmtrc = window.vmtrc || function (){window.vmtrcq.push(Array.prototype.slice.call(arguments))};
@@ -24,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SEMseeker</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -145,10 +149,7 @@ they pick it up automatically via
       ↓
 association_analysis()    →  statistical associations (CSV in Inference/)
       ↓
-pathway_*()               →  enriched pathways / networks (CSV in Pathway/)
-      ↓
-meta_enrichment_compare_studies()       →  cross-cohort Venn diagrams
-meta_enrichment_overlaps_subsamples()   →  stability across subsamples</code></pre>
+pathway_*()               →  enriched pathways / networks (CSV in Pathway/)</code></pre>
 <p>The <code>inference_details</code> object passed to the pathway
 functions is the <strong>same</strong> data frame used in
 <code><a href="../reference/association_analysis.html">association_analysis()</a></code>. It tells the pathway functions
@@ -809,43 +810,6 @@ FDR)</td>
 </div>
 </div>
 <div class="section level2">
-<h2 id="cross-study-and-cross-subsample-comparison">Cross-study and cross-subsample comparison<a class="anchor" aria-label="anchor" href="#cross-study-and-cross-subsample-comparison"></a>
-</h2>
-<div class="section level3">
-<h3 id="meta_enrichment_compare_studies">
-<code>meta_enrichment_compare_studies()</code><a class="anchor" aria-label="anchor" href="#meta_enrichment_compare_studies"></a>
-</h3>
-<p>Compares enriched pathways across two or more independent cohorts and
-produces Venn diagrams <span class="citation">(Chen and Boutros
-2011)</span> of overlapping terms:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/meta_enrichment_compare_studies.html">meta_enrichment_compare_studies</a></span><span class="op">(</span></span>
-<span>  result_folder <span class="op">=</span> <span class="st">"~/meta_results/"</span>,</span>
-<span>  <span class="co"># studies A and B must already have Pathway/ results</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="meta_enrichment_overlaps_subsamples">
-<code>meta_enrichment_overlaps_subsamples()</code><a class="anchor" aria-label="anchor" href="#meta_enrichment_overlaps_subsamples"></a>
-</h3>
-<p>Tests the <strong>stability</strong> of pathway enrichment under
-random subsampling of the cohort. Run this to assess how robust the
-enriched pathways are to sample variability:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/meta_enrichment_overlaps_subsamples.html">meta_enrichment_overlaps_subsamples</a></span><span class="op">(</span></span>
-<span>  inference_details  <span class="op">=</span> <span class="va">inference_details</span>,</span>
-<span>  result_folder      <span class="op">=</span> <span class="st">"~/semseeker_results/"</span>,</span>
-<span>  pathway_package    <span class="op">=</span> <span class="st">"WebGestalt"</span>,            <span class="co"># "" = compare all backends</span></span>
-<span>  significance       <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  pathways_sql_selection <span class="op">=</span> <span class="st">""</span>,                  <span class="co"># SQL to filter specific pathways</span></span>
-<span>  old_label_samples_sql_condition    <span class="op">=</span> <span class="st">""</span>,</span>
-<span>  new_label_samples_sql_condition    <span class="op">=</span> <span class="st">""</span>,</span>
-<span>  association_pvalue_column          <span class="op">=</span> <span class="st">"PVALUE_ADJ_ALL_BH"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<hr>
-</div>
-</div>
-<div class="section level2">
 <h2 id="choosing-the-right-backend">Choosing the right backend<a class="anchor" aria-label="anchor" href="#choosing-the-right-backend"></a>
 </h2>
 <table class="table">
@@ -892,21 +856,13 @@ enriched pathways are to sample variability:</p>
 <code>enrich_Phenolyzer_STRINGdb()</code>
 </td>
 </tr>
-<tr class="even">
-<td>Replication across cohorts</td>
-<td><code><a href="../reference/meta_enrichment_compare_studies.html">meta_enrichment_compare_studies()</a></code></td>
-</tr>
-<tr class="odd">
-<td>Bootstrap stability check</td>
-<td><code><a href="../reference/meta_enrichment_overlaps_subsamples.html">meta_enrichment_overlaps_subsamples()</a></code></td>
-</tr>
 </tbody>
 </table>
 </div>
 <div class="section level2">
 <h2 id="session-info">Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
 </h2>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
 <span><span class="co">#&gt; Platform: aarch64-apple-darwin23</span></span>
@@ -927,7 +883,7 @@ enriched pathways are to sample variability:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    </span></span>
-<span><span class="co">#&gt;  [5] xfun_0.62         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  </span></span>
+<span><span class="co">#&gt;  [5] xfun_0.63         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  </span></span>
 <span><span class="co">#&gt;  [9] rmarkdown_2.32    lifecycle_1.0.5   cli_3.6.6         sass_0.5.0       </span></span>
 <span><span class="co">#&gt; [13] pkgdown_2.2.1     textshaping_1.1.0 jquerylib_0.1.4   systemfonts_1.3.4</span></span>
 <span><span class="co">#&gt; [17] compiler_4.6.2    tools_4.6.2       ragg_1.5.2        bslib_0.12.0     </span></span>
@@ -949,12 +905,6 @@ Genetics</em> 25: 25–29. <a href="https://doi.org/10.1038/75556" class="extern
 TermFinder–Open Source Software for Accessing Gene Ontology Information
 and Finding Significantly Enriched Gene Ontology Terms Associated with a
 List of Genes.”</span> <em>Bioinformatics</em> 20 (18): 3710–15. <a href="https://doi.org/10.1093/bioinformatics/bth456" class="external-link">https://doi.org/10.1093/bioinformatics/bth456</a>.
-</div>
-<div id="ref-VennDiagram" class="csl-entry">
-Chen, Hanbo, and Paul C. Boutros. 2011. <span>“<span>VennDiagram</span>:
-A Package for the Generation of Highly-Customizable <span>Venn</span>
-and <span>Euler</span> Diagrams in <span>R</span>.”</span> <em>BMC
-Bioinformatics</em> 12: 35. <a href="https://doi.org/10.1186/1471-2105-12-35" class="external-link">https://doi.org/10.1186/1471-2105-12-35</a>.
 </div>
 <div id="ref-CTD2023" class="csl-entry">
 <span class="nocase">Davis, Allan Peter et al.</span> 2023.

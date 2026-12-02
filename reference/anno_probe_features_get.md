@@ -30,8 +30,8 @@ Bioconductor array annotation packages (see
 and cached in the session environment.
 
 For **WGBS** and **LONGREAD** data, coordinates are read directly from
-the saved POSITION pivot parquet; semantic areas (GENE\_\*, ISLAND\_\*,
-CHR_CYTOBAND, DMR\_\*) are resolved via
+the saved POSITION pivot parquet; semantic areas (GENE\_\*, ISLAND\_\*)
+are resolved via
 [`anno_area_granges_build`](https://corsaro-lab.github.io/SEMseeker/reference/anno_area_granges_build.md)
 and
 [`GenomicRanges::findOverlaps()`](https://rdrr.io/pkg/IRanges/man/findOverlaps-methods.html).

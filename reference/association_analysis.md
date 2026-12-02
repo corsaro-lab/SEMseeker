@@ -29,12 +29,76 @@ association_analysis(
 
   :   Sample sheet column used as grouping / covariate variable.
 
+  independent_variable_order
+
+  :   Optional. The levels of an ordinal independent variable in the
+      order the request intends, `"+"`-separated, e.g.
+      `"reference + in situ + I + II + III + IV"`.
+
+      It is not a presentation detail. The order decides which
+      comparisons are consecutive, the sign of a difference between two
+      levels, and `levels()[1]`, which is the reference category every
+      regression on the variable is expressed against. Sorting the
+      labels answers a different question: the stage above sorts to
+      `I, II, III, in situ, IV, reference`, so the two comparisons that
+      matter are not adjacent and two that mean nothing are.
+
+      It also removes the need for a hand-built numeric column. The
+      regression families coerce their data to numeric, so a labelled
+      ordinal variable became `NA` and the only way to analyse it was to
+      add a second column holding the same thing as a number. With a
+      declared order the labels have positions and the position is the
+      number.
+
+      A level present in the data that the order does not place is
+      refused and named: appending it would invent a position and
+      dropping it would remove samples silently. A declared level absent
+      from the subset is dropped, because a samples filter legitimately
+      removes one.
+
+      Absent, the levels are sorted with
+      [`gtools::mixedsort`](https://rdrr.io/pkg/gtools/man/mixedsort.html),
+      which reads embedded numbers as numbers (`"2"` before `"10"`).
+      That helps levels that are numbers written as text and does
+      nothing for words. The order used is recorded in the result as
+      `INDEPENDENT_VARIABLE_ORDER`.
+
   family_test
 
   :   Statistical model: `"wilcoxon"`, `"stats::t.test"`, `"gaussian"`,
       `"poisson"`, `"binomial"`, `"pearson"`, `"kendall"`, `"spearman"`,
       or quantile regression as `"quantreg_<tau>_<runs>"` (e.g.
       `"quantreg_0.25_2000"`).
+
+  covariates
+
+  :   Sample sheet columns to adjust for, `"+"`-separated. They enter
+      the model as main effects, which is what holding them constant
+      means.
+
+  covariates_transformation
+
+  :   Optional. One transformation per covariate, `"+"`-separated and
+      paired with `covariates` by position, e.g. `"exp + pow_2 + none"`
+      for three covariates of which the third is used as it is. The
+      vocabulary is the one `transformation_y` uses, plus `"pow_<n>"`.
+
+      A single value cannot answer for several covariates: asking for
+      `log10` of the covariates would mean `log10` of age and of body
+      mass index alike, and the reason to transform one is rarely the
+      reason to transform another. If the burden grows exponentially
+      with age, adjusting a second-degree polynomial in stage with a
+      LINEAR term in age does not leave small residuals: it leaves a
+      curvature in age inside the residual, and the model attributes it
+      to stage, because stage is the only term that can curve. The
+      approximation does not blur the covariate, it contaminates the
+      estimate the request is about.
+
+      The values are transformed before the formula sees them, so a
+      transformed covariate is a new column named
+      `<COVARIATE>_<TRANSFORMATION>` and its coefficient is reported
+      under that name. The lengths of the two fields have to agree; they
+      are not recycled.
 
   transformation_y
 
@@ -114,8 +178,11 @@ association_analysis(
 
 - start_fresh:
 
-  logical. If `TRUE`, delete previous inference results before running
-  (default `FALSE`).
+  logical. If `TRUE`, delete the previous inference results (the
+  `Inference` folder inside `result_folder`) before running (default
+  `FALSE`). The deletion is refused, and the run stops, when
+  `result_folder` is not a folder SEMseeker created (it holds no
+  `Log/session_info.rds`).
 
 - ...:
 
@@ -141,7 +208,7 @@ association_analysis(
     aggregation          = "MEAN",
     scope                = "INSTANCE"
   ),
-  result_folder     = "~/semseeker_results/",
+  result_folder     = file.path(tempdir(), "semseeker_results"),
   markers           = "DELTARP",
   areas             = "GENE",
   subareas          = "WHOLE",

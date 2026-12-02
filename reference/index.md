@@ -74,7 +74,7 @@
   : Compute model performance metrics
 
 - [`assoc_polynomial_formula_build()`](https://corsaro-lab.github.io/SEMseeker/reference/assoc_polynomial_formula_build.md)
-  : Build a polynomial regression formula with covariate interactions
+  : Build a polynomial regression formula, adjusting for covariates
 
 - [`assoc_quantile_permutation_model()`](https://corsaro-lab.github.io/SEMseeker/reference/assoc_quantile_permutation_model.md)
   : assoc_quantile_permutation_model calculate differences between the
@@ -118,8 +118,15 @@
 - [`dmr_annotation`](https://corsaro-lab.github.io/SEMseeker/reference/dmr_annotation.md)
   : dmr_annotation
 
+- [`enrich_circos_plot()`](https://corsaro-lab.github.io/SEMseeker/reference/enrich_circos_plot.md)
+  : Circos plot of an enrichment result: the genes of each term, and
+  where they sit
+
 - [`enrich_find_unique_gene_sets()`](https://corsaro-lab.github.io/SEMseeker/reference/enrich_find_unique_gene_sets.md)
   : Find gene sets unique to each group
+
+- [`enrich_term_lollipop_plot()`](https://corsaro-lab.github.io/SEMseeker/reference/enrich_term_lollipop_plot.md)
+  : Lollipop plot of the enriched terms of a study
 
 - [`enrich_wrap_it()`](https://corsaro-lab.github.io/SEMseeker/reference/enrich_wrap_it.md)
   : Wrap long strings to a fixed width
@@ -207,17 +214,35 @@
 - [`sem_manhattan_plot_marker_per_sample()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_manhattan_plot_marker_per_sample.md)
   : Manhattan plot of SEM markers for a single sample
 
+- [`sem_marker_heatmap_plot()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_marker_heatmap_plot.md)
+  : Heatmap of a marker across samples and areas
+
+- [`sem_marker_value_per_area_plot()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_marker_value_per_area_plot.md)
+  : Marker values per instance of a region class, coloured by phenotype
+
+- [`sem_marker_value_per_probe_plot()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_marker_value_per_probe_plot.md)
+  : Marker value of one sample across probes
+
+- [`sem_marker_value_per_sample_plot()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_marker_value_per_sample_plot.md)
+  : Marker value of one probe across samples
+
 - [`sem_metrics_filter()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_metrics_filter.md)
   : Filter metrics by transformation type
 
 - [`sem_mutations_get()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_mutations_get.md)
   : sem_mutations_get
 
+- [`sem_probe_select_by_statistic()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_probe_select_by_statistic.md)
+  : The probe at a given point of the cohort burden distribution
+
 - [`sem_signal_range_values()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_signal_range_values.md)
   : calculate the range of signal values to define the outlier
 
 - [`sem_signal_single_sample()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_signal_single_sample.md)
   : sem_signal_single_sample
+
+- [`sem_signal_threshold_per_sample_plot()`](https://corsaro-lab.github.io/SEMseeker/reference/sem_signal_threshold_per_sample_plot.md)
+  : Signal of one probe against the reference envelope, across samples
 
 - [`semseeker()`](https://corsaro-lab.github.io/SEMseeker/reference/semseeker.md)
   : Run SEMseeker on methylation data from any supported source

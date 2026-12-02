@@ -45,7 +45,7 @@ Expected bedmethyl schema (modkit, tab-separated, no header):
 
 3.  `end_position`
 
-4.  `modified_base_code` (e.g. `m` for 5mC)
+4.  `modified_base_code` (`m` for 5mC, `h` for 5hmC)
 
 5.  `score`
 
@@ -62,3 +62,12 @@ Expected bedmethyl schema (modkit, tab-separated, no header):
 11. `fraction_modified` (percent, 0-100)
 
 12. ... remaining modkit columns (ignored)
+
+Only the 5mC rows (code `m`) are read. `modkit pileup` writes one row
+per modification at the same position, 5mC and 5hmC, and SEMseeker
+measures methylation: keeping both would give a position two values in
+the same sample. A file with no 5mC row is refused, because its sample
+would enter the analysis as a column with no value. A position that
+still appears twice in one sample after the filter is refused too,
+because the wide table has one cell per position and sample and keeping
+either value would be a silent choice.

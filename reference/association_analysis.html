@@ -18,7 +18,7 @@ MUTATIONS_* ~ covariate1 + covariate2)."><script>
 
     <a class="navbar-brand me-2" href="../index.html">SEMseeker</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,12 +78,65 @@ Spearman), and multi-covariate formulas (e.g.
 <dd><p>Sample sheet column used as grouping /
       covariate variable.</p></dd>
 
+    <dt>independent_variable_order</dt>
+<dd><p>Optional. The levels of an ordinal
+      independent variable in the order the request intends,
+      <code>"+"</code>-separated, e.g.
+      <code>"reference + in situ + I + II + III + IV"</code>.</p>
+<p>It is not a presentation detail. The order decides which comparisons
+      are consecutive, the sign of a difference between two levels, and
+      <code>levels()[1]</code>, which is the reference category every regression on
+      the variable is expressed against. Sorting the labels answers a
+      different question: the stage above sorts to
+      <code>I, II, III, in situ, IV, reference</code>, so the two comparisons that
+      matter are not adjacent and two that mean nothing are.</p>
+<p>It also removes the need for a hand-built numeric column. The
+      regression families coerce their data to numeric, so a labelled ordinal
+      variable became <code>NA</code> and the only way to analyse it was to add a
+      second column holding the same thing as a number. With a declared order
+      the labels have positions and the position is the number.</p>
+<p>A level present in the data that the order does not place is refused and
+      named: appending it would invent a position and dropping it would remove
+      samples silently. A declared level absent from the subset is dropped,
+      because a samples filter legitimately removes one.</p>
+<p>Absent, the levels are sorted with <code><a href="https://rdrr.io/pkg/gtools/man/mixedsort.html" class="external-link">gtools::mixedsort</a></code>, which reads
+      embedded numbers as numbers (<code>"2"</code> before <code>"10"</code>). That helps
+      levels that are numbers written as text and does nothing for words. The
+      order used is recorded in the result as
+      <code>INDEPENDENT_VARIABLE_ORDER</code>.</p></dd>
+
     <dt>family_test</dt>
 <dd><p>Statistical model: <code>"wilcoxon"</code>,
       <code>"stats::t.test"</code>, <code>"gaussian"</code>, <code>"poisson"</code>,
       <code>"binomial"</code>, <code>"pearson"</code>, <code>"kendall"</code>,
       <code>"spearman"</code>, or quantile regression as
       <code>"quantreg_&lt;tau&gt;_&lt;runs&gt;"</code> (e.g. <code>"quantreg_0.25_2000"</code>).</p></dd>
+
+    <dt>covariates</dt>
+<dd><p>Sample sheet columns to adjust for,
+      <code>"+"</code>-separated. They enter the model as main effects, which is
+      what holding them constant means.</p></dd>
+
+    <dt>covariates_transformation</dt>
+<dd><p>Optional. One transformation per
+      covariate, <code>"+"</code>-separated and paired with <code>covariates</code> by
+      position, e.g. <code>"exp + pow_2 + none"</code> for three covariates of
+      which the third is used as it is. The vocabulary is the one
+      <code>transformation_y</code> uses, plus <code>"pow_&lt;n&gt;"</code>.</p>
+<p>A single value cannot answer for several covariates: asking for
+      <code>log10</code> of the covariates would mean <code>log10</code> of age and of
+      body mass index alike, and the reason to transform one is rarely the
+      reason to transform another. If the burden grows exponentially with age,
+      adjusting a second-degree polynomial in stage with a LINEAR term in age
+      does not leave small residuals: it leaves a curvature in age inside the
+      residual, and the model attributes it to stage, because stage is the
+      only term that can curve. The approximation does not blur the covariate,
+      it contaminates the estimate the request is about.</p>
+<p>The values are transformed before the formula sees them, so a
+      transformed covariate is a new column named
+      <code>&lt;COVARIATE&gt;_&lt;TRANSFORMATION&gt;</code> and its coefficient is reported
+      under that name. The lengths of the two fields have to agree; they are
+      not recycled.</p></dd>
 
     <dt>transformation_y</dt>
 <dd><p>Transformation applied to the dependent variable:
@@ -160,8 +213,11 @@ absent on Windows. The conversion is logged.</p></dd>
 
 
 <dt id="arg-start-fresh">start_fresh<a class="anchor" aria-label="anchor" href="#arg-start-fresh"></a></dt>
-<dd><p>logical. If <code>TRUE</code>, delete previous inference
-results before running (default <code>FALSE</code>).</p></dd>
+<dd><p>logical. If <code>TRUE</code>, delete the previous inference
+results (the <code>Inference</code> folder inside <code>result_folder</code>) before
+running (default <code>FALSE</code>). The deletion is refused, and the run
+stops, when <code>result_folder</code> is not a folder SEMseeker created (it
+holds no <code>Log/session_info.rds</code>).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -187,7 +243,7 @@ results before running (default <code>FALSE</code>).</p></dd>
 <span class="r-in"><span>    aggregation          <span class="op">=</span> <span class="st">"MEAN"</span>,</span></span>
 <span class="r-in"><span>    scope                <span class="op">=</span> <span class="st">"INSTANCE"</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span>,</span></span>
-<span class="r-in"><span>  result_folder     <span class="op">=</span> <span class="st">"~/semseeker_results/"</span>,</span></span>
+<span class="r-in"><span>  result_folder     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"semseeker_results"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  markers           <span class="op">=</span> <span class="st">"DELTARP"</span>,</span></span>
 <span class="r-in"><span>  areas             <span class="op">=</span> <span class="st">"GENE"</span>,</span></span>
 <span class="r-in"><span>  subareas          <span class="op">=</span> <span class="st">"WHOLE"</span>,</span></span>

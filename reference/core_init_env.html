@@ -10,7 +10,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SEMseeker</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,11 +69,13 @@
     <code>"cluster"</code></p></dd>
 
   <dt><code>genome_build</code></dt>
-<dd><p>reference genome assembly: <code>"hg19"</code> (default,
-    matches Illumina array annotation), <code>"hg38"</code> (GRCh38, typical for
-    long-read / Nanopore data), <code>"mm10"</code> (mouse - requires C-05).
-    Stored in <code>ssEnv$genome_build</code> and written to session provenance
-    metadata (C-06).</p></dd>
+<dd><p>reference genome assembly: <code>"hg19"</code>,
+    <code>"hg38"</code>, <code>"mm10"</code> or <code>"legacy"</code>. <code><a href="semseeker.html">semseeker()</a></code>
+    fixes it from the manifest or from the user's declaration; called
+    directly, the default is <code>"hg19"</code>. A folder that already holds a
+    session keeps its recorded assembly: a different one is refused,
+    <code>start_fresh</code> included. Stored in <code>ssEnv$genome_build</code> and
+    written to session provenance metadata.</p></dd>
 
   <dt><code>tech</code></dt>
 <dd><p>override technology auto-detection: <code>"K850"</code>,
@@ -81,6 +83,13 @@
     Required for long-read data because LONGREAD cannot be distinguished from
     WGBS by probe-ID pattern alone.  Example:
     <code>core_init_env(folder, tech = "LONGREAD", genome_build = "hg38")</code></p></dd>
+
+  <dt><code>memory_limit</code></dt>
+<dd><p>memory limit of the data engine, in DuckDB
+    syntax: <code>"50%"</code> (default, half of the physical memory),
+    <code>"8GB"</code>, <code>"500MiB"</code>. DuckDB can exceed it by up to 130%,
+    so it is not a hard ceiling. Each parallel worker takes an equal
+    share of it.</p></dd>
 
 
 </dl></dd>

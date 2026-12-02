@@ -10,7 +10,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SEMseeker</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,6 +104,64 @@
     <p>A list (as a data.frame row) with test results including the p-value,
   test statistic, effect size, power, and model identifier; the exact fields
   depend on the chosen <code>family_test</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="what-the-rank-comparison-reports-and-the-one-number-behind-three-names">What the rank comparison reports, and the one number behind three names<a class="anchor" aria-label="anchor" href="#what-the-rank-comparison-reports-and-the-one-number-behind-three-names"></a></h2>
+
+
+<p>For <code>"wilcoxon"</code> three columns describe the same comparison and it is
+worth knowing which is which, because two of them were once the same number.</p>
+<p>Vargha-Delaney A is the probability that a value drawn from the first group
+exceeds one drawn from the second. It is therefore the area under the curve,
+and it is also the Mann-Whitney statistic divided by the product of the group
+sizes: <code>A</code>, <code>AUC</code> and <code>W/(n1 n2)</code> are one quantity under
+three names, which was measured and not assumed.</p>
+<dl><dt><code>C_STATISTIC_AUC</code></dt>
+<dd><p>That quantity, under the name the metric
+    registry already carried for it, with <code>_CI_LOWER</code> and
+    <code>_CI_UPPER</code> from <code>assoc_auc_confidence_interval()</code>.</p></dd>
+
+  <dt><code>RANK_BISERIAL_CORRELATION</code></dt>
+<dd><p><code>2A - 1</code>. Until 0.99.5 this
+    column held <code>W/(n1 n2)</code>, that is A itself, so it reported the AUC
+    under the name of a different statistic. The two are not a rescaling a
+    reader can undo: on a worked example A was 0.2667 while <code>2A - 1</code> was
+    -0.4667, the opposite sign.</p></dd>
+
+  <dt><code>effect_size_estimate</code>, <code>effect_size_magnitude</code></dt>
+<dd><p>A again,
+    and the qualitative label <code>effsize</code> attaches to it. The estimate
+    duplicates <code>C_STATISTIC_AUC</code> on purpose, because consumers read it.</p></dd>
+
+
+</dl><p>The <strong>sign</strong> of <code>RANK_BISERIAL_CORRELATION</code> depends on which group
+is first, that is on the order of the levels of the independent variable.
+Since <code>inference_details$independent_variable_order</code> exists that order
+is the request's to declare, so the sign is decided by the question rather
+than by the alphabetical accident of the labels.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="the-power-is-post-hoc-and-standardised">The power is post-hoc and standardised<a class="anchor" aria-label="anchor" href="#the-power-is-post-hoc-and-standardised"></a></h2>
+
+
+<p><code><a href="https://rdrr.io/pkg/pwr/man/pwr.t2n.test.html" class="external-link">pwr::pwr.t2n.test()</a></code> takes Cohen's <code>d</code>, and both branches used to
+hand it something else. The conversion now happens in
+<code>assoc_power_from_d()</code>, in one place, and the two failures it ends are
+worth stating because the column looks like evidence:</p>
+<ul><li><p><code>"wilcoxon"</code> passed A, bounded in <code>[0, 1]</code>. At
+    <code>A = 0.5</code>, the exact null, that reads as a medium effect and the
+    reported power was 0.532 where the truth is the significance level. Most
+    positions carry no effect, so the column sat above a half across the
+    genome. It is now <code>d = sqrt(2) * qnorm(A)</code>.</p></li>
+<li><p><code>"t.test"</code> passed the raw difference of the means, which carries
+    the units of the data. The same comparison read on the beta and the
+    M-value scale has <code>d = -1.50</code> either way and true power 1.000; the
+    reported power was 0.053 and 0.171. A large effect read as no power, and
+    the number moved with the scale, which is what standardising exists to
+    prevent. It is now <code><a href="https://rdrr.io/pkg/effsize/man/cohen.d.html" class="external-link">effsize::cohen.d()</a></code>.</p></li>
+</ul><p>Post-hoc power computed from the observed effect is a description of the
+comparison that was run, not an argument that it was adequately sized. That
+question is prospective and <code>assoc_statistical_power()</code> answers it.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

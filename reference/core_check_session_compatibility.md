@@ -46,4 +46,5 @@ writeLines(jsonlite::toJSON(list(genome_build = "hg19", tech = "K450"),
                             auto_unbox = TRUE),
            file.path(d2, "session_metadata.json"))
 core_check_session_compatibility(c(d1, d2))
+#> Error in core_check_session_compatibility(c(d1, d2)): could not find function "core_check_session_compatibility"
 ```
