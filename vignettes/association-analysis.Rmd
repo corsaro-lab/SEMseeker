@@ -1,619 +1,310 @@
 ---
-title: "Association analysis: statistical models, correlation and group tests"
+title: "Association analysis: testing SEMseeker markers against a phenotype"
 description: >
-  Test SEMseeker markers and delta metrics against phenotypes:
-  regression models, correlation, group tests, permutation and mediation.
+  Test the epimutation burden and the per-region markers of a SEMseeker run
+  against a phenotype: the request, the families of tests, the adjusted
+  p-values and the volcano plots.
 output:
   rmarkdown::html_vignette:
     toc: true
     toc_depth: 3
 bibliography: association-analysis.bib
 vignette: >
-  %\VignetteIndexEntry{Association analysis: statistical models, correlation and group tests}
+  %\VignetteIndexEntry{Association analysis: testing SEMseeker markers against a phenotype}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment  = "#>"
-)
-```
-
-```{r synthetic_setup, include=FALSE}
-# Tiny synthetic sample sheet so chunks below can be evaluated without
-# requiring real cohort data on disk.
-sample_sheet <- data.frame(
-  Sample_ID    = paste0("S", sprintf("%03d", 1:6)),
-  Sample_Group = c("Reference","Reference","Reference","Case","Case","Case"),
-  age          = c(34, 41, 29, 52, 47, 61),
-  bmi          = c(22.1, 25.4, 19.8, 28.6, 26.3, 31.1),
-  sex          = c("F","M","F","M","F","M"),
-  stringsAsFactors = FALSE
-)
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
 ## Overview
 
-`association_analysis()` is the downstream statistical engine of semseeker.
-After `semseeker()` has computed epimutation counts, lesion counts and delta
-metrics (`DELTAS`, `DELTAR`, and their ranked variants `DELTAP`/`DELTARP` and
-`DELTAQ`/`DELTARQ`), this function tests whether any of those values are
-associated with phenotypic or clinical variables.
+`semseeker()` turns a methylation matrix into markers: the epimutations
+(`MUTATIONS`), their clusters (`LESIONS`), the signed deviation beyond the
+reference interval (`DELTAS`), its ratio to the interval width (`DELTAR`) and
+their ranked variants (`DELTAP`, `DELTARP`, `DELTAQ`, `DELTARQ`).
+`association_analysis()` tests those markers against a variable of the sample
+sheet, such as the case/control group, an exposure or a clinical score.
 
-The function supports **three broad families** of models, all run per genomic
-region in parallel using `future` [@future]:
+Every request answers one of two questions, chosen by its `scope`:
 
-| Family | Methods |
-|---|---|
-| **Correlation** | Pearson, Spearman, Kendall, permuted Spearman, Jensen–Shannon divergence |
-| **Group tests** | Wilcoxon (Mann-Whitney), paired Wilcoxon, Student's t-test, paired t-test, Kruskal-Wallis, chi-squared, Fisher's exact, Bartlett, mean permutation |
-| **Regression** | Gaussian/Poisson/Binomial GLM, quantile regression (standard and permuted), polynomial, multinomial, nonlinear (log₁₀, pow₁₀, log, exp), mediation (quantreg, ridge, linear) |
+| `scope` | One number per | Question |
+|---|---|---|
+| `"SAMPLE"` | sample and region class | Does the **epimutation burden** differ with the phenotype? |
+| `"INSTANCE"` | sample and instance (gene, island, probe) | **Which regions** differ with the phenotype? |
 
-Multiple comparisons are adjusted with the Benjamini-Hochberg FDR procedure
-[@BH1995]. All analyses are run across every combination of genomic area, marker
-and sample group defined during the `semseeker()` call.
+The `aggregation` of the request says how the positions are reduced to that
+number: `"SUM"` gives the burden, `"MEAN"` its density, and `"MEDIAN"`,
+`"VARIANCE"`, `"IQR"`, `"MODELOW"` and `"MODEHIGH"` describe the signal.
 
-<hr>
+This vignette runs the analysis on the demo result folder that ships with the
+package: a `semseeker()` run on the probes of two imprinting regions
+(KCNQ1OT1:TSS-DMR and H19/IGF2:IG-DMR) in a family with Beckwith-Wiedemann
+syndrome and six controls. See the
+[Getting started vignette](getting-started.html) for the run itself.
 
-## Prerequisites
+## The demo result folder
 
-You need a completed semseeker run (see the
-[Getting started vignette](getting-started.html)).
-The sample sheet used in the original `semseeker()` call must already contain
-the clinical variable(s) you want to test:
+`association_analysis()` writes into the result folder it reads, so the
+examples work on a copy:
+
+```{r demo_folder}
+library(SEMseeker)
+
+demo_copy <- file.path(tempdir(), "association_demo")
+unlink(demo_copy, recursive = TRUE)
+dir.create(demo_copy)
+file.copy(system.file("extdata", "demo_results", package = "SEMseeker"),
+          demo_copy, recursive = TRUE)
+result_folder <- file.path(demo_copy, "demo_results")
+```
+
+The variables a request can test are the columns of the sample sheet of the
+run, which `semseeker()` saves in the result folder:
 
 ```{r sample_sheet}
-# In practice: sample_sheet <- read.csv2("sample_sheet.csv").
-# Here we use the synthetic sample sheet defined in the hidden setup chunk.
-
-# Required: Sample_ID, Sample_Group
-# Plus any clinical covariates you plan to test:
-# age, bmi, treatment, exposure_level, ...
-head(sample_sheet)
+sample_sheet <- read.csv2(file.path(result_folder, "Data",
+                                    "SAMPLE_SHEET_RESULT.csv"))
+table(sample_sheet$Sample_Group)
 ```
 
-<hr>
+The `Reference` samples define the thresholds and do not take part in the
+tests; the four `Case` samples are compared with the six `Control` ones.
 
-## The `inference_details` data frame
+## The request
 
-Every analysis is specified through an `inference_details` data frame.
-Each row is one analysis to run. The columns are:
+A request is a data frame. Each row is one analysis, and four columns are
+required:
 
-| Column | Required | Description |
-|---|---|---|
-| `formula` | ✅ | R-style formula string: `"DELTARP ~ age"` or `"MUTATIONS_HYPO ~ age + sex"` |
-| `family` | ✅ | Model/test type (see full table below) |
-| `transformation_y` | ✅ | Pre-transformation on the dependent variable |
-| `depth_analysis` | ✅ | Granularity of results (1–3, see below) |
-| `filter_p_value` | ✅ | `TRUE` = keep only FDR-significant results |
-| `samples_sql_condition` | ⬜ | SQL WHERE fragment to subset samples (e.g. `"Sample_Group = 'Case'"`) |
-| `covariates` | ⬜ | Comma-separated string of covariate column names |
-| `covariates_dummy` | ⬜ | Covariates to one-hot encode before modelling |
-| `collinearity_check` | ⬜ | `TRUE` = remove collinear covariates automatically |
-| `covariates_pca` | ⬜ | `TRUE` = replace covariates with their first PCs |
-
-<hr>
-
-## Dependent variable: what can be tested
-
-Any semseeker output metric can be the dependent variable in `formula`:
-
-| Metric | Description |
+| Column | Meaning |
 |---|---|
-| `MUTATIONS_HYPO` | Count of hypomethylated mutations per region |
-| `MUTATIONS_HYPER` | Count of hypermethylated mutations per region |
-| `LESIONS_HYPO` | Count of hypomethylated lesions per region |
-| `LESIONS_HYPER` | Count of hypermethylated lesions per region |
-| `DELTAS` | Delta Signal — signed deviation of the value beyond the reference threshold |
-| `DELTAR` | Delta Ratio — `DELTAS` divided by the reference interval width (superior − inferior) |
-| `DELTAP` | `DELTAS` discretised into equal-width bins, each assigned an integer rank weight |
-| `DELTARP` | `DELTAR` discretised into equal-width bins, each assigned an integer rank weight (default 4 bins) |
-| `DELTAQ` | `DELTAS` discretised into quantile bins, each assigned an integer rank weight |
-| `DELTARQ` | `DELTAR` discretised into quantile bins, each assigned an integer rank weight (default 4 bins) |
-| `SIGNAL` | Per-probe methylation signal; its figure is the scale of the value — `BETA` for a proportion bounded in [0,1], `MVALUE` for the logit-transformed one |
+| `independent_variable` | The sample sheet column tested, for example `"Sample_Group"` |
+| `family_test` | The test or model (see [Families of tests](#families-of-tests)) |
+| `scope` | `"SAMPLE"` (burden) or `"INSTANCE"` (per region); no default |
+| `aggregation` | How the positions are reduced, for example `"SUM"` or `"MEAN"` |
 
-<hr>
+The markers and the region classes are **not** columns of the request: they
+are arguments of the call (`markers`, `areas`, `subareas`), and every row is
+tested on all of them. An unknown column, or a value the package does not
+know, stops the call before anything is written.
 
-## All supported model types (`family`)
+The request below asks two questions of the same comparison: whether the
+burden differs between cases and controls (Wilcoxon rank-sum test
+[@wilcoxon1945]), and which genes differ (t-test on the mean per gene).
 
-### Correlation
-
-```{r correlation_examples}
-# Spearman rank correlation (recommended for non-normal SEM metrics)
-inf <- data.frame(formula="DELTARP ~ age", family="spearman",
-                  transformation_y="none", depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Pearson linear correlation
-inf <- data.frame(formula="DELTARP ~ bmi", family="pearson",
-                  transformation_y="log", depth_analysis=3,
-                  filter_p_value=FALSE)
-
-# Kendall's tau (more robust with tied ranks)
-inf <- data.frame(formula="MUTATIONS_HYPO ~ age", family="kendall",
-                  transformation_y="none", depth_analysis=2,
-                  filter_p_value=TRUE)
-
-# Spearman with permutation-based p-values (more accurate for small N)
-# Syntax: "spearman-permutation_<n_permutations>"
-inf <- data.frame(formula="DELTARP ~ age", family="spearman-permutation_1000",
-                  transformation_y="none", depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Jensen-Shannon divergence (compares distributions)
-inf <- data.frame(formula="DELTARP ~ Sample_Group", family="jsd",
-                  transformation_y="none", depth_analysis=2,
-                  filter_p_value=TRUE)
-
-# Run the analysis (uncomment when you have a real semseeker results folder):
-# association_analysis(inf, result_folder = "~/semseeker_results/")
-```
-
-Spearman [@spearman1904] is the default recommendation for SEM metrics because
-they are often skewed and non-normally distributed. Pearson assumes bivariate
-normality. Kendall's tau [@kendall1938] is preferable when there are many tied
-values.
-
-<hr>
-
-### Group comparison tests
-
-```{r group_tests}
-# Wilcoxon rank-sum / Mann-Whitney (two independent groups)
-inf <- data.frame(formula="MUTATIONS_HYPO ~ Sample_Group", family="wilcoxon",
-                  transformation_y="none", depth_analysis=2,
-                  filter_p_value=TRUE)
-
-# Paired Wilcoxon (repeated measures / matched samples)
-inf <- data.frame(formula="DELTARP ~ timepoint", family="wilcoxon.paired_timepoint",
-                  transformation_y="none", depth_analysis=2,
-                  filter_p_value=TRUE)
-
-# Student's t-test
-inf <- data.frame(formula="DELTARP ~ Sample_Group", family="t.test",
-                  transformation_y="scale", depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Paired t-test
-inf <- data.frame(formula="DELTARP ~ timepoint", family="t.test.paired_timepoint",
-                  transformation_y="none", depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Kruskal-Wallis (> 2 groups, non-parametric ANOVA)
-inf <- data.frame(formula="MUTATIONS_HYPO ~ disease_stage", family="kruskal.test",
-                  transformation_y="none", depth_analysis=2,
-                  filter_p_value=TRUE)
-
-# Chi-squared test (categorical dependent variable)
-inf <- data.frame(formula="MUTATIONS_HYPO ~ exposure", family="chisq.test",
-                  transformation_y="none", depth_analysis=1,
-                  filter_p_value=TRUE)
-
-# Fisher's exact test (small samples, 2×2 tables)
-inf <- data.frame(formula="MUTATIONS_HYPO ~ binary_exposure", family="fisher.test",
-                  transformation_y="none", depth_analysis=1,
-                  filter_p_value=TRUE)
-
-# Bartlett's test for equality of variances
-inf <- data.frame(formula="DELTARP ~ Sample_Group", family="bartlett.test",
-                  transformation_y="none", depth_analysis=2,
-                  filter_p_value=TRUE)
-
-# Mean permutation test (non-parametric, permutation-based)
-# Syntax: "mean-permutation_<n_permutations>"
-inf <- data.frame(formula="DELTARP ~ Sample_Group", family="mean-permutation_1000",
-                  transformation_y="none", depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Uncomment when you have a real semseeker results folder:
-# association_analysis(inf, result_folder = "~/semseeker_results/")
-```
-
-The Wilcoxon rank-sum test [@wilcoxon1945] is the recommended non-parametric
-alternative to the t-test when the normality assumption cannot be verified, which
-is common for mutation count data.
-
-<hr>
-
-### Regression models (GLM)
-
-```{r glm}
-# Gaussian linear regression (continuous outcome)
-# Formula can include multiple predictors
-inf <- data.frame(formula="DELTARP ~ age + sex + bmi",
-                  family="gaussian",
-                  transformation_y="log",
-                  depth_analysis=3,
-                  filter_p_value=TRUE,
-                  covariates="sex,bmi")   # declare covariates explicitly
-
-# Poisson regression (count data — mutations, lesions)
-inf <- data.frame(formula="MUTATIONS_HYPO ~ exposure_level",
-                  family="poisson",
-                  transformation_y="none",
-                  depth_analysis=2,
-                  filter_p_value=TRUE)
-
-# Binomial / logistic regression (binary outcome)
-inf <- data.frame(formula="case_control ~ DELTARP",
-                  family="binomial",
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Multinomial regression (> 2 categories)
-inf <- data.frame(formula="disease_stage ~ DELTARP",
-                  family="multinomial",
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Uncomment when you have a real semseeker results folder:
-# association_analysis(inf, result_folder = "~/semseeker_results/")
-```
-
-GLMs [@glm-nelder] are appropriate when the relationship between the SEM metric
-and the clinical variable is expected to be linear (Gaussian), when the
-outcome is a count (Poisson), or when predicting a binary endpoint from SEM
-scores (Binomial).
-
-<hr>
-
-### Quantile regression
-
-```{r quantreg}
-# Standard quantile regression at quantile τ
-# Syntax: "quantreg_<tau>"
-inf <- data.frame(formula="DELTARP ~ age",
-                  family="quantreg_0.5",       # median regression
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Quantile regression with permutation-based inference
-# Syntax: "quantreg-permutation_<tau>_<n_permutations>"
-inf <- data.frame(formula="DELTARP ~ age",
-                  family="quantreg-permutation_0.5_1000",
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Quantile permutation model
-# Syntax: "quantile-permutation_<n_permutations>"
-inf <- data.frame(formula="DELTARP ~ Sample_Group",
-                  family="quantile-permutation_1000",
-                  transformation_y="none",
-                  depth_analysis=2,
-                  filter_p_value=TRUE)
-
-# Uncomment when you have a real semseeker results folder:
-# association_analysis(inf, result_folder = "~/semseeker_results/")
-```
-
-Quantile regression [@quantreg-koenker; @lqmm] is particularly useful for SEM
-metrics: unlike mean regression it is robust to outliers and captures the full
-conditional distribution, which matters when only high-quantile epigenetic
-variability is biologically relevant.
-
-<hr>
-
-### Nonlinear regression (NLS)
-
-```{r nls}
-# Log₁₀ dose-response model
-# Syntax: "log10_<scale_factor>"
-inf <- data.frame(formula="DELTARP ~ dose",
-                  family="log10_1",
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Power of 10 model
-inf <- data.frame(formula="DELTARP ~ dose",
-                  family="pow10_1",
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Natural log model
-inf <- data.frame(formula="DELTARP ~ concentration",
-                  family="log_1",
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Uncomment when you have a real semseeker results folder:
-# association_analysis(inf, result_folder = "~/semseeker_results/")
-```
-
-<hr>
-
-### Polynomial regression
-
-```{r polynomial}
-# Syntax: "polynomial_<degree>"
-inf <- data.frame(formula="DELTARP ~ age",
-                  family="polynomial_2",       # quadratic
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Uncomment when you have a real semseeker results folder:
-# association_analysis(inf, result_folder = "~/semseeker_results/")
-```
-
-<hr>
-
-### Mediation analysis
-
-Mediation models test whether a third variable (mediator) explains the
-relationship between the SEM metric and an outcome:
-
-```{r mediation}
-# Mediation via quantile regression
-inf <- data.frame(formula="DELTARP ~ exposure + mediator",
-                  family="mediation-quantreg_0.5",
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Mediation via ridge regression (regularised, handles multicollinearity)
-inf <- data.frame(formula="DELTARP ~ exposure + mediator",
-                  family="mediation-ridge",
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Mediation via linear model
-inf <- data.frame(formula="DELTARP ~ exposure + mediator",
-                  family="mediation-linear",
-                  transformation_y="none",
-                  depth_analysis=3,
-                  filter_p_value=TRUE)
-
-# Uncomment when you have a real semseeker results folder:
-# association_analysis(inf, result_folder = "~/semseeker_results/")
-```
-
-<hr>
-
-## Covariates and confounders
-
-Include covariates directly in the formula and declare them in the `covariates`
-column so semseeker correctly separates the independent variable of interest
-from confounders:
-
-```{r covariates}
-inf <- data.frame(
-  formula          = "DELTARP ~ tcdd_exposure + age + sex + bmi",
-  family           = "gaussian",
-  transformation_y = "log",
-  depth_analysis   = 3,
-  filter_p_value   = TRUE,
-  covariates       = "age,sex,bmi",        # confounders to adjust for
-  collinearity_check = TRUE,               # auto-remove collinear covariates
-  covariates_pca   = FALSE                 # TRUE = replace with PCs
+```{r request}
+request <- data.frame(
+  independent_variable = "Sample_Group",
+  family_test          = c("wilcoxon", "t.test"),
+  transformation_y     = "none",
+  scope                = c("SAMPLE", "INSTANCE"),
+  aggregation          = c("SUM", "MEAN"),
+  filter_p_value       = FALSE
 )
-
-# Uncomment when you have a real semseeker results folder:
-# association_analysis(inf, result_folder = "~/semseeker_results/")
+request
 ```
 
-When `collinearity_check = TRUE`, semseeker automatically detects and removes
-collinear covariates using VIF before fitting the model. When `covariates_pca = TRUE`,
-covariates are replaced by their principal components before fitting.
+`filter_p_value = FALSE` keeps every tested row in the result. Its default,
+`TRUE`, keeps only the rows significant after adjustment.
 
-<hr>
+## Running the analysis
 
-## Filtering by sample subset (`samples_sql_condition`)
+```{r run, message = FALSE, warning = FALSE}
+association_analysis(
+  inference_details = request,
+  result_folder     = result_folder,
+  markers           = c("MUTATIONS", "DELTARP"),
+  areas             = "GENE",
+  subareas          = "WHOLE",
+  multiple_test_adj = "BH",
+  parallel_strategy = "sequential"
+)
+```
 
-Run the analysis on a subset of samples using a SQL WHERE clause:
+`multiple_test_adj` chooses the correction. The default, `"q"`, is Storey's
+q-value [@storey2002], which estimates the proportion of true null hypotheses
+from the distribution of the p-values; on a study as small as this one there
+are too few p-values for the estimate, so the demo asks for Benjamini-Hochberg
+[@BH1995] directly. The other choices are `"BY"`, `"fdr"` and `"bonferroni"`.
 
-```{r sql_filter}
-# Only Case samples
-inf <- data.frame(
-  formula               = "DELTARP ~ age",
-  family                = "spearman",
-  transformation_y      = "none",
-  depth_analysis        = 3,
-  filter_p_value        = TRUE,
+## Reading the results
+
+One file per marker and per combination of variable, transformation and
+family is written to `Inference/`:
+
+```{r result_files}
+list.files(file.path(result_folder, "Inference"))
+```
+
+The `*_COVARIATES_MODEL.csv` files describe the model fitted for each request.
+The result files are semicolon-separated:
+
+```{r read_results}
+burden <- read.csv2(file.path(result_folder, "Inference",
+                              "MUTATIONS_SAMPLE_GROUP_NONE_WILCOXON.csv"))
+burden[, c("MARKER", "FIGURE", "SCOPE", "AREA", "AGGREGATION",
+           "PVALUE", "PVALUE_ADJ_SCOPE_BH", "RANK_BISERIAL_CORRELATION")]
+```
+
+At `scope = "SAMPLE"` there is one row per marker, figure and region class:
+here the burden of hypo- and hypermethylated epimutations over the gene probes
+(`AREA = "GENE"`) and over all the probes (`AREA = "PROBE"`). At
+`scope = "INSTANCE"` there is one row per instance, named in `AREA_OF_TEST`:
+
+```{r read_instance}
+per_gene <- read.csv2(file.path(result_folder, "Inference",
+                                "DELTARP_SAMPLE_GROUP_NONE_T_TEST.csv"))
+per_gene <- per_gene[order(per_gene$PVALUE), ]
+head(per_gene[, c("FIGURE", "AREA_OF_TEST", "STATISTIC_PARAMETER",
+                  "PVALUE", "PVALUE_ADJ_KEY_BH", "SIGNIFICATIVE_ADJ_ALL")])
+```
+
+For the t-test `STATISTIC_PARAMETER` is the difference of the means between
+the first and the second level of the variable; for the Wilcoxon test the
+effect is reported as the rank-biserial correlation, together with the area
+under the ROC curve and its interval. Both are signed and zero under the null.
+
+### Three adjusted p-values
+
+Each result carries three adjusted p-values. They differ **only** in the set
+of tests the correction is controlled over, and the suffix is the method of
+the run:
+
+| Column | Family of tests |
+|---|---|
+| `PVALUE_ADJ_KEY_<method>` | The instances of one marker, figure, scope, area, subarea and aggregation (for example all the genes tested for hypomethylated `DELTARP`) |
+| `PVALUE_ADJ_SCOPE_<method>` | Every row of the same scope in the file |
+| `PVALUE_ADJ_ALL_<method>` | Every row of the file |
+
+Which one to report is an analytical choice that belongs in the Methods. At
+`scope = "INSTANCE"` the key level is the usual one. At `scope = "SAMPLE"` the
+key holds a single row, so `PVALUE_ADJ_KEY_<method>` equals the raw p-value
+and the scope level is the one with members to count. `SIGNIFICATIVE_ADJ_ALL`
+flags the rows below `alpha` (default 0.05) at the widest level.
+
+## Volcano plots
+
+After each marker, `association_analysis()` draws a volcano plot under
+`Chart/VOLCANO/`: the adjusted p-value against the effect, with the
+significant points labelled. At `scope = "INSTANCE"` there is one plot per
+region class and figure, and a point per instance; at `scope = "SAMPLE"` the
+burden is one plot whose points are the region classes and figures.
+
+```{r volcano_files}
+volcanoes <- list.files(file.path(result_folder, "Chart", "VOLCANO"),
+                        full.names = TRUE)
+basename(volcanoes)
+```
+
+```{r volcano_instance, echo = FALSE, out.width = "70%", fig.alt = "Volcano plot of the per-gene t-test on hypomethylated DELTARP"}
+knitr::include_graphics(grep("T_TEST_GENE_WHOLE_HYPO", volcanoes, value = TRUE))
+```
+
+The two genes of the KCNQ1OT1:TSS-DMR, KCNQ1 and KCNQ1OT1, are the ones whose
+hypomethylated `DELTARP` separates the cases from the controls.
+`assoc_volcano_plot_inference()` redraws the plots of one request, for
+example with another p-value column or more labels.
+
+## Families of tests
+
+`family_test` names the test. Group comparisons take a categorical
+variable; correlations and regressions take a numeric one, or a categorical
+one whose order is declared with `independent_variable_order`.
+
+| Family | Syntax | Use |
+|---|---|---|
+| Two groups | `"wilcoxon"`, `"t.test"`, `"jsd"` | Burden or marker between two levels; `jsd` is the Jensen-Shannon divergence |
+| Paired | `"wilcoxon.paired@<pairing variable>"`, `"t.test.paired@<pairing variable>"` | Matched samples, paired by a column of the sample sheet |
+| More groups, counts | `"kruskal.test"`, `"chisq.test"`, `"fisher.test"` | Several levels, or a categorical outcome |
+| Correlation | `"pearson"`, `"spearman"` [@spearman1904], `"kendall"` [@kendall1938] | Monotone or linear association with a numeric variable |
+| Regression | `"gaussian"`, `"poisson"`, `"binomial"`, `"binomial_bulk"`, `"multinomial"` | Generalised linear models [@glm-nelder] |
+| Quantile regression | `"quantreg_<tau>"` | Regression on the quantile `tau` [@quantreg-koenker] |
+| Polynomial | `"polynomial_<degree>_<partition>"` | Non-linear trend of the given degree |
+| Non-linear | `"exp_<partition>"`, `"log_<partition>"`, `"log10_<partition>"`, `"pow10_<partition>"` | Exponential, logarithmic and power trends |
+| Linear models for arrays | `"limma_<degree>"`, `"voom_<degree>"` | Moderated statistics (requires limma) |
+| Permutation | `"mean-permutation_<tests>_<permutations>_<confidence>"`, `"spearman-permutation_<tests>_<permutations>_<confidence>"`, `"quantile-permutation_<quantile>_<tests>_<permutations>_<confidence>"`, `"quantreg-permutation_<tau>_<tests>_<permutations>_<confidence>"` | p-values from permutations, for small samples |
+| Mediation | `"mediation-linear_<tests>_<permutations>"`, `"mediation-ridge_<lambda>_<tests>_<permutations>"`, `"mediation-quantreg_<tau>_<tests>_<permutations>"` | The marker as mediator between a treatment (the first covariate) and an outcome (the independent variable) |
+
+## Optional columns
+
+| Column | Meaning |
+|---|---|
+| `covariates` | Sample sheet columns adjusted for, `"+"`-separated: `"age + sex"` |
+| `covariates_transformation` | One transformation per covariate, `"+"`-separated and paired by position: `"log + none"` |
+| `covariates_dummy` | Categorical covariates to encode as indicator variables |
+| `covariates_pca` | `TRUE` replaces numeric covariates with their principal components |
+| `collinearity_check` | `TRUE` removes collinear covariates before fitting |
+| `transformation_y` | Transformation of the marker: `"none"`, `"scale"`, `"log"`, `"log2"`, `"log10"`, `"exp"`, `"pow_<n>"`, `"quantile_<n>"` |
+| `transformation_x` | Transformation of the variable: as above, or `"factor"` for a categorical variable in a two-group or k-group test |
+| `independent_variable_order` | Levels of an ordinal variable in order, `"+"`-separated: `"I + II + III"` |
+| `filter_p_value` | `TRUE` (default) keeps only the rows significant at the widest level |
+| `samples_sql_condition` | SQL condition on the sample sheet: the subset tested, written to its own folder |
+| `areas_sql_condition` | SQL condition on the regions tested |
+| `association_results_sql_condition` | SQL condition on the results passed on to the enrichment |
+
+Some requests built from them:
+
+```{r request_examples}
+# Burden against age, adjusted for sex and smoking, on the cases only
+adjusted <- data.frame(
+  independent_variable  = "age",
+  family_test           = "gaussian",
+  transformation_y      = "log",
+  scope                 = "SAMPLE",
+  aggregation           = "SUM",
+  covariates            = "sex + smoking",
+  covariates_dummy      = "sex + smoking",
   samples_sql_condition = "Sample_Group = 'Case'"
 )
 
-# Only samples with age > 40
-inf <- data.frame(
-  formula               = "DELTARP ~ bmi",
-  family                = "pearson",
-  transformation_y      = "none",
-  depth_analysis        = 3,
-  filter_p_value        = TRUE,
-  samples_sql_condition = "age > 40"
+# Per-gene trend along an ordinal stage, on the median
+ordinal <- data.frame(
+  independent_variable       = "stage",
+  independent_variable_order = "I + II + III + IV",
+  family_test                = "quantreg_0.5",
+  transformation_y           = "none",
+  scope                      = "INSTANCE",
+  aggregation                = "MEAN"
 )
 
-# Uncomment when you have a real semseeker results folder:
-# association_analysis(inf, result_folder = "~/semseeker_results/")
-```
-
-<hr>
-
-## Running multiple analyses at once
-
-Combine multiple rows in `inference_details` to run all analyses in a single call:
-
-```{r multi}
-inference_details <- rbind(
-  data.frame(formula="DELTARP ~ age",             family="spearman",
-             transformation_y="none",             depth_analysis=3,
-             filter_p_value=TRUE,                 covariates=NA_character_,
-             stringsAsFactors=FALSE),
-  data.frame(formula="MUTATIONS_HYPO ~ Sample_Group", family="wilcoxon",
-             transformation_y="none",             depth_analysis=2,
-             filter_p_value=TRUE,                 covariates=NA_character_,
-             stringsAsFactors=FALSE),
-  data.frame(formula="DELTARP ~ bmi",             family="quantreg_0.5",
-             transformation_y="log",              depth_analysis=3,
-             filter_p_value=TRUE,                 covariates=NA_character_,
-             stringsAsFactors=FALSE),
-  data.frame(formula="MUTATIONS_HYPO ~ exposure + age + sex", family="poisson",
-             transformation_y="none",             depth_analysis=3,
-             filter_p_value=TRUE,                 covariates="age,sex",
-             stringsAsFactors=FALSE)
+# Before and after treatment in the same subjects
+paired <- data.frame(
+  independent_variable = "timepoint",
+  family_test          = "wilcoxon.paired@subject_id",
+  transformation_y     = "none",
+  scope                = "SAMPLE",
+  aggregation          = "SUM"
 )
 
-# Uncomment when you have a real semseeker results folder:
-# association_analysis(
-#   inference_details = inference_details,
-#   result_folder     = "~/semseeker_results/",
-#   parallel_strategy = "multicore",
-#   maxResources      = 90
-# )
+# Several questions in one call: the rows are run in turn, and a column one
+# row does not need is left NA
+requests <- merge(adjusted, ordinal, all = TRUE, sort = FALSE)
+requests[, c("independent_variable", "family_test", "scope", "covariates")]
 ```
 
-<hr>
+These variables are not in the demo sample sheet, so the requests are shown
+and not run.
 
-## Transformation options (`transformation_y`)
+## Across studies and subsets
 
-Pre-transformations are applied to the SEM metric before testing:
+When the same request has been run on several studies, or on several subsets
+of one study, `meta_association_overlaps_studies()` and
+`meta_association_overlaps_subsamples()` compare their significant results,
+and `meta_association_replication()` reruns a request on a validation study
+restricted to the regions found in a discovery study.
 
-| Value | Transformation | When to use |
-|---|---|---|
-| `"none"` | No transformation | Metric already approximately normal |
-| `"log"` | Natural log: ln(y + ε) | Right-skewed counts |
-| `"log2"` | Log₂ | Fold-change interpretation |
-| `"log10"` | Log₁₀ | Wide dynamic range |
-| `"scale"` | Z-score: (y − μ) / σ | Comparing coefficients across regions |
-| `"exp"` | Exponential: e^y | Log-scale input |
-| `"quantile_3"` | Quantile normalisation, 3 bins | Non-parametric normalisation |
+## Next step: enrichment
 
-<hr>
-
-## Depth levels (`depth_analysis`)
-
-| Value | Breakdown | Use case |
-|---|---|---|
-| `1` | Sample-level aggregate only | Quick per-sample overview |
-| `2` | Per marker type (MUTATIONS, LESIONS, DELTARP, …) | Identify which metric drives the association |
-| `3` | Per genomic area (GENE body, TSS200, TSS1500, island, …) | Fine-grained genomic localisation |
-
-Higher depth levels include all lower levels.
-
-<hr>
-
-## Output files
-
-Results are written to `result_folder/Inference/`. File names encode the full
-analysis specification:
-
-```
-Inference/
-├── DELTARP_GENE_spearman_age_depth3.csv
-├── MUTATIONS_HYPO_GENE_wilcoxon_Sample_Group_depth2.csv
-├── DELTARP_GENE_gaussian_tcdd_exposure_depth3.csv
-└── ...
-```
-
-Each CSV contains:
-
-| Column | Description |
-|---|---|
-| `CHR`, `START`, `END` | Genomic coordinates |
-| `AREA`, `SUBAREA` | Aggregation level and sub-region |
-| `MARKER` | SEM metric tested |
-| `SCORE` | Test statistic (ρ, W, t, β, …) |
-| `P_Value` | Nominal p-value |
-| `PVALUE_ADJ_KEY_<m>` | Adjusted within the identity key — the instances tested for one `(MARKER, FIGURE, SCOPE, AREA, SUBAREA, AGGREGATION)` |
-| `PVALUE_ADJ_SCOPE_<m>` | Adjusted across every row of the same `SCOPE` — all its region classes, figures and aggregations |
-| `PVALUE_ADJ_ALL_<m>` | Adjusted across the whole file — everything tested on this marker under this model |
-| `SIGNIFICATIVE_ADJ` | `TRUE` if the `ALL` level is below α (default 0.05) |
-| `FAMILY_TEST` | Model used |
-| `SAMPLE_GROUP` | Sample subset tested |
-
-The three adjusted columns differ **only** by the family the correction was
-controlled over, and `<m>` is the method the run declared (`multiple_test_adj`).
-Which one to report is an analytical choice that belongs in your Methods:
-
-- at `SCOPE = INSTANCE` the `KEY` level is the usual one — its members are the
-  genes (or islands, or chromosomes) tested for one measurement;
-- at `SCOPE = SAMPLE` the key holds a **single row**, so `PVALUE_ADJ_KEY_<m>`
-  equals the raw p-value by arithmetic. The `SCOPE` level is the one with
-  members to count there;
-- the three are **not** a severity ladder. Benjamini-Hochberg is adaptive, so a
-  wider family is usually — but not necessarily — more conservative.
-
-<hr>
-
-## Reading and exploring results
-
-```{r read_results, eval=FALSE}
-# Read a Spearman result file
-results <- read.csv(
-  list.files("~/semseeker_results/Inference",
-             pattern = "spearman.*age.*depth3\\.csv$",
-             full.names = TRUE)[1]
-)
-
-# Top significant genes by adjusted p-value
-sig <- subset(results, SIGNIFICATIVE_ADJ == TRUE)
-head(sig[order(sig$Q), c("CHR","START","END","AREA","SCORE","P_Value","Q")], 20)
-
-# Volcano-style: effect size vs -log10(Q)
-plot(-log10(results$Q), results$SCORE,
-     xlab = "-log10(Q)", ylab = "Spearman rho",
-     col  = ifelse(results$SIGNIFICATIVE_ADJ, "red", "grey"),
-     pch  = 16, main = "Spearman rho vs FDR")
-abline(h = 0, lty = 2)
-```
-
-<hr>
-
-## Downstream: pathway and enrichment analysis
-
-Significant genomic regions from `association_analysis()` can be fed directly
-into pathway enrichment tools:
-
-```{r pathway_next, eval=FALSE}
-# WebGestaltR — ORA or GSEA
-enrich_WebGestalt(
-  study            = "my_study",
-  types            = c("BP", "MF"),
-  enrich_methods   = c("ORA"),
-  inference_detail = inf,
-  significance     = TRUE
-)
-
-# STRINGdb — protein network analysis
-enrich_STRINGdb(
-  study            = "my_study",
-  inference_detail = inf,
-  significance     = TRUE
-)
-
-# pathfindR — active subnetwork enrichment
-enrich_pathfindR(
-  study            = "my_study",
-  inference_detail = inf
-)
-```
-
-See the [Pathway and enrichment analysis vignette](pathway-analysis.html) for
-full details.
-
-<hr>
-
-## R packages used
-
-Statistical models are implemented using R [@R-base] base `stats` functions,
-with parallelisation via `future` [@future] and `doFuture`. Quantile regression
-uses `lqmm` [@lqmm] and the `quantreg` package [@quantreg-koenker].
+The genes found at `scope = "INSTANCE"` are the input of
+`enrichment_analysis()`; see the
+[Pathway and enrichment analysis vignette](pathway-analysis.html).
 
 ## Session info
 
 ```{r session_info}
 sessionInfo()
 ```
-
-<hr>
 
 ## References
