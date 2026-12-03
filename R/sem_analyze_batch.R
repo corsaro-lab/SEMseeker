@@ -246,7 +246,8 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
         signal_data       = population_signal,
         sample_sheet      = populationSampleSheet,
         signal_thresholds = populationControlRangeBetaValues,
-        probe_features    = probe_features
+        probe_features    = probe_features,
+        left_out_ids      = left_out_ids
       )
       rm(population_signal); gc()
     }
@@ -390,7 +391,8 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
         signal_data       = population_signal,
         sample_sheet      = populationSampleSheet,
         signal_thresholds = populationControlRangeBetaValues,
-        probe_features    = probe_features
+        probe_features    = probe_features,
+        left_out_ids      = left_out_ids
       )
       rm(population_signal); gc()
     }
