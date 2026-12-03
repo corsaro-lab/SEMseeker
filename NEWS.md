@@ -17,6 +17,23 @@
   created; when every probe ID of an input exists on both arrays, the run
   asks for `tech` or `genome_build` instead of guessing.
 
+- **Mouse Methylation BeadChip (MM285) on mm10.** The array is recognised
+  under the technology key `"MM285"` and its probe IDs are placed on mm10
+  through the manifest distributed by `sesameData` (downloaded once from
+  ExperimentHub); gene areas are built on the mm10 gene models with mouse gene
+  symbols (`TxDb.Mmusculus.UCSC.mm10.knownGene`, `org.Mm.eg.db`, all
+  suggested). Island areas are not available on mm10 yet, because no reference
+  source of mm10 CpG islands has been verified: a run that asks for them stops
+  before writing anything, and `areas = "ALL"` leaves them out.
+- **The organism follows the assembly.** hg19 and hg38 runs are human, mm10
+  runs are mouse, and the organism decides the gene symbol database and the
+  organism codes passed to WebGestalt and STRINGdb. It is written in
+  `session_metadata.json`, in each pivot sidecar and in the run journal.
+- **Replicate probes are averaged per locus.** Replicates are averaged only
+  when the manifest places them on the same position. On the MM285, 593 probe
+  IDs have replicates on different loci, in repeated gene families: each locus
+  stays a separate position. EPIC v2 results do not change.
+
 ## Bug fixes
 
 - **`sem_signal_threshold_per_sample_plot()` draws the limits that judged each

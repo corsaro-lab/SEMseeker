@@ -2,16 +2,20 @@
 % Please edit documentation in R/anno_replicates_collapse.R
 \name{anno_replicates_collapse}
 \alias{anno_replicates_collapse}
-\title{Collapse EPIC v2 replicate probes onto their base id by mean}
+\title{Collapse replicate probes by mean, one value per locus}
 \usage{
-anno_replicates_collapse(signal_data)
+anno_replicates_collapse(signal_data, collapse_keys = NULL)
 }
 \arguments{
 \item{signal_data}{a matrix or data.frame of values with probe ids as row
 names and one numeric column per sample.}
+
+\item{collapse_keys}{named character vector from anno_probe_collapse_keys():
+names are manifest probe ids, values their locus keys. \code{NULL} keys
+every row by its base id; ids missing from it are keyed by their base id.}
 }
 \value{
-\code{signal_data} with one row per base id, in the order of first
+\code{signal_data} with one row per locus key, in the order of first
   appearance, as a data.frame when the input was one. The attribute
   \code{"replicates_collapsed"} holds the number of rows removed (0 when
   nothing was collapsed).
@@ -19,13 +23,14 @@ names and one numeric column per sample.}
 \description{
 The EPIC v2 manifest measures about 5,000 loci with more than one probe
 ("cg00002033_TC11", "cg00002033_TC12") and suffixes every id, replicated or
-not. SEMseeker keeps one value per locus, keyed by the base id the 450K and
-EPIC v1 use, so that an EPIC v2 run compares with the older arrays probe by
-probe. The value of a locus is the mean of its replicates, missing values
-left out; a locus whose replicates are all missing stays missing. The
-replicates of one base id sit on the same coordinate in the manifest
-(measured on IlluminaHumanMethylationEPICv2anno.20a1.hg38, 2026-12-03), so
-the mean is a mean of measures of one position.
+not; the MM285 does the same. SEMseeker keeps one value per locus: the mean
+of the replicates that sit on the same coordinate, missing values left out,
+and missing when all of them are. The key of a locus comes from
+anno_probe_collapse_keys(): the base id the 450K and EPIC v1 use, so an EPIC
+v2 run compares with the older arrays probe by probe, or
+\code{<base id>@<chr>_<start>} for the MM285 ids whose replicates sit on
+different loci, which stay distinct positions instead of being averaged
+across CpGs.
 }
 \details{
 A matrix whose ids carry no suffix is returned unchanged, so the function is

@@ -187,14 +187,14 @@ test_that(".anno_entrez_to_symbol refuses identifiers of the wrong kind", {
 
   # Real Entrez gene ids map, and the handful that carry no symbol fall back to
   # the id without complaint: that is what the fallback is for.
-  expect_equal(SEMseeker:::.anno_entrez_to_symbol(c("7157", "672", "1956")),
+  expect_equal(SEMseeker:::.anno_entrez_to_symbol(c("7157", "672", "1956"), "hg19"),
                c("TP53", "BRCA1", "EGFR"))
 
   # A vector that is not Entrez gene ids at all must stop rather than label.
   # Silently returning here is what let a caller pass transcript ids and get
   # the symbols of unrelated genes back.
   bogus <- as.character(seq.int(900000000L, 900000099L))
-  expect_error(SEMseeker:::.anno_entrez_to_symbol(bogus),
+  expect_error(SEMseeker:::.anno_entrez_to_symbol(bogus, "hg19"),
                "wrong kind of key")
 
   # And the case that actually happens, which takes a different route through
@@ -204,14 +204,14 @@ test_that(".anno_entrez_to_symbol refuses identifiers of the wrong kind", {
   # keys gives it away. Without this the test would pass while covering the
   # branch that never fires in production.
   mixed <- c("7157", "672", bogus)
-  expect_error(SEMseeker:::.anno_entrez_to_symbol(mixed),
+  expect_error(SEMseeker:::.anno_entrez_to_symbol(mixed, "hg19"),
                "wrong kind of key")
 
   # Just below the threshold the call must still succeed: the handful of Entrez
   # ids that carry no symbol are what the fallback exists for, and they must not
   # be mistaken for a caller using the wrong key.
   ok <- c(rep(c("7157", "672", "1956", "4609"), 4L), "900000001")
-  expect_silent(res <- SEMseeker:::.anno_entrez_to_symbol(ok))
+  expect_silent(res <- SEMseeker:::.anno_entrez_to_symbol(ok, "hg19"))
   expect_length(res, length(ok))
   expect_identical(utils::tail(res, 1L), "900000001")
 })

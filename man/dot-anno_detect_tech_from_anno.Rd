@@ -25,7 +25,10 @@ already collapsed is still recognised.
 \details{
 Ids with the replicate suffix come only from arrays whose manifests carry
 it, never from the 27K, 450K or EPIC v1, so those three are excluded before
-counting.
+counting. The MM285 manifest comes from ExperimentHub and is downloaded on
+first use, so it is consulted only when the declared assembly is mm10 or
+when no human manifest holds at least half of the ids: a run on human data
+never downloads it.
 
 A tie between manifests of the same assembly goes to the first in
 \code{.ANNO_PKGS}, as it always did (a 450K subset is also an EPIC subset). A

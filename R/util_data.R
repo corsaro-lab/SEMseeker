@@ -169,3 +169,46 @@
 #'
 #' @source Built by \code{inst/scripts/build_test_signal_epicv2.R}.
 "test_samplesheet_gse228820"
+
+
+#' test_signal_gse297193
+#'
+#' Real Mouse Methylation BeadChip (MM285) beta-value matrix from GEO series
+#' GSE297193 (GPL35806), restricted to the probes of chromosome 18 (mm10) and to
+#' the first 10 samples of the processed matrix. The probe ids keep the
+#' manifest suffix; 193 rows are replicate probes and 129 of them belong to
+#' base ids whose replicates sit on different loci, so the matrix exercises the
+#' per-locus mean of replicates: 8,606 rows become 8,483 loci.
+#'
+#' The series compares two genotypes of mouse prostate tumours; the groups of
+#' \code{\link{test_samplesheet_gse297193}} are a structural split, not that
+#' design, and no biological result may be read from a run on this fixture.
+#'
+#' @format A numeric matrix with 8,606 rows (MM285 probe ids with suffix) and
+#'   10 columns (samples M01-M10). Values are beta coefficients in \eqn{[0, 1]}
+#'   as deposited. The attribute \code{"source_ids"} maps M01-M10 to the
+#'   original column names of the GEO matrix.
+#'
+#' @source GEO accession GSE297193, file
+#'   \code{GSE297193_merged_beta_values.csv.gz}, reduced by
+#'   \code{inst/scripts/build_test_signal_mm285.R}.
+"test_signal_gse297193"
+
+
+#' test_samplesheet_gse297193
+#'
+#' Sample sheet for \code{\link{test_signal_gse297193}} in the SEMseeker
+#' three-class layout: M01-M06 as \code{Reference} and again as
+#' \code{Control}, M07-M10 as \code{Case}. The split is structural, chosen for
+#' testing the input path; it carries no biological meaning.
+#'
+#' @format A data frame with 16 rows and 2 columns:
+#' \describe{
+#'   \item{Sample_ID}{Sample identifier matching the column names of
+#'     \code{\link{test_signal_gse297193}} (\code{"M01"} to \code{"M10"}).}
+#'   \item{Sample_Group}{One of \code{"Reference"}, \code{"Control"},
+#'     or \code{"Case"}.}
+#' }
+#'
+#' @source Built by \code{inst/scripts/build_test_signal_mm285.R}.
+"test_samplesheet_gse297193"

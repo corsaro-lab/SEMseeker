@@ -133,7 +133,7 @@ semseeker <- function(input,
 
   # ---- Step 0: the assembly of the run, refused before any folder exists --
   genome_build <- .sem_genome_build_resolve(input, input_type, tech, genome_build, result_folder)
-  .sem_regions_check(list(...)[["areas"]], list(...)[["subareas"]])
+  .sem_regions_check(list(...)[["areas"]], list(...)[["subareas"]], genome_build)
   # The roles of the samples, checked before anything exists as well, so that
   # a refused sheet writes nothing.
   reference_mode <- sem_reference_mode_resolve(sample_sheet, reference_mode, list(...)[["bulk_population"]])
@@ -253,7 +253,8 @@ semseeker <- function(input,
   if (any(source_kinds == "illumina")) {
     # the manifest of each Illumina source, from tech when declared, else from
     # its probe ids: the 450K and EPIC v1 manifests are hg19, the EPIC v2 and
-    # MSA manifests hg38, and the run works on the assembly of its manifest.
+    # MSA manifests hg38, the MM285 manifest mm10, and the run works on the
+    # assembly of its manifest.
     manifests <- if (!is.null(tech) && tech %in% names(.ANNO_PKGS)) {
       .ANNO_PKGS[[tech]]
     } else {
@@ -267,7 +268,8 @@ semseeker <- function(input,
              call. = FALSE)
       unname(.ANNO_PKGS[unique(source_techs)])
     }
-    manifest_build <- unique(.anno_pkg_genome_build(manifests))
+    manifest_techs <- if (!is.null(tech) && tech %in% names(.ANNO_PKGS)) tech else unique(source_techs)
+    manifest_build <- unique(unname(.ANNO_BUILD[manifest_techs]))
     if (length(manifest_build) != 1L)
       stop("the Illumina sources come from arrays on different assemblies (", paste(manifests, collapse = ", "),
            "); run each assembly separately, since probe coordinates do not cross assemblies.", call. = FALSE)
@@ -291,10 +293,17 @@ semseeker <- function(input,
 #'   for the default set; \code{"ALL"} asks for every area.
 #' @param subareas the \code{subareas} passed to \code{semseeker()}, or
 #'   \code{NULL}; \code{"ALL"} asks for every subarea.
+#' @param genome_build the assembly of the run; areas without a reference
+#'   source on it (\code{.AREAS_UNAVAILABLE_BY_BUILD}) are refused. \code{NULL}
+#'   checks the names only.
 #' @return Invisibly \code{NULL}; stops naming the unknown values and the
 #'   values allowed.
 #' @keywords internal
-.sem_regions_check <- function(areas, subareas) {
+.sem_regions_check <- function(areas, subareas, genome_build = NULL) {
+  unavailable_areas <- intersect(areas, anno_areas_unavailable(genome_build))
+  if (length(unavailable_areas) > 0L)
+    stop("areas: ", paste0("'", unavailable_areas, "'", collapse = ", "), " cannot be built on ", genome_build,
+         ": no reference source of CpG islands is available for that assembly. Leave it out of areas.", call. = FALSE)
   allowed <- util_areas_subareas_allowed()
   allowed_areas <- setdiff(unique(allowed$AREA), "POSITION")
   unknown_areas <- setdiff(areas, c(allowed_areas, "POSITION", "ALL"))

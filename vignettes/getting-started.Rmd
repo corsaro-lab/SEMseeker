@@ -87,7 +87,8 @@ Starting from a normalised beta-value (or M-value) matrix, SEMseeker:
    without mutation calling.
 
 Supported inputs: Illumina EPIC v2, Methylation Screening Array (MSA),
-EPIC (850k), 450k and 27k arrays (detected automatically from the probe IDs),
+EPIC (850k), 450k and 27k arrays, the mouse MM285 array (detected
+automatically from the probe IDs),
 and bisulfite or long-read sequencing given as bedmethyl files or as data
 frames indexed by coordinates (`CHR`, `START`, optionally `END`).
 
@@ -97,7 +98,11 @@ one probe on that array (`cg00002033_TC11`, `cg00002033_TC12`): SEMseeker keeps
 one value per locus, the mean of its replicates, under the base ID that the
 450k and EPIC v1 use for the same CpG, so EPIC v2 results report the same
 probe IDs as the older arrays. The number of rows collapsed is written in the
-run journal. When every probe ID of a matrix exists on both EPIC v1 and
+run journal. Replicates are averaged only when the manifest places them on the
+same position: on the mouse MM285 some probe IDs have replicates on different
+loci, and each of those loci stays a separate position. A run on mm10 is a
+mouse run: gene areas carry mouse gene symbols, and island areas are not
+available on mm10 yet. When every probe ID of a matrix exists on both EPIC v1 and
 EPIC v2, the IDs alone cannot tell the two arrays apart, and since their
 manifests are on different assemblies the run stops and asks for `tech` (or
 `genome_build`).
@@ -263,7 +268,8 @@ each position means. Four rules follow.
 - **Who sets it depends on the input.** Illumina probe ids are placed on
   their coordinates through the Bioconductor manifest of the array, and the
   manifest fixes the assembly: hg19 for the 27k, 450k and EPIC v1 manifests,
-  hg38 for the EPIC v2 and MSA manifests, so `genome_build` can be omitted,
+  hg38 for the EPIC v2 and MSA manifests, mm10 for the MM285, so
+  `genome_build` can be omitted,
   and a different value is refused. Arrays on different assemblies cannot
   share a run: run them separately and compare the results by region label. Coordinate
   input (bedmethyl files, WGBS or long-read data frames) carries no assembly

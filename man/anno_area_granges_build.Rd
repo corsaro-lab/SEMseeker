@@ -51,11 +51,10 @@ Install via \code{BiocManager::install()}.
 \describe{
   \item{GENE areas}{\code{TxDb.Hsapiens.UCSC.hg19.knownGene} (or hg38/mm10),
     \code{GenomicFeatures}, \code{GenomicRanges}, \code{IRanges}.
-    \code{org.Hs.eg.db} is required in practice: without it the label of
-    a gene region stays the Entrez id that TxDb keys on, while the
-    Illumina path labels with gene symbols, so the two backends name the
-    same gene two different ways. The code falls back rather than
-    failing, but the result is not comparable across backends.}
+    The gene symbol database of the organism of the assembly
+    (\code{org.Hs.eg.db} for hg19/hg38, \code{org.Mm.eg.db} for mm10, see
+    \code{anno_organism_get()}) is required: without it the label of a gene
+    region would stay the Entrez id that TxDb keys on, and the run stops.}
   \item{ISLAND areas}{\code{AnnotationHub} (downloads track on first use,
     then caches locally).}
   \item{CHR areas}{the chromosome lengths of the TxDb package of the build.}

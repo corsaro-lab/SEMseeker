@@ -193,6 +193,9 @@ jobs:
               "AnnotationHub",
               "TxDb.Hsapiens.UCSC.hg19.knownGene",
               "TxDb.Hsapiens.UCSC.hg38.knownGene",
+              "TxDb.Mmusculus.UCSC.mm10.knownGene",
+              "org.Mm.eg.db",
+              "sesameData",
               # org.Hs.eg.db  NOT optional for the GRanges backend, despite the
               #          fallback in .anno_entrez_to_symbol(). TxDb keys genes by
               #          Entrez id; without the symbol database the label of a

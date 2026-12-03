@@ -26,6 +26,10 @@ Fields written:
 \describe{
   \item{genome_build}{Reference assembly used (\code{"hg19"} / \code{"hg38"}
     / \code{"mm10"}).}
+  \item{organism}{Organism of the assembly (\code{"Homo sapiens"},
+    \code{"Mus musculus"}), derived from \code{genome_build} by
+    \code{anno_organism_get()}: it fixes the gene symbol database and the
+    organism codes passed to WebGestalt and STRINGdb.}
   \item{tech}{Methylation technology detected or declared by the user
     (\code{"K850"}, \code{"K935"}, \code{"MSA"}, \code{"K450"},
     \code{"K27"}, \code{"WGBS"},

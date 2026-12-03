@@ -87,6 +87,9 @@ jobs:
               "AnnotationHub",
               "TxDb.Hsapiens.UCSC.hg19.knownGene",
               "TxDb.Hsapiens.UCSC.hg38.knownGene",
+              "TxDb.Mmusculus.UCSC.mm10.knownGene",
+              "org.Mm.eg.db",
+              "sesameData",
               # Not optional: it is what turns the Entrez keys of TxDb into the
               # gene symbols the Illumina path uses, so both backends name a gene
               # the same way. test-anno_area_granges_build.R

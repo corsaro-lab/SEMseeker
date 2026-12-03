@@ -4,10 +4,10 @@
 \alias{.anno_pkg_base_ids}
 \title{Distinct base probe ids of an annotation package}
 \usage{
-.anno_pkg_base_ids(pkg)
+.anno_pkg_base_ids(tech)
 }
 \arguments{
-\item{pkg}{Character scalar: annotation package name.}
+\item{tech}{Technology key of \code{.ANNO_PKGS}.}
 }
 \value{
 Character vector of distinct base ids (see anno_probe_id_base()).

@@ -36,7 +36,7 @@ enrich_STRINGdb <- function(study,
   else
     progress_bar <- ""
 
-  string_db <- STRINGdb::STRINGdb$new(version=stringDBVersion, species=9606, # 9606 is the taxonomy ID for Homo sapiens
+  string_db <- STRINGdb::STRINGdb$new(version=stringDBVersion, species=anno_organism_get()$taxonomy_id, # NCBI taxonomy id of the organism of the run
     score_threshold=200, input_directory="")
 
   for(id in seq_len(nrow(inference_detail)))

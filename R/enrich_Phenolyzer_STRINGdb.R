@@ -31,7 +31,7 @@ enrich_Phenolyzer_STRINGdb <- function(study,
   else
     progress_bar <- ""
 
-  string_db <- STRINGdb::STRINGdb$new(version="11.5", species=9606, # 9606 is the taxonomy ID for Homo sapiens
+  string_db <- STRINGdb::STRINGdb$new(version="11.5", species=anno_organism_get()$taxonomy_id, # NCBI taxonomy id of the organism of the run
     score_threshold=400, input_directory="")
 
   for(id in seq_len(nrow(inference_detail)))

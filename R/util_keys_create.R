@@ -76,7 +76,9 @@ util_keys_create <- function(ssEnv, arguments)
   areas <- unique(c(arguments[["areas"]],"POSITION"))
   if ("ALL" %in% areas)
   {
-    keys_areas_subareas_default <- keys_areas_subareas_default
+    # every area the assembly supports: none without a reference source on it
+    run_build <- if (length(arguments[["genome_build"]]) == 1L) arguments[["genome_build"]] else ssEnv$genome_build
+    keys_areas_subareas_default <- keys_areas_subareas_default[!keys_areas_subareas_default$AREA %in% anno_areas_unavailable(run_build), ]
     arguments[["areas"]] <- NULL
   }
   else
