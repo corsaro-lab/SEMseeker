@@ -6,13 +6,17 @@
 #' selector followed by selection value,
 #' @param probe_features probe_features detail from 27 to EPIC illumina dataset
 #' @param signal_thresholds thresholds defined to calculate epimutations
+#' @param left_out_ids character vector of the samples with thresholds of their
+#'   own (a leave_one_out run); empty, the default, when every sample is judged
+#'   on the common thresholds. Each sample reads its pair through
+#'   sem_thresholds_for_sample().
 #' @return files into the result folder with pivot table and bedgraph.
 #'   A BANNER is logged once per batch before the per-sample loop showing:
 #'   input_positions, beta_range_positions, covered_by_inner_join - allows
 #'   immediate audit of cross-run coverage (e.g. Nanopore sample vs Illumina reference).
 #' @importFrom doRNG %dorng%
 #'
-sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, probe_features) {
+sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, probe_features, left_out_ids = character(0)) {
 
   ssEnv <- core_get_session_info()
   # #
@@ -94,7 +98,8 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
     "progression_index", "progression", "progressor_uuid", "owner_session_uuid", "trace","sem_signal_single_sample",
     "core_get_session_info","io_bed_file_name","signal_thresholds","core_update_session_info","anno_normalize_chr","io_signal_figure",
     "existing_signal_mean","existing_mut_hyper","existing_mut_hypo","existing_deltas_hypo","existing_deltar_hypo",
-    "dir_known_signal_mean","dir_known_mut_hyper","dir_known_mut_hypo","dir_known_deltas_hypo","dir_known_deltar_hypo")
+    "dir_known_signal_mean","dir_known_mut_hyper","dir_known_mut_hypo","dir_known_deltas_hypo","dir_known_deltar_hypo",
+    "left_out_ids","sem_thresholds_for_sample")
   i <- 1
 
   for(i in seq_len(nrow(sample_sheet))) {
@@ -210,14 +215,17 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
       colnames(signal_values) <- c("CHR", "START", "END", "VALUE")
       signal_values$CHR <- anno_normalize_chr(signal_values$CHR, "internal")
 
+      # The pair that judges this sample: its own when it was left out of the
+      # Reference, the common one otherwise (the same table, not a copy).
+      sample_thresholds <- sem_thresholds_for_sample(signal_thresholds, local_sample_detail$Sample_ID, left_out_ids)
       if (need_mut_hyper)
-        sem_analyze_single_sample( values = signal_values,thresholds = signal_thresholds, figure="HYPER", sample_detail = local_sample_detail)
+        sem_analyze_single_sample( values = signal_values,thresholds = sample_thresholds, figure="HYPER", sample_detail = local_sample_detail)
       if (need_mut_hypo)
-        sem_analyze_single_sample( values = signal_values,thresholds = signal_thresholds, figure="HYPO", sample_detail = local_sample_detail)
+        sem_analyze_single_sample( values = signal_values,thresholds = sample_thresholds, figure="HYPO", sample_detail = local_sample_detail)
       if (need_deltas_hypo)
-        sem_delta_single_sample( values = signal_values,thresholds = signal_thresholds , sample_detail = local_sample_detail)
+        sem_delta_single_sample( values = signal_values,thresholds = sample_thresholds , sample_detail = local_sample_detail)
       if (need_deltar_hypo)
-        sem_deltar_single_sample ( values = signal_values, thresholds = signal_thresholds,sample_detail = local_sample_detail)
+        sem_deltar_single_sample ( values = signal_values, thresholds = sample_thresholds,sample_detail = local_sample_detail)
     }
 
     if(ssEnv$showprogress)

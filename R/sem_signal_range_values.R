@@ -19,10 +19,20 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, 
 
   ssEnv <- core_get_session_info()
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Starting signal thresholds calculation.")
-  cache_name <- if (length(left_out_ids) > 0L) c(batch_id, "signal_thresholds", "leave_one_out") else c(batch_id, "signal_thresholds")
-  thresholds_file_name <- io_file_path_build(ssEnv$result_folderData, cache_name, "parquet")
+  thresholds_file_name <- .sem_thresholds_cache_path(ssEnv$result_folderData, batch_id, leave_one_out = length(left_out_ids) > 0L)
+  # What these thresholds are computed from. A cache is reused only when it
+  # was computed from the same things: the name of the file says the mode, but
+  # not which samples made the Reference or were left out, nor the k of the
+  # fences, and a resumed run with a different Reference would otherwise judge
+  # its samples on the thresholds of the previous one without saying so.
+  identity <- sem_thresholds_identity(reference_ids  = colnames(populationMatrix),
+                                      left_out_ids   = left_out_ids,
+                                      reference_mode = .sem_thresholds_session_mode(ssEnv),
+                                      iqr_times      = ssEnv$iqrTimes,
+                                      signal_figure  = io_signal_figure())
   if(file.exists(thresholds_file_name))
   {
+    .sem_thresholds_identity_check(thresholds_file_name, identity)
     result <- io_read_parquet_frame(thresholds_file_name)
     return(result)
   }
@@ -84,6 +94,7 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, 
   result <- DBI::dbGetQuery(connection, sprintf('SELECT * EXCLUDE (PROBE) FROM (%s) AS annotation JOIN (%s) AS thresholds USING (PROBE) ORDER BY CHR, START, "END"',
                                                 dbplyr::sql_render(annotation_lazy), dbplyr::sql_render(thresholds_lazy)))
   io_write_frame_parquet(result, thresholds_file_name)
+  .sem_thresholds_identity_write(identity, thresholds_file_name)
 
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Thresholds defined for: ", nrow(result), " probe_features.")
   gc()
@@ -168,4 +179,161 @@ sem_thresholds_columns <- function(sample_id, left_out_ids = character(0)) {
     return(c(low  = paste0("signal_inferior_thresholds_without_", sample_id),
              high = paste0("signal_superior_thresholds_without_", sample_id)))
   c(low = "signal_inferior_thresholds", high = "signal_superior_thresholds")
+}
+
+
+#' The thresholds that judge one sample, under the names every consumer reads
+#'
+#' A sample left out of the Reference is judged on thresholds of its own,
+#' stored in columns of their own; every other sample on the common ones. The
+#' consumers read signal_inferior_thresholds and signal_superior_thresholds
+#' and nothing else, so the choice of the pair is made here, once, and not in
+#' each of them.
+#'
+#' @param thresholds data.frame of thresholds as written by
+#'   sem_signal_range_values(): CHR, START, END, the common pair and, for a
+#'   leave_one_out run, the pair of each left-out sample.
+#' @param sample_id character, the Sample_ID of the sample being judged.
+#' @param left_out_ids character vector of the samples with thresholds of their
+#'   own (empty, the default, when the run has none).
+#' @return thresholds itself for a sample without thresholds of its own;
+#'   otherwise a data.frame with CHR, START, END, the sample's own pair under
+#'   the names signal_inferior_thresholds and signal_superior_thresholds, and
+#'   signal_median_values, iqr, q1 and q3 when present, which describe the
+#'   whole Reference and not the Reference without the sample.
+#' @keywords internal
+#' @noRd
+sem_thresholds_for_sample <- function(thresholds, sample_id, left_out_ids = character(0)) {
+  if (!(sample_id %in% left_out_ids))
+    return(thresholds)
+  own_columns <- sem_thresholds_columns(sample_id, left_out_ids)
+  if (!all(own_columns %in% colnames(thresholds)))
+    stop("The thresholds table has no thresholds computed without ", sample_id, ".", call. = FALSE)
+  descriptive_columns <- intersect(c("CHR", "START", "END", "signal_median_values", "iqr", "q1", "q3"), colnames(thresholds))
+  sample_thresholds <- thresholds[, descriptive_columns, drop = FALSE]
+  sample_thresholds$signal_inferior_thresholds <- thresholds[[own_columns[["low"]]]]
+  sample_thresholds$signal_superior_thresholds <- thresholds[[own_columns[["high"]]]]
+  sample_thresholds
+}
+
+
+#' Open the thresholds of a run, with the samples that have their own
+#'
+#' The one reader of the thresholds cache for whoever comes after the
+#' population analysis (the charts, a reopened result folder). It opens the
+#' cache of the run's reference_mode and takes the left-out samples from what
+#' the cache records, never from its column names.
+#'
+#' @param batch_id the batch whose thresholds are read; 1, the default, is the
+#'   batch of a run that was not split.
+#' @return NULL when the folder has no thresholds; otherwise a list with
+#'   thresholds (the data.frame) and left_out_ids (character vector, empty
+#'   when no sample has thresholds of its own).
+#' @keywords internal
+#' @noRd
+sem_thresholds_read <- function(batch_id = 1) {
+  ssEnv <- core_get_session_info()
+  reference_mode <- .sem_thresholds_session_mode(ssEnv)
+  # A leave_one_out run without two-role samples writes the common file.
+  candidate_paths <- c(if (identical(reference_mode, "leave_one_out"))
+                         .sem_thresholds_cache_path(ssEnv$result_folderData, batch_id, leave_one_out = TRUE),
+                       .sem_thresholds_cache_path(ssEnv$result_folderData, batch_id, leave_one_out = FALSE))
+  cache_path <- candidate_paths[file.exists(candidate_paths)][1]
+  if (is.na(cache_path))
+    return(NULL)
+  recorded <- .sem_thresholds_identity_read(cache_path)
+  if (!is.null(recorded) && !identical(recorded$reference_mode, reference_mode))
+    stop("The thresholds in ", cache_path, " were computed with reference_mode = '", recorded$reference_mode,
+         "', and this session has '", reference_mode, "'.", call. = FALSE)
+  list(thresholds   = io_read_parquet_frame(cache_path),
+       left_out_ids = if (is.null(recorded)) character(0) else recorded$left_out_ids)
+}
+
+
+#' What a thresholds table is computed from
+#'
+#' @param reference_ids character vector, the Sample_ID of the columns of the
+#'   reference matrix.
+#' @param left_out_ids character vector, the samples with thresholds of their
+#'   own (empty when none).
+#' @param reference_mode "all" or "leave_one_out", the mode of the run.
+#' @param iqr_times numeric, the k of the fences (the session's iqrTimes).
+#' @param signal_figure character, the scale of the signal ("BETA" or "M").
+#' @return A list with the five fields, the two id vectors sorted, so two
+#'   identities compare equal when they describe the same computation.
+#' @keywords internal
+#' @noRd
+sem_thresholds_identity <- function(reference_ids, left_out_ids, reference_mode, iqr_times, signal_figure) {
+  list(reference_mode = as.character(reference_mode),
+       reference_ids  = sort(as.character(reference_ids)),
+       left_out_ids   = sort(as.character(left_out_ids)),
+       iqr_times      = as.numeric(iqr_times),
+       signal_figure  = as.character(signal_figure))
+}
+
+
+# The reference_mode of the open session; a session opened before the mode
+# existed computed its thresholds on the whole Reference. session_env: the
+# session environment of core_get_session_info().
+.sem_thresholds_session_mode <- function(session_env) {
+  if (is.null(session_env$reference_mode)) "all" else as.character(session_env$reference_mode)
+}
+
+# The parquet file of the thresholds of a batch. data_folder: the Data folder
+# of the result folder; batch_id: the batch; leave_one_out: TRUE for the file
+# that also carries the thresholds of the left-out samples.
+.sem_thresholds_cache_path <- function(data_folder, batch_id, leave_one_out) {
+  cache_name <- if (isTRUE(leave_one_out)) c(batch_id, "signal_thresholds", "leave_one_out") else c(batch_id, "signal_thresholds")
+  io_file_path_build(data_folder, cache_name, "parquet")
+}
+
+# The identity file beside a thresholds cache. cache_path: the parquet file.
+.sem_thresholds_identity_path <- function(cache_path) {
+  sub("\\.parquet$", "_IDENTITY.json", cache_path)
+}
+
+# Writes the identity next to its cache. identity: the list of
+# sem_thresholds_identity(); cache_path: the parquet file.
+.sem_thresholds_identity_write <- function(identity, cache_path) {
+  jsonlite::write_json(identity, .sem_thresholds_identity_path(cache_path), auto_unbox = TRUE, digits = NA, pretty = TRUE)
+  invisible(NULL)
+}
+
+# The identity recorded next to a cache, or NULL for a cache written before
+# identities existed. cache_path: the parquet file.
+.sem_thresholds_identity_read <- function(cache_path) {
+  identity_path <- .sem_thresholds_identity_path(cache_path)
+  if (!file.exists(identity_path))
+    return(NULL)
+  recorded <- jsonlite::read_json(identity_path, simplifyVector = TRUE)
+  # An empty JSON array comes back as an empty list: the ids are character.
+  for (id_field in c("reference_ids", "left_out_ids"))
+    recorded[[id_field]] <- as.character(unlist(recorded[[id_field]]))
+  sem_thresholds_identity(recorded$reference_ids, recorded$left_out_ids, recorded$reference_mode,
+                          recorded$iqr_times, recorded$signal_figure)
+}
+
+# Stops when a cache was computed from something else than this run asks for.
+# A cache without an identity was written before identities existed: it is
+# kept, as before, and given this run's identity, with a warning in the log.
+# cache_path: the parquet file; identity: the identity of this run.
+.sem_thresholds_identity_check <- function(cache_path, identity) {
+  recorded <- .sem_thresholds_identity_read(cache_path)
+  if (is.null(recorded)) {
+    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"), " The thresholds in ", cache_path,
+                   " record nothing about how they were computed; they are reused as before and this run's ",
+                   "Reference, left-out samples, iqrTimes and scale are recorded for them.")
+    .sem_thresholds_identity_write(identity, cache_path)
+    return(invisible(NULL))
+  }
+  differing_fields <- names(identity)[!vapply(names(identity), function(field) identical(recorded[[field]], identity[[field]]), logical(1))]
+  if (length(differing_fields) > 0L) {
+    describe <- function(value) if (length(value) == 0L) "none" else paste(value, collapse = ", ")
+    details <- vapply(differing_fields, function(field)
+      paste0(field, ": cached ", describe(recorded[[field]]), "; this run ", describe(identity[[field]])), character(1))
+    stop("The thresholds in ", cache_path, " were computed from something else than this run asks for (",
+         paste(details, collapse = "; "), "). The results in this folder were judged on them: use another ",
+         "result folder, or start_fresh = TRUE.", call. = FALSE)
+  }
+  invisible(NULL)
 }

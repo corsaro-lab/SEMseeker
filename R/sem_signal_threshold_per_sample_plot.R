@@ -111,15 +111,20 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
 # per study by the population analysis, so this is a lookup and not a
 # computation: a chart must never recompute a threshold, because a threshold
 # recomputed on a different sample set is a different threshold.
+#
+# The file is opened by sem_thresholds_read(), which knows the reference_mode of
+# the run: a leave_one_out run writes its thresholds to a file of its own, and
+# this lookup used to open the common file by name, so on such a run it found
+# nothing and the chart was never drawn. A sample left out of the Reference was
+# judged on fences of its own, and the chart has to show those, not the common
+# ones: they come back in per_sample.
 .sem_probe_thresholds_get <- function(probe) {
 
-  ssEnv <- core_get_session_info()
-  thresholds_file <- io_file_path_build(ssEnv$result_folderData,
-                                        "1_signal_thresholds", "parquet")
-  if (!file.exists(thresholds_file))
+  thresholds_read <- sem_thresholds_read()
+  if (is.null(thresholds_read))
     return(NULL)
 
-  thresholds <- io_read_parquet_frame(thresholds_file)
+  thresholds <- thresholds_read$thresholds
   # The thresholds are indexed by coordinates, like every other result.
   position <- io_probe_id_to_coord(probe)
   row_index <- which(as.character(thresholds$CHR) == position$CHR & as.integer(thresholds$START) == position$START)
@@ -127,11 +132,17 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
     return(NULL)
 
   row <- thresholds[row_index[1], , drop = FALSE]
-  list(superior = as.numeric(row$signal_superior_thresholds),
-       inferior = as.numeric(row$signal_inferior_thresholds),
-       median   = as.numeric(row$signal_median_values),
-       q1       = as.numeric(row$q1),
-       q3       = as.numeric(row$q3))
+  left_out_ids <- thresholds_read$left_out_ids
+  own_fences <- lapply(left_out_ids, function(sample_id) sem_thresholds_for_sample(row, sample_id, left_out_ids))
+  list(superior   = as.numeric(row$signal_superior_thresholds),
+       inferior   = as.numeric(row$signal_inferior_thresholds),
+       median     = as.numeric(row$signal_median_values),
+       q1         = as.numeric(row$q1),
+       q3         = as.numeric(row$q3),
+       per_sample = data.frame(SAMPLE = as.character(left_out_ids),
+                               LOW    = vapply(own_fences, function(fences) as.numeric(fences$signal_inferior_thresholds), numeric(1)),
+                               HIGH   = vapply(own_fences, function(fences) as.numeric(fences$signal_superior_thresholds), numeric(1)),
+                               stringsAsFactors = FALSE))
 }
 
 # The drawing of the threshold chart, separated from the door that reads and
@@ -142,19 +153,35 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
                                             show_labels = TRUE,
                                             label_font_size = 3) {
 
-  class_of_sample <- ifelse(signal$VALUE > envelope$superior, "Hyper",
-                      ifelse(signal$VALUE < envelope$inferior, "Hypo",
+  # Each sample is judged on the fences that judged it in the run: the common
+  # ones, or, for a sample left out of the Reference, its own (per_sample).
+  sample_inferior <- rep(envelope$inferior, nrow(signal))
+  sample_superior <- rep(envelope$superior, nrow(signal))
+  own_fences <- envelope$per_sample
+  has_own_fences <- rep(FALSE, nrow(signal))
+  if (!is.null(own_fences) && nrow(own_fences) > 0L) {
+    own_index <- match(signal$SAMPLE, own_fences$SAMPLE)
+    has_own_fences <- !is.na(own_index)
+    sample_inferior[has_own_fences] <- own_fences$LOW[own_index[has_own_fences]]
+    sample_superior[has_own_fences] <- own_fences$HIGH[own_index[has_own_fences]]
+  }
+
+  class_of_sample <- ifelse(signal$VALUE > sample_superior, "Hyper",
+                      ifelse(signal$VALUE < sample_inferior, "Hypo",
                              "Non-outlier"))
-  references <- as.character(
-    sample_sheet$Sample_ID[sample_sheet$Sample_Group == "Reference"])
+  # A sample also in a study group is judged, in either reference_mode, like
+  # in the run; only the pure reference samples are not.
+  reference_ids <- as.character(sample_sheet$Sample_ID[sample_sheet$Sample_Group == "Reference"])
+  study_ids     <- as.character(sample_sheet$Sample_ID[sample_sheet$Sample_Group != "Reference"])
+  references    <- setdiff(reference_ids, study_ids)
   class_of_sample[signal$SAMPLE %in% references] <- "Reference"
 
   is_excursion <- class_of_sample %in% c("Hyper", "Hypo")
 
   # The segment starts at the threshold that was crossed, so its length IS the
   # excursion, and a sample inside the envelope gets no segment at all.
-  baseline <- ifelse(class_of_sample == "Hyper", envelope$superior,
-               ifelse(class_of_sample == "Hypo", envelope$inferior,
+  baseline <- ifelse(class_of_sample == "Hyper", sample_superior,
+               ifelse(class_of_sample == "Hypo", sample_inferior,
                       signal$VALUE))
 
   plot_data <- data.frame(
@@ -173,6 +200,13 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
     COLOUR = c("black", "red", "red", "red", "red"),
     LINETYPE = "dashed",
     stringsAsFactors = FALSE)
+  # When some sample was judged on fences of its own, the upper and lower
+  # limits are no longer one value for the whole chart: they are drawn below
+  # as a broken line, and the straight ones would show fences that judged
+  # nobody in those columns. Median, Q1 and Q3 stay: they describe the whole
+  # Reference.
+  if (any(has_own_fences))
+    reference_lines <- reference_lines[-c(2L, 3L), , drop = FALSE]   # the Upper and Lower Limit rows above
   reference_lines <- reference_lines[is.finite(reference_lines$VALUE), ,
                                      drop = FALSE]
 
@@ -186,8 +220,8 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
   # available to every device. The number is quoted so plotmath prints it as
   # written, 1.5e-01, instead of reading it as 0.15.
   distance <- ifelse(class_of_sample == "Hyper",
-                     signal$VALUE - envelope$superior,
-                     envelope$inferior - signal$VALUE)
+                     signal$VALUE - sample_superior,
+                     sample_inferior - signal$VALUE)
   annotations <- data.frame(
     X = signal$SAMPLE[is_excursion],
     VALUE = signal$VALUE[is_excursion],
@@ -196,7 +230,7 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
     COLOUR = palette[class_of_sample[is_excursion]],
     stringsAsFactors = FALSE)
 
-  .plot_lollipop_build(
+  plot_object <- .plot_lollipop_build(
     plot_data, x_label = "Sample", y_label = "Signal",
     class_colours = palette,
     reference_lines = reference_lines,
@@ -204,4 +238,28 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
     annotations_parse = TRUE,
     label_font_size = label_font_size,
     title = paste("Signal against the reference envelope at", probe))
+
+  # With fences of its own for some sample, each limit is a broken line: one
+  # level per sample column, the fences that judged that sample, so every
+  # excursion is read against its own threshold. The columns sit at the
+  # positions 1, 2, ... of the discrete axis, in the order of the chart; each
+  # level spans its whole column, from i - 0.5 to i + 0.5, the last one closed
+  # by a repeated point.
+  if (any(has_own_fences)) {
+    column_edges <- c(seq_len(nrow(signal)) - 0.5, nrow(signal) + 0.5)
+    fence_steps <- rbind(
+      data.frame(X = column_edges, VALUE = c(sample_superior, utils::tail(sample_superior, 1L)), FENCE = "Upper Limit", stringsAsFactors = FALSE),
+      data.frame(X = column_edges, VALUE = c(sample_inferior, utils::tail(sample_inferior, 1L)), FENCE = "Lower Limit", stringsAsFactors = FALSE))
+    fence_steps <- fence_steps[is.finite(fence_steps$VALUE), , drop = FALSE]
+    plot_object <- plot_object +
+      ggplot2::geom_step(data = fence_steps, ggplot2::aes(x = .data$X, y = .data$VALUE, group = .data$FENCE),
+                         direction = "hv", colour = "red", linetype = "dashed", linewidth = 0.3, inherit.aes = FALSE) +
+      ggplot2::labs(subtitle = "Red broken lines: the limits that judged each sample")
+    first_levels <- fence_steps[fence_steps$X == min(fence_steps$X), , drop = FALSE]
+    if (show_labels && nrow(first_levels) > 0L)
+      plot_object <- plot_object +
+        ggplot2::geom_text(data = first_levels, ggplot2::aes(x = .data$X, y = .data$VALUE, label = .data$FENCE),
+                           colour = "red", hjust = -0.1, vjust = -0.4, size = label_font_size, inherit.aes = FALSE)
+  }
+  plot_object
 }

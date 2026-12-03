@@ -1,5 +1,24 @@
 # semseeker 0.99.7 (development)
 
+## Bug fixes
+
+- **`sem_signal_threshold_per_sample_plot()` draws the limits that judged each
+  sample.** On a run with `reference_mode = "leave_one_out"` the chart looked
+  for the thresholds file of the other mode and drew nothing. It now opens the
+  thresholds of the run's mode. When some sample was judged on the Reference
+  without itself, the upper and lower limits are drawn as broken lines, one
+  level per sample, and the excursion of each sample is measured against its
+  own limits. A sample that is both in the Reference and in a study group is
+  drawn as a judged sample, as the analysis treats it, and no longer as a
+  reference sample.
+- **A thresholds cache is reused only for the run it was computed for.** The
+  cache now records the reference mode, the Reference samples, the samples
+  left out, `iqrTimes` and the signal scale. A later run on the same result
+  folder that differs in any of them stops and names the difference, instead
+  of judging its samples on thresholds computed from another Reference. A
+  cache written by an earlier version is reused as before and records the
+  identity of the run that reuses it.
+
 ## Documentation
 
 - **The association vignette teaches the request the package accepts.** Its
