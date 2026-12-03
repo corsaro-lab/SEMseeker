@@ -3,6 +3,10 @@
 #' Returns a \code{data.frame} of CpG probe coordinates and feature annotations
 #' for the requested area/subarea combination.
 #'
+#' For \strong{EPIC v2} and \strong{MSA} data (K935/MSA), the manifest only
+#' places each probe on its hg38 coordinate; semantic areas are built on the
+#' assembly as for WGBS (see below), never from the manufacturer's labels.
+#'
 #' For \strong{Illumina} data (K850/K450/K27), annotations are built from
 #' Bioconductor array annotation packages (see \code{\link{anno_probe_annotation_build}})
 #' and cached in the session environment.
@@ -111,42 +115,7 @@ anno_probe_features_get <- function(area_subarea) {
     }
 
     # --- Semantic areas via anno_area_granges_build() + findOverlaps() ---
-    for (pkg in c("GenomicRanges", "IRanges", "S4Vectors")) {
-      if (!requireNamespace(pkg, quietly = TRUE))
-        stop("Package '", pkg, "' is required for WGBS/LONGREAD area analysis.\n",
-             "Install: BiocManager::install(c('GenomicRanges','IRanges','S4Vectors'))")
-    }
-
-    # Build GRanges for the CpG positions (seqnames need "chr" prefix for TxDb)
-    cpg_gr <- GenomicRanges::GRanges(
-      seqnames = paste0("chr", pos$CHR),
-      ranges   = IRanges::IRanges(pos$START, pos$START)
-    )
-
-    # Build area GRanges (cached after first call per session)
-    area_gr <- anno_area_granges_build(area_subarea,
-                                  genome_build = ssEnv$genome_build)
-
-    # Assign each CpG to its overlapping area (ignore strand for methylation)
-    hits <- GenomicRanges::findOverlaps(cpg_gr, area_gr,
-                                        ignore.strand = TRUE)
-
-    q_hits <- S4Vectors::queryHits(hits)
-    s_hits <- S4Vectors::subjectHits(hits)
-
-    probe_features <- data.frame(
-      PROBE = probe_ids[q_hits],
-      CHR   = pos$CHR[q_hits],
-      START = pos$START[q_hits],
-      END   = pos$END[q_hits],
-      stringsAsFactors = FALSE
-    )
-    probe_features[[area_subarea]] <-
-      as.character(GenomicRanges::mcols(area_gr)$label[s_hits])
-
-    if (nrow(probe_features) == 0)
-      core_log_event("WARNING: no CpG positions overlap area '", area_subarea,
-                "' for genome_build = '", ssEnv$genome_build, "'.")
+    probe_features <- .anno_areas_from_assembly(probe_ids, pos$CHR, pos$START, pos$END, area_subarea, ssEnv$genome_build)
 
     if (isTRUE(ssEnv$sex_chromosome_remove))
       probe_features <- probe_features[
@@ -173,6 +142,13 @@ anno_probe_features_get <- function(area_subarea) {
   if (grepl("CHR", area_subarea) || grepl("PROBE", area_subarea)) {
     probe_features <- dplyr::distinct(
       probe_features[, c(ssEnv$tech, "PROBE", "CHR", "START", "END")])
+  } else if (ssEnv$tech %in% .ANNO_AREAS_FROM_ASSEMBLY) {
+    # the manifest gives the coordinate of each probe and nothing else: the
+    # area is built from the reference sources of the assembly, as for
+    # sequencing data (see .ANNO_AREAS_FROM_ASSEMBLY).
+    probe_features <- .anno_areas_from_assembly(probe_features$PROBE, probe_features$CHR, probe_features$START,
+                                                probe_features$END, area_subarea, ssEnv$genome_build)
+    probe_features[[ssEnv$tech]] <- TRUE
   } else {
     cols_needed <- c(ssEnv$tech, "PROBE", "CHR", "START", "END", area_subarea)
     cols_needed <- intersect(cols_needed, colnames(probe_features))
@@ -208,4 +184,47 @@ anno_probe_features_get <- function(area_subarea) {
       !(probe_features$CHR %in% c("X", "Y")), ]
 
   return(probe_features)
+}
+
+#' Assign positions to the regions of one area class, built on the assembly
+#'
+#' The regions come from the reference sources of the assembly
+#' (\code{anno_area_granges_build()}: TxDb gene models, UCSC islands), never
+#' from a manufacturer's labels. A position inside several regions of the class
+#' (two overlapping genes) gets one row per region.
+#'
+#' @param probe_ids identifiers of the positions: synthetic \code{CHR_START} ids
+#'   for sequencing data, base probe ids for an array.
+#' @param chr chromosomes without the \code{"chr"} prefix, one per id.
+#' @param start,end coordinates (1-based, inclusive) on \code{genome_build},
+#'   one per id.
+#' @param area_subarea the class, e.g. \code{"GENE_BODY"} or \code{"ISLAND_N_SHORE"}.
+#' @param genome_build the assembly of the run.
+#' @return A data.frame with \code{PROBE}, \code{CHR}, \code{START},
+#'   \code{END} and a column named \code{area_subarea} holding the region label;
+#'   only positions inside at least one region.
+#' @keywords internal
+.anno_areas_from_assembly <- function(probe_ids, chr, start, end, area_subarea, genome_build) {
+  for (pkg in c("GenomicRanges", "IRanges", "S4Vectors")) {
+    if (!requireNamespace(pkg, quietly = TRUE))
+      stop("Package '", pkg, "' is required to build areas on the assembly.\n",
+           "Install: BiocManager::install(c('GenomicRanges','IRanges','S4Vectors'))")
+  }
+
+  # seqnames need the "chr" prefix of the TxDb and UCSC sources
+  position_ranges <- GenomicRanges::GRanges(seqnames = paste0("chr", chr), ranges = IRanges::IRanges(start, start))
+  area_ranges <- anno_area_granges_build(area_subarea, genome_build = genome_build)
+
+  # strand ignored: methylation is read on both strands
+  hits <- GenomicRanges::findOverlaps(position_ranges, area_ranges, ignore.strand = TRUE)
+  position_hits <- S4Vectors::queryHits(hits)
+  region_hits <- S4Vectors::subjectHits(hits)
+
+  probe_features <- data.frame(PROBE = probe_ids[position_hits], CHR = chr[position_hits], START = start[position_hits],
+                               END = end[position_hits], stringsAsFactors = FALSE)
+  probe_features[[area_subarea]] <- as.character(GenomicRanges::mcols(area_ranges)$label[region_hits])
+
+  if (nrow(probe_features) == 0L)
+    core_log_event("WARNING: no CpG positions overlap area '", area_subarea, "' for genome_build = '", genome_build, "'.")
+  probe_features
 }

@@ -21,6 +21,10 @@ Returns a \code{data.frame} of CpG probe coordinates and feature annotations
 for the requested area/subarea combination.
 }
 \details{
+For \strong{EPIC v2} and \strong{MSA} data (K935/MSA), the manifest only
+places each probe on its hg38 coordinate; semantic areas are built on the
+assembly as for WGBS (see below), never from the manufacturer's labels.
+
 For \strong{Illumina} data (K850/K450/K27), annotations are built from
 Bioconductor array annotation packages (see \code{\link{anno_probe_annotation_build}})
 and cached in the session environment.

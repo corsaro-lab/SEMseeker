@@ -320,7 +320,8 @@ core_result_folder_genome_build <- function(result_folder) {
 #'       \code{start_fresh} included. Stored in \code{ssEnv$genome_build} and
 #'       written to session provenance metadata.}
 #'     \item{\code{tech}}{override technology auto-detection: \code{"K850"},
-#'       \code{"K450"}, \code{"K27"}, \code{"WGBS"}, \code{"LONGREAD"}.
+#'       \code{"K935"} (EPIC v2), \code{"MSA"}, \code{"K450"}, \code{"K27"},
+#'       \code{"WGBS"}, \code{"LONGREAD"}.
 #'       Required for long-read data because LONGREAD cannot be distinguished from
 #'       WGBS by probe-ID pattern alone.  Example:
 #'       \code{core_init_env(folder, tech = "LONGREAD", genome_build = "hg38")}}

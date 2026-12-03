@@ -274,7 +274,7 @@ key_col_value <- function(aggregation) {
     CHR   = "regexp_replace(CHR, '^(?i)chr', '') AS CHR",
     quote_name(cl)), character(1))
   features_query <- sprintf("SELECT %s FROM (%s) AS features", paste(feature_select, collapse = ", "), features_query)
-  annotation_columns <- c("PROBE", "CHR", "START", "END", "K27", "K450", "K850")
+  annotation_columns <- c("PROBE", "CHR", "START", "END", anno_array_flag_columns())
 
   if (identical(scope, "SAMPLE")) {
     # SELECT ONLY. The positions of the class, each one once: a probe annotated

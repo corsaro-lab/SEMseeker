@@ -1,5 +1,22 @@
 # semseeker 0.99.7 (development)
 
+## New features
+
+- **Illumina EPIC v2 and Methylation Screening Array (MSA).** Both arrays are
+  recognised from their probe IDs, under the technology keys `"K935"` and
+  `"MSA"`, and annotated from their Bioconductor packages
+  (`IlluminaHumanMethylationEPICv2anno.20a1.hg38`,
+  `IlluminaHumanMethylationMSAanno.ilm10a1.hg38`, both suggested). Their
+  manifests are on hg38, so a run on either array works on hg38. EPIC v2
+  probe IDs are accepted with or without the manifest suffix
+  (`cg25324105_BC11`); the replicate probes of one locus are averaged into
+  one value under the base ID, the one the 450k and EPIC v1 use. Before this
+  version an EPIC v2 matrix was read as sequencing data.
+- **Arrays on different assemblies are refused in one run.** A list of inputs
+  mixing EPIC v1 (hg19) and EPIC v2 (hg38) stops before any folder is
+  created; when every probe ID of an input exists on both arrays, the run
+  asks for `tech` or `genome_build` instead of guessing.
+
 ## Bug fixes
 
 - **`sem_signal_threshold_per_sample_plot()` draws the limits that judged each

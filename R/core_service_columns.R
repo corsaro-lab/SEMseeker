@@ -22,7 +22,7 @@ core_service_columns <- function() {
     # probe and area identifiers
     "PROBE", "PROBE_WHOLE", "AREA",
     # array membership flags, in both spellings the manifests use
-    "K27", "K450", "K850", "k27", "k450", "k850",
+    anno_array_flag_columns(),
     # sample identity
     "Sample_ID", "Sample_Group"
   )

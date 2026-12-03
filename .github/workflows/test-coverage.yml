@@ -82,8 +82,11 @@ jobs:
               "IlluminaHumanMethylationEPICanno.ilm10b4.hg19",
               "IlluminaHumanMethylation450kanno.ilmn12.hg19",
               "IlluminaHumanMethylation27kanno.ilmn12.hg19",
+              "IlluminaHumanMethylationEPICv2anno.20a1.hg38",
+              "IlluminaHumanMethylationMSAanno.ilm10a1.hg38",
               "AnnotationHub",
               "TxDb.Hsapiens.UCSC.hg19.knownGene",
+              "TxDb.Hsapiens.UCSC.hg38.knownGene",
               # Not optional: it is what turns the Entrez keys of TxDb into the
               # gene symbols the Illumina path uses, so both backends name a gene
               # the same way. test-anno_area_granges_build.R

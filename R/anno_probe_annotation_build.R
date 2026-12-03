@@ -17,8 +17,9 @@
 #'   \code{ISLAND_*}          \tab recoded from \code{Relation_to_Island}      \cr
 #' }
 #'
-#' @param tech Character scalar: one of \code{"K27"}, \code{"K450"}, or
-#'   \code{"K850"}.
+#' @param tech Character scalar: one of \code{"K27"}, \code{"K450"},
+#'   \code{"K850"}, \code{"K935"} (EPIC v2) or \code{"MSA"}. The rows are keyed
+#'   by base probe id: EPIC v2 replicates of one locus become one row.
 #' @param force Logical: if \code{TRUE}, rebuild the cache even when a cached
 #'   version already exists.
 #'
@@ -121,6 +122,9 @@
 # the request would otherwise ask for a column the table does not carry and the
 # run would stop on an undefined column, far from the change that caused it.
 .anno_probe_schema <- function(tech) {
+  # coordinates only where the areas come from the assembly (see .ANNO_AREAS_FROM_ASSEMBLY)
+  if (tech %in% .ANNO_AREAS_FROM_ASSEMBLY)
+    return(c("PROBE", "CHR", "START", "END", tech))
   c("PROBE", "CHR", "START", "END", tech,
     "GENE_BODY", "GENE_TSS200", "GENE_TSS1500", "GENE_1STEXON",
     "GENE_5UTR", "GENE_3UTR", "GENE_EXONBND", "GENE_WHOLE", "GENE_PROMOTER",
@@ -244,7 +248,10 @@ anno_probe_annotation_build <- function(tech, force = FALSE) {
   anno_df <- .anno_pkg_to_df(pkg)
 
   # ---- PROBE, CHR, START, END ----
-  anno_df$PROBE <- rownames(anno_df)
+  # base ids: the EPIC v2 replicates of one locus share one coordinate and
+  # become one row, keyed as the signal is (see anno_replicates_collapse()).
+  anno_df$PROBE <- anno_probe_id_base(rownames(anno_df))
+  anno_df <- anno_df[!duplicated(anno_df$PROBE), , drop = FALSE]
   anno_df$CHR   <- sub("^chr", "", as.character(anno_df$chr))
   anno_df$START <- as.integer(anno_df$pos)
   anno_df$END   <- as.integer(anno_df$pos)
@@ -259,7 +266,8 @@ anno_probe_annotation_build <- function(tech, force = FALSE) {
   # island context. The helpers are pure (no annotation-package access), so
   # each area's recoding is unit-tested without an Illumina package. CHR needs
   # no column: its region is the chromosome, which every row already carries.
-  col_groups <- c(
+  # None where the areas come from the assembly (see .ANNO_AREAS_FROM_ASSEMBLY).
+  col_groups <- if (tech %in% .ANNO_AREAS_FROM_ASSEMBLY) list() else c(
     .anno_gene_columns(anno_df$UCSC_RefGene_Group, anno_df$UCSC_RefGene_Name),
     .anno_island_columns(anno_df$Relation_to_Island, anno_df$Islands_Name,
                     anno_df$CHR, anno_df$START)

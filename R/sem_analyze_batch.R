@@ -275,6 +275,12 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   signal_data <- as.data.frame(signal_data)
   ssEnv <- core_get_meth_tech(signal_data)
   ssEnv <- core_get_session_info()
+  # after the detection, which reads the replicate suffixes as evidence of the
+  # array: one value per locus from here on (see anno_replicates_collapse()).
+  signal_data <- anno_replicates_collapse(signal_data)
+  if (attr(signal_data, "replicates_collapsed") > 0L)
+    core_log_event("JOURNAL: ", attr(signal_data, "replicates_collapsed"), " replicate probe rows collapsed by mean onto ",
+                   nrow(signal_data), " base probe ids.")
 
   core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " I will work on:", nrow(signal_data), " PROBES.")

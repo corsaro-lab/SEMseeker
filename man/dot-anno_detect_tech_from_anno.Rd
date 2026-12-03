@@ -4,22 +4,36 @@
 \alias{.anno_detect_tech_from_anno}
 \title{Detect Illumina array technology by probe-ID overlap}
 \usage{
-.anno_detect_tech_from_anno(probe_ids)
+.anno_detect_tech_from_anno(probe_ids, genome_build = NULL)
 }
 \arguments{
 \item{probe_ids}{Character vector of probe identifiers from the signal matrix.}
+
+\item{genome_build}{the assembly the user declared, or \code{NULL}; used
+only to break a tie between manifests of different assemblies.}
 }
 \value{
-Named integer vector of overlap counts, or \code{""} if no packages
-  are available.
+The technology key, or \code{""} when no installed package holds any
+  of the ids.
 }
 \description{
-Queries each installed annotation package and counts how many probe IDs
-from \code{probe_ids} are present in each array's probe list.  Returns the
-technology key (\code{"K27"}, \code{"K450"}, or \code{"K850"}) with the
-highest overlap count.
+Counts how many base ids of \code{probe_ids} each installed annotation
+package holds and returns the technology key that holds the most. The
+comparison runs on base ids, so a matrix whose EPIC v2 replicates were
+already collapsed is still recognised.
 }
 \details{
-Returns \code{""} if none of the annotation packages are installed.
+Ids with the replicate suffix come only from arrays whose manifests carry
+it, never from the 27K, 450K or EPIC v1, so those three are excluded before
+counting.
+
+A tie between manifests of the same assembly goes to the first in
+\code{.ANNO_PKGS}, as it always did (a 450K subset is also an EPIC subset). A
+tie between manifests of different assemblies is broken by the declared
+\code{genome_build}, and refused without it: the ids alone cannot tell an
+EPIC v1 run (hg19) from an EPIC v2 run (hg38) when every id is on both
+arrays, and a guess would place every probe on the wrong coordinates. The
+declared assembly never overrides a count: an EPIC v1 matrix declared hg38
+is still detected as EPIC v1, and the caller refuses the mismatch.
 }
 \keyword{internal}

@@ -243,7 +243,9 @@
 #' @noRd
 .enrich_gene_coordinates <- function(genes, tech) {
 
-  probe_annotation <- anno_probe_annotation_build(tech)
+  # GENE_WHOLE is a manifest column only where the manifest labels regions;
+  # elsewhere it is built on the assembly by the area getter.
+  probe_annotation <- if (tech %in% .ANNO_AREAS_FROM_ASSEMBLY) anno_probe_features_get("GENE_WHOLE") else anno_probe_annotation_build(tech)
   if (is.null(probe_annotation) || nrow(probe_annotation) == 0L)
     return(NULL)
 

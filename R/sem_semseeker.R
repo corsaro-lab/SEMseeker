@@ -28,16 +28,22 @@
 #' @param input_type One of \code{"auto"} (default), \code{"bedmethyl"},
 #'   \code{"coord_df"}, \code{"matrix"}. When \code{"auto"}, the type is
 #'   inferred from the object class / file extension.
-#' @param tech Optional technology label (\code{"K850"}, \code{"K450"},
-#'   \code{"K27"}, \code{"WGBS"}, \code{"LONGREAD"}). If \code{NULL} (default)
-#'   it is auto-detected downstream by \code{core_get_meth_tech()}.
+#' @param tech Optional technology label (\code{"K850"} EPIC v1,
+#'   \code{"K935"} EPIC v2, \code{"MSA"} Methylation Screening Array,
+#'   \code{"K450"}, \code{"K27"}, \code{"WGBS"}, \code{"LONGREAD"}). If
+#'   \code{NULL} (default) it is auto-detected from the probe ids by
+#'   \code{core_get_meth_tech()}. EPIC v2 ids may come with or without the
+#'   replicate suffix (\code{"cg25324105_BC11"}): replicate probes of one locus
+#'   are collapsed onto the base id by their mean, so an EPIC v2 run reports
+#'   the same probe ids as the 450k and EPIC v1.
 #' @param genome_build Reference assembly of the coordinates: \code{"hg19"},
 #'   \code{"hg38"}, \code{"mm10"} or \code{"legacy"}. A run works on one
 #'   assembly, which names every pivot and is recorded in the session. For
 #'   coordinate inputs (bedmethyl files, WGBS or long-read data frames) only
 #'   whoever aligned the reads knows it, so it has no default and must be given.
 #'   For an Illumina matrix it is the assembly of the array manifest (hg19 for
-#'   the 27k, 450k and EPIC manifests) and can be omitted; a different value is
+#'   the 27k, 450k and EPIC v1 manifests, hg38 for the EPIC v2 and MSA
+#'   manifests) and can be omitted; a different value is
 #'   refused, because the probe coordinates would keep the manifest's assembly
 #'   while the areas were built on the declared one. A result folder keeps the
 #'   assembly of its first run for good: a later run on the same folder that
@@ -245,10 +251,26 @@ semseeker <- function(input,
          "the reads were aligned to, e.g. genome_build = 'hg38'.", call. = FALSE)
 
   if (any(source_kinds == "illumina")) {
-    manifests <- if (!is.null(tech) && tech %in% names(.ANNO_PKGS)) .ANNO_PKGS[[tech]] else unname(.ANNO_PKGS)
+    # the manifest of each Illumina source, from tech when declared, else from
+    # its probe ids: the 450K and EPIC v1 manifests are hg19, the EPIC v2 and
+    # MSA manifests hg38, and the run works on the assembly of its manifest.
+    manifests <- if (!is.null(tech) && tech %in% names(.ANNO_PKGS)) {
+      .ANNO_PKGS[[tech]]
+    } else {
+      source_techs <- vapply(sources[source_kinds == "illumina"], function(one_input) {
+        row_ids <- if (is.data.frame(one_input) && "PROBE" %in% colnames(one_input)) one_input$PROBE else rownames(one_input)
+        .anno_detect_tech_from_anno(row_ids, genome_build)
+      }, character(1))
+      if (any(source_techs == ""))
+        stop("no installed Illumina annotation package holds the probe ids of the input; install the manifest of the ",
+             "array (for instance BiocManager::install('", .ANNO_PKGS[["K935"]], "') for EPIC v2), or declare tech.",
+             call. = FALSE)
+      unname(.ANNO_PKGS[unique(source_techs)])
+    }
     manifest_build <- unique(.anno_pkg_genome_build(manifests))
     if (length(manifest_build) != 1L)
-      stop("the Illumina manifests disagree on the assembly; declare tech so that one manifest is used.", call. = FALSE)
+      stop("the Illumina sources come from arrays on different assemblies (", paste(manifests, collapse = ", "),
+           "); run each assembly separately, since probe coordinates do not cross assemblies.", call. = FALSE)
     if (!is.null(genome_build) && !identical(genome_build, manifest_build))
       stop("genome_build = '", genome_build, "' does not match the Illumina manifest (",
            paste(manifests, collapse = ", "), "), whose coordinates are ", manifest_build,
@@ -302,7 +324,6 @@ semseeker <- function(input,
   if (!identical(source_type, "matrix"))
     return("coordinates")
   # a matrix keyed by CHR_START is coordinate data, as core_get_meth_tech() reads it
-  row_ids <- rownames(one_input)
-  if (length(row_ids) > 0L && all(grepl("_", row_ids[seq_len(min(1000L, length(row_ids)))])))
-    "coordinates" else "illumina"
+  # an EPIC v2 id ("cg25324105_BC11") carries an underscore too, so the whole id is matched
+  if (anno_ids_are_coordinates(rownames(one_input))) "coordinates" else "illumina"
 }
