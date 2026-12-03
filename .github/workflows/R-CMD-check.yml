@@ -192,6 +192,7 @@ jobs:
               "IlluminaHumanMethylationMSAanno.ilm10a1.hg38",
               "AnnotationHub",
               "TxDb.Hsapiens.UCSC.hg19.knownGene",
+              "TxDb.Hsapiens.UCSC.hg38.knownGene",
               # org.Hs.eg.db  NOT optional for the GRanges backend, despite the
               #          fallback in .anno_entrez_to_symbol(). TxDb keys genes by
               #          Entrez id; without the symbol database the label of a

@@ -9,7 +9,8 @@ sem_analyze_population(
   signal_data,
   sample_sheet,
   signal_thresholds,
-  probe_features
+  probe_features,
+  left_out_ids = character(0)
 )
 }
 \arguments{
@@ -21,6 +22,11 @@ selector followed by selection value,}
 \item{signal_thresholds}{thresholds defined to calculate epimutations}
 
 \item{probe_features}{probe_features detail from 27 to EPIC illumina dataset}
+
+\item{left_out_ids}{character vector of the samples with thresholds of their
+own (a leave_one_out run); empty, the default, when every sample is judged
+on the common thresholds. Each sample reads its pair through
+sem_thresholds_for_sample().}
 }
 \value{
 files into the result folder with pivot table and bedgraph.
