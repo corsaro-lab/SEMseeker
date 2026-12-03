@@ -12,12 +12,86 @@
 #   utils::data("Locations", package = pkg, envir = env)
 #   locs <- as.data.frame(get("Locations", envir = env), stringsAsFactors = FALSE)
 
-# Map from SEMseeker technology key to Bioconductor annotation package name
+# Map from SEMseeker technology key to Bioconductor annotation package name.
+# The order is the order of precedence when two manifests of the SAME assembly
+# match the same number of probe ids (a 450K subset is also an EPIC subset):
+# the older keys come first so that the detection of existing runs does not move.
+# K935 is the EPIC v2 (about 930,000 probe ids, 937,000 on the product sheet),
+# MSA the Infinium Methylation Screening Array; both manifests are hg38.
 .ANNO_PKGS <- c(
   K850 = "IlluminaHumanMethylationEPICanno.ilm10b4.hg19",
   K450 = "IlluminaHumanMethylation450kanno.ilmn12.hg19",
-  K27  = "IlluminaHumanMethylation27kanno.ilmn12.hg19"
+  K27  = "IlluminaHumanMethylation27kanno.ilmn12.hg19",
+  K935 = "IlluminaHumanMethylationEPICv2anno.20a1.hg38",
+  MSA  = "IlluminaHumanMethylationMSAanno.ilm10a1.hg38"
 )
+
+# Arrays whose manifest serves only to turn a probe id into a genomic position.
+# Their areas (GENE, ISLAND) are built from the reference sources of the
+# assembly, as for sequencing data, never from the manufacturer's labels: the
+# EPIC v2 labels no intron (no "Body"), numbers exons ("exon_1" ... "exon_N"),
+# has no "ExonBnd" and no side for shores and shelves; the MSA gives several
+# island relations per probe. Measured on the 20a1 and ilm10a1 packages on
+# 2026-12-03. The 27k, 450k and EPIC v1 keep the manufacturer's labels until the
+# whole package moves to areas from the assembly.
+.ANNO_AREAS_FROM_ASSEMBLY <- c("K935", "MSA")
+
+# Suffix the EPIC v2 manifest appends to every probe id: two letters for the
+# design (T/B top or bottom strand, C/O converted or opposite) and a replicate
+# number, as in "cg25324105_BC11". Replicates of one locus share the base id.
+.ANNO_REPLICATE_SUFFIX <- "_[TB][CO][0-9]+$"
+
+#' Array membership columns, in both spellings the manifests use
+#'
+#' One flag column per Illumina technology key ("K850", "k850", ...). They are
+#' service columns: every list that separates data columns from annotation
+#' columns reads them from here, so a new array cannot be forgotten in one list.
+#'
+#' @return Character vector of column names.
+#' @keywords internal
+anno_array_flag_columns <- function() {
+  c(names(.ANNO_PKGS), tolower(names(.ANNO_PKGS)))
+}
+
+#' Base id of an Illumina probe id
+#'
+#' Strips the design and replicate suffix of the EPIC v2 manifest
+#' ("cg25324105_BC11" becomes "cg25324105"), the id the 450K and EPIC v1
+#' manifests use for the same locus. Ids without the suffix are returned as
+#' they are.
+#'
+#' @param probe_ids Character vector of probe identifiers.
+#' @return Character vector of the same length.
+#' @keywords internal
+anno_probe_id_base <- function(probe_ids) {
+  sub(.ANNO_REPLICATE_SUFFIX, "", probe_ids)
+}
+
+#' Whether probe ids carry the EPIC v2 replicate suffix
+#'
+#' @param probe_ids Character vector of probe identifiers.
+#' @return Logical vector of the same length.
+#' @keywords internal
+anno_probe_id_has_suffix <- function(probe_ids) {
+  grepl(.ANNO_REPLICATE_SUFFIX, probe_ids)
+}
+
+#' Whether row ids are genomic coordinates rather than probe ids
+#'
+#' Coordinate input is keyed by synthetic ids "<chr>_<start>" (see
+#' io_coord_to_semseeker()). An underscore alone does not tell them apart from
+#' Illumina ids since the EPIC v2 suffix ("cg25324105_BC11") carries one too, so
+#' the whole id is matched.
+#'
+#' @param row_ids Character vector of row identifiers; only the first 1000 are
+#'   read.
+#' @return \code{TRUE} when every id read has the coordinate shape.
+#' @keywords internal
+anno_ids_are_coordinates <- function(row_ids) {
+  if (length(row_ids) == 0L) return(FALSE)
+  probe_sample <- row_ids[seq_len(min(1000L, length(row_ids)))]
+  all(grepl("^(chr)?([0-9]+|X|Y|M|MT)_[0-9]+$", probe_sample, ignore.case = TRUE))
+}
 
 #' Assembly of an Illumina annotation package
 #'
@@ -103,33 +177,73 @@
   cbind(locs, islands, other)
 }
 
+# Base probe ids of each annotation package, read once per process: the EPIC v2
+# Locations table has 930,000 rows and the detection reads every package.
+.anno_base_ids_cache <- new.env(parent = emptyenv())
+
+#' Distinct base probe ids of an annotation package
+#'
+#' @param pkg Character scalar: annotation package name.
+#' @return Character vector of distinct base ids (see anno_probe_id_base()).
+#' @keywords internal
+.anno_pkg_base_ids <- function(pkg) {
+  if (is.null(.anno_base_ids_cache[[pkg]]))
+    assign(pkg, unique(anno_probe_id_base(.anno_pkg_probe_ids(pkg))), envir = .anno_base_ids_cache)
+  .anno_base_ids_cache[[pkg]]
+}
+
 #' Detect Illumina array technology by probe-ID overlap
 #'
-#' Queries each installed annotation package and counts how many probe IDs
-#' from \code{probe_ids} are present in each array's probe list.  Returns the
-#' technology key (\code{"K27"}, \code{"K450"}, or \code{"K850"}) with the
-#' highest overlap count.
+#' Counts how many base ids of \code{probe_ids} each installed annotation
+#' package holds and returns the technology key that holds the most. The
+#' comparison runs on base ids, so a matrix whose EPIC v2 replicates were
+#' already collapsed is still recognised.
 #'
-#' Returns \code{""} if none of the annotation packages are installed.
+#' Ids with the replicate suffix come only from arrays whose manifests carry
+#' it, never from the 27K, 450K or EPIC v1, so those three are excluded before
+#' counting.
+#'
+#' A tie between manifests of the same assembly goes to the first in
+#' \code{.ANNO_PKGS}, as it always did (a 450K subset is also an EPIC subset). A
+#' tie between manifests of different assemblies is broken by the declared
+#' \code{genome_build}, and refused without it: the ids alone cannot tell an
+#' EPIC v1 run (hg19) from an EPIC v2 run (hg38) when every id is on both
+#' arrays, and a guess would place every probe on the wrong coordinates. The
+#' declared assembly never overrides a count: an EPIC v1 matrix declared hg38
+#' is still detected as EPIC v1, and the caller refuses the mismatch.
 #'
 #' @param probe_ids Character vector of probe identifiers from the signal matrix.
-#' @return Named integer vector of overlap counts, or \code{""} if no packages
-#'   are available.
+#' @param genome_build the assembly the user declared, or \code{NULL}; used
+#'   only to break a tie between manifests of different assemblies.
+#' @return The technology key, or \code{""} when no installed package holds any
+#'   of the ids.
 #' @keywords internal
-.anno_detect_tech_from_anno <- function(probe_ids) {
+.anno_detect_tech_from_anno <- function(probe_ids, genome_build = NULL) {
 
+  candidate_techs <- names(.ANNO_PKGS)
+  if (any(anno_probe_id_has_suffix(probe_ids)))
+    candidate_techs <- setdiff(candidate_techs, c("K27", "K450", "K850"))
+
+  base_ids <- unique(anno_probe_id_base(probe_ids))
   counts <- integer(0)
-
-  for (tech in names(.ANNO_PKGS)) {
+  for (tech in candidate_techs) {
     pkg <- .ANNO_PKGS[[tech]]
-    if (requireNamespace(pkg, quietly = TRUE)) {
-      n <- sum(probe_ids %in% .anno_pkg_probe_ids(pkg))
-      counts[[tech]] <- n
-    }
+    if (requireNamespace(pkg, quietly = TRUE))
+      counts[[tech]] <- sum(base_ids %in% .anno_pkg_base_ids(pkg))
   }
 
-  if (length(counts) == 0 || max(counts) == 0)
+  if (length(counts) == 0L || max(counts) == 0L)
     return("")
 
-  names(which.max(counts))
+  best_techs <- names(counts)[counts == max(counts)]
+  best_builds <- unique(.anno_pkg_genome_build(.ANNO_PKGS[best_techs]))
+  if (length(best_builds) > 1L && !is.null(genome_build) && genome_build %in% best_builds) {
+    best_techs <- best_techs[.anno_pkg_genome_build(.ANNO_PKGS[best_techs]) == genome_build]
+    best_builds <- genome_build
+  }
+  if (length(best_builds) > 1L)
+    stop("the probe ids match the manifests of ", paste(best_techs, collapse = ", "), " equally (", max(counts),
+         " ids each), and those manifests are on different assemblies (", paste(best_builds, collapse = ", "),
+         "). Declare tech, or genome_build, so that one manifest is used.", call. = FALSE)
+  best_techs[1L]
 }

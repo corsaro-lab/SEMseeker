@@ -1,15 +1,22 @@
 #' Detect the Illumina methylation array technology from a signal matrix
 #'
 #' Identifies whether a methylation signal matrix originates from a 27k, 450k,
-#' or EPIC 850k array (or WGBS data).  Detection runs in priority order:
+#' EPIC 850k, EPIC v2 (\code{"K935"}) or Methylation Screening Array
+#' (\code{"MSA"}) array, or from coordinate data (WGBS).  Detection runs in
+#' priority order:
 #'
 #' \enumerate{
-#'   \item \strong{Annotation-package overlap} - probe IDs are matched against
+#'   \item \strong{Annotation-package overlap} - the base probe IDs (EPIC v2
+#'     replicate suffixes such as \code{_TC21} removed) are matched against
 #'     each installed \code{IlluminaHumanMethylation*anno} package; the
 #'     technology with the most matching probes wins.  Accurate for any subset
-#'     size (e.g. 20 k probes out of 866 k).
-#'   \item \strong{Row-count heuristics} - last resort for WGBS or unknown
-#'     probe naming schemes.
+#'     size (e.g. 20 k probes out of 866 k).  Suffixed ids exclude the 27k, 450k
+#'     and EPIC v1; a tie between manifests of different assemblies is
+#'     broken by the declared \code{genome_build}, and stops the run without
+#'     it, asking for \code{tech}.
+#'   \item \strong{Id-shape and row-count heuristics} - last resort when no
+#'     annotation package holds the ids: \code{<chr>_<start>} ids are WGBS,
+#'     suffixed ids are EPIC v2, otherwise the row count picks the array.
 #' }
 #'
 #' The detected technology and beta/M-value flag are written to the session
@@ -31,13 +38,13 @@ core_get_meth_tech <- function(signal_data) {
   # If technology was explicitly declared by the user in core_init_env(), respect it.
   # This is required for LONGREAD (indistinguishable from WGBS by probe-ID pattern)
   # and useful when the user wants to override heuristics.
-  .declared_techs <- c("K850", "K450", "K27", "WGBS", "LONGREAD")
+  .declared_techs <- c(names(.ANNO_PKGS), "WGBS", "LONGREAD")
   if (!is.null(ssEnv$tech) && ssEnv$tech %in% .declared_techs) {
     core_log_event("INFO:", format(Sys.time(), "%a %b %d %X %Y"),
               "technology pre-declared as '", ssEnv$tech,
               "'; skipping auto-detection.")
     # Still detect beta vs M-values
-    exclude_cols <- c("AREA","PROBE","CHR","START","END","K27","K450","K850","k27","k450","k850")
+    exclude_cols <- c("AREA", core_service_columns())
     signal_cols  <- signal_data[seq_len(min(10000L, nrow(signal_data))),!colnames(signal_data) %in% exclude_cols, drop = FALSE]
     max_data   <- max(abs(c(max(signal_cols, na.rm = TRUE),min(signal_cols, na.rm = TRUE))))
     ssEnv$beta <- max_data <= 1
@@ -56,9 +63,6 @@ core_get_meth_tech <- function(signal_data) {
   if (n_probes == 866562)
     core_log_event("INFO:", format(Sys.time(), "%a %b %d %X %Y"),
               "probe count matches EPIC 850k dataset.")
-  if (n_probes > 866562)
-    core_log_event("INFO:", format(Sys.time(), "%a %b %d %X %Y"),
-              "probe count exceeds EPIC 850k - treating as WGBS.")
 
   # Resolve probe identifiers
   probe_ids <- if ("PROBE" %in% colnames(signal_data))
@@ -70,7 +74,7 @@ core_get_meth_tech <- function(signal_data) {
   msg  <- ""
 
   # ---- Step 1: annotation-package overlap (most accurate) ----
-  tech <- .anno_detect_tech_from_anno(probe_ids)
+  tech <- .anno_detect_tech_from_anno(probe_ids, ssEnv$genome_build)
   if (tech != "")
     msg <- paste("INFO:", format(Sys.time(), "%a %b %d %X %Y"),
                  "technology identified as", tech,
@@ -78,12 +82,14 @@ core_get_meth_tech <- function(signal_data) {
 
   # ---- Step 2: row-count heuristics (last resort) ----
   if (tech == "") {
-    if (n_probes > 866562 ||
-        (length(probe_ids) > 0L &&
-         all(grepl("_", probe_ids[seq_len(min(1000L, length(probe_ids)))])))) {
+    if (anno_ids_are_coordinates(probe_ids)) {
       tech <- "WGBS"
       msg  <- paste("INFO:", format(Sys.time(), "%a %b %d %X %Y"),
-                    "dataset identified as WGBS (row count / probe ID pattern).")
+                    "dataset identified as WGBS (<chr>_<start> row ids).")
+    } else if (any(anno_probe_id_has_suffix(probe_ids))) {
+      tech <- "K935"
+      msg  <- paste("INFO:", format(Sys.time(), "%a %b %d %X %Y"),
+                    "dataset identified as EPIC v2 array (replicate suffixes in the probe ids).")
     } else if (n_probes <= 30000L) {
       tech <- "K27"
       msg  <- paste("INFO:", format(Sys.time(), "%a %b %d %X %Y"),
@@ -110,7 +116,7 @@ core_get_meth_tech <- function(signal_data) {
   ssEnv$tech <- tech
 
   # ---- Detect beta vs M-values ----
-  exclude_cols <- c("AREA", "PROBE", "CHR", "START", "END", "K27", "K450", "K850", "k27", "k450", "k850")
+  exclude_cols <- c("AREA", core_service_columns())
   signal_cols  <- signal_data[
     seq_len(min(10000L, nrow(signal_data))),
     !colnames(signal_data) %in% exclude_cols,

@@ -124,3 +124,48 @@
 #'
 #' @source Derived from GEO accession GSE133774 metadata.
 "test_samplesheet_gse133774"
+
+
+#' test_signal_gse228820
+#'
+#' Real EPIC v2 methylation beta-value matrix from GEO series GSE228820
+#' (Infinium MethylationEPIC v2.0, GPL33022), restricted to the probes of
+#' chromosome 21 and to the first 10 samples of the processed matrix. The probe
+#' ids are kept as the manifest writes them, with the design and replicate
+#' suffix (\code{"cg00000029_TC21"}); 142 rows are replicate probes of a locus
+#' measured more than once, so the matrix exercises the recognition of the
+#' array and the collapse of replicates onto the base id.
+#'
+#' The series evaluates the array and has no case/control design: the groups of
+#' \code{\link{test_samplesheet_gse228820}} are a structural split, and no
+#' biological result may be read from a run on this fixture.
+#'
+#' @format A numeric matrix with 11,163 rows (EPIC v2 probe ids with suffix) and
+#'   10 columns (samples E01-E10). Values are normalised beta coefficients in
+#'   \eqn{[0, 1]} (SeSAMe, as deposited); \code{NA} where the submission masked
+#'   a value. The attribute \code{"sentrix_ids"} maps E01-E10 to the original
+#'   column names of the GEO matrix.
+#'
+#' @source GEO accession GSE228820, file
+#'   \code{GSE228820_20230331_GEO_processed_matrix_GPL33022.csv.gz}, reduced by
+#'   \code{inst/scripts/build_test_signal_epicv2.R}.
+"test_signal_gse228820"
+
+
+#' test_samplesheet_gse228820
+#'
+#' Sample sheet for \code{\link{test_signal_gse228820}} in the SEMseeker
+#' three-class layout: E01-E06 as \code{Reference} and again as
+#' \code{Control}, E07-E10 as \code{Case}. The split is structural, chosen for
+#' testing the input path; it carries no biological meaning.
+#'
+#' @format A data frame with 16 rows and 2 columns:
+#' \describe{
+#'   \item{Sample_ID}{Sample identifier matching the column names of
+#'     \code{\link{test_signal_gse228820}} (\code{"E01"} to \code{"E10"}).}
+#'   \item{Sample_Group}{One of \code{"Reference"}, \code{"Control"},
+#'     or \code{"Case"}.}
+#' }
+#'
+#' @source Built by \code{inst/scripts/build_test_signal_epicv2.R}.
+"test_samplesheet_gse228820"

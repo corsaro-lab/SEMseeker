@@ -77,7 +77,7 @@ assoc_apply_stat_model_batch_lazy <- function(pivot_lazy,
   schema_names <- colnames(pivot_lazy)
   drop_cols <- intersect(schema_names,
                           c("CHR", "START", "END", "PROBE",
-                            "K27", "K450", "K850"))
+                            anno_array_flag_columns()))
   if (length(drop_cols) > 0L) {
     pivot_lazy <- dplyr::select(pivot_lazy, -dplyr::all_of(drop_cols))
   }
@@ -103,7 +103,7 @@ assoc_apply_stat_model_batch_lazy <- function(pivot_lazy,
   # Unifying the two paths into one API is still to be done.
   schema_pre <- colnames(pivot_lazy)
   sample_cols_pre <- setdiff(schema_pre, c("AREA", "PROBE", "CHR", "START", "END",
-                                            "K27", "K450", "K850"))
+                                            anno_array_flag_columns()))
   pivot_lazy <- io_data_preparation_lazy(
     pivot_lazy        = pivot_lazy,
     sample_cols       = sample_cols_pre,
@@ -120,7 +120,7 @@ assoc_apply_stat_model_batch_lazy <- function(pivot_lazy,
   # count gives us the row count without ever pulling values into R.
   schema_post <- colnames(pivot_lazy)
   sample_cols_all <- setdiff(schema_post, c("AREA", "PROBE", "CHR", "START", "END",
-                                              "K27", "K450", "K850"))
+                                              anno_array_flag_columns()))
   n_genes <- as.integer(dplyr::pull(dplyr::collect(dplyr::summarise(pivot_lazy, n = dplyr::n())), "n")[1])
   if (is.na(n_genes) || n_genes == 0L) {
     core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),

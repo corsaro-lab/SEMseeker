@@ -22,12 +22,13 @@
 #' which the alignment step in this function eliminates by construction.
 #'
 #' @param signal_data A data.frame whose rownames are probe identifiers
-#'   (Illumina probe IDs like `"cg00050873"` for K27/K450/K850, or
+#'   (Illumina probe IDs like `"cg00050873"` for K27/K450/K850/K935/MSA,
+#'   EPIC v2 replicate suffixes allowed and collapsed, or
 #'   coordinate-encoded `"<CHR>_<START>"` strings for WGBS/LONGREAD).
 #'   Sample columns follow. Must be PROBE-keyed, i.e. already passed
 #'   through `io_normalize_signal_input()`.
 #' @param tech Character scalar. One of `"K27"`, `"K450"`, `"K850"`,
-#'   `"WGBS"`, `"LONGREAD"`. If `NULL` (default) the function calls
+#'   `"K935"`, `"MSA"`, `"WGBS"`, `"LONGREAD"`. If `NULL` (default) the function calls
 #'   `core_get_meth_tech()` to detect it.
 #' @param sex_chromosome_remove Logical. If `TRUE` (default), drop probes
 #'   on `CHR == "X"` or `CHR == "Y"` from both `probe_features` and
@@ -66,6 +67,11 @@ sem_prepare_batch_signal <- function(signal_data,
   }
   if (is.null(tech) || !nzchar(tech))
     stop("sem_prepare_batch_signal: could not resolve methylation technology.")
+
+  # ---- 1b. One row per locus -------------------------------------------
+  # sem_analyze_batch() collapses before the coverage gate; callers that come
+  # here directly get the same rows. A no-op on ids without replicate suffix.
+  signal_data <- anno_replicates_collapse(signal_data)
 
   # ---- 2. Build probe_features (tech-specific) --------------------------
   # Illumina path uses the Bioconductor manifest (with CpG island, gene,

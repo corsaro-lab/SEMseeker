@@ -12,13 +12,14 @@ sem_prepare_batch_signal(
 }
 \arguments{
 \item{signal_data}{A data.frame whose rownames are probe identifiers
-(Illumina probe IDs like `"cg00050873"` for K27/K450/K850, or
+(Illumina probe IDs like `"cg00050873"` for K27/K450/K850/K935/MSA,
+EPIC v2 replicate suffixes allowed and collapsed, or
 coordinate-encoded `"<CHR>_<START>"` strings for WGBS/LONGREAD).
 Sample columns follow. Must be PROBE-keyed, i.e. already passed
 through `io_normalize_signal_input()`.}
 
 \item{tech}{Character scalar. One of `"K27"`, `"K450"`, `"K850"`,
-`"WGBS"`, `"LONGREAD"`. If `NULL` (default) the function calls
+`"K935"`, `"MSA"`, `"WGBS"`, `"LONGREAD"`. If `NULL` (default) the function calls
 `core_get_meth_tech()` to detect it.}
 
 \item{sex_chromosome_remove}{Logical. If `TRUE` (default), drop probes

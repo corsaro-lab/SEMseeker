@@ -8,7 +8,7 @@ Authors@R: person("Luigi", "Corsaro",
     comment = c(ORCID = "0000-0003-1218-230X"))
 Description: Detection, quantification and association analysis of Stochastic
     Epigenetic Mutations (SEMs) from DNA methylation data of any source:
-    Illumina methylation arrays (EPIC 850k, 450k, 27k), whole-genome
+    Illumina methylation arrays (EPIC v2, MSA, EPIC 850k, 450k, 27k), whole-genome
     bisulfite sequencing (WGBS / RRBS), and long-read sequencing
     (Oxford Nanopore, PacBio) consumed either as bedmethyl files or as
     any BAM with per-site methylation calls. Computes binary SEM calls
@@ -36,7 +36,9 @@ Suggests: ctdR, pathfindR, GEOquery, OpenCL, stringi, testthat,
         org.Hs.eg.db, quantreg, qvalue, tidyverse, Rfast,
         IlluminaHumanMethylationEPICanno.ilm10b4.hg19,
         IlluminaHumanMethylation450kanno.ilmn12.hg19,
-        IlluminaHumanMethylation27kanno.ilmn12.hg19, IRanges, S4Vectors,
+        IlluminaHumanMethylation27kanno.ilmn12.hg19,
+        IlluminaHumanMethylationEPICv2anno.20a1.hg38,
+        IlluminaHumanMethylationMSAanno.ilm10a1.hg38, IRanges, S4Vectors,
         GenomicFeatures, GenomeInfoDb, AnnotationHub,
         TxDb.Hsapiens.UCSC.hg19.knownGene,
         TxDb.Hsapiens.UCSC.hg38.knownGene, limma, ggrepel, memuse,

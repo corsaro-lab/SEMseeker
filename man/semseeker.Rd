@@ -27,9 +27,14 @@ semseeker(
 \code{"coord_df"}, \code{"matrix"}. When \code{"auto"}, the type is
 inferred from the object class / file extension.}
 
-\item{tech}{Optional technology label (\code{"K850"}, \code{"K450"},
-\code{"K27"}, \code{"WGBS"}, \code{"LONGREAD"}). If \code{NULL} (default)
-it is auto-detected downstream by \code{core_get_meth_tech()}.}
+\item{tech}{Optional technology label (\code{"K850"} EPIC v1,
+\code{"K935"} EPIC v2, \code{"MSA"} Methylation Screening Array,
+\code{"K450"}, \code{"K27"}, \code{"WGBS"}, \code{"LONGREAD"}). If
+\code{NULL} (default) it is auto-detected from the probe ids by
+\code{core_get_meth_tech()}. EPIC v2 ids may come with or without the
+replicate suffix (\code{"cg25324105_BC11"}): replicate probes of one locus
+are collapsed onto the base id by their mean, so an EPIC v2 run reports
+the same probe ids as the 450k and EPIC v1.}
 
 \item{genome_build}{Reference assembly of the coordinates: \code{"hg19"},
 \code{"hg38"}, \code{"mm10"} or \code{"legacy"}. A run works on one
@@ -37,7 +42,8 @@ assembly, which names every pivot and is recorded in the session. For
 coordinate inputs (bedmethyl files, WGBS or long-read data frames) only
 whoever aligned the reads knows it, so it has no default and must be given.
 For an Illumina matrix it is the assembly of the array manifest (hg19 for
-the 27k, 450k and EPIC manifests) and can be omitted; a different value is
+the 27k, 450k and EPIC v1 manifests, hg38 for the EPIC v2 and MSA
+manifests) and can be omitted; a different value is
 refused, because the probe coordinates would keep the manifest's assembly
 while the areas were built on the declared one. A result folder keeps the
 assembly of its first run for good: a later run on the same folder that

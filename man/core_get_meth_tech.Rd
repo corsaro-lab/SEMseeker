@@ -17,16 +17,23 @@ The updated session environment (\code{ssEnv}), invisibly.  The
 }
 \description{
 Identifies whether a methylation signal matrix originates from a 27k, 450k,
-or EPIC 850k array (or WGBS data).  Detection runs in priority order:
+EPIC 850k, EPIC v2 (\code{"K935"}) or Methylation Screening Array
+(\code{"MSA"}) array, or from coordinate data (WGBS).  Detection runs in
+priority order:
 }
 \details{
 \enumerate{
-  \item \strong{Annotation-package overlap} - probe IDs are matched against
+  \item \strong{Annotation-package overlap} - the base probe IDs (EPIC v2
+    replicate suffixes such as \code{_TC21} removed) are matched against
     each installed \code{IlluminaHumanMethylation*anno} package; the
     technology with the most matching probes wins.  Accurate for any subset
-    size (e.g. 20 k probes out of 866 k).
-  \item \strong{Row-count heuristics} - last resort for WGBS or unknown
-    probe naming schemes.
+    size (e.g. 20 k probes out of 866 k).  Suffixed ids exclude the 27k, 450k
+    and EPIC v1; a tie between manifests of different assemblies is
+    broken by the declared \code{genome_build}, and stops the run without
+    it, asking for \code{tech}.
+  \item \strong{Id-shape and row-count heuristics} - last resort when no
+    annotation package holds the ids: \code{<chr>_<start>} ids are WGBS,
+    suffixed ids are EPIC v2, otherwise the row count picks the array.
 }
 
 The detected technology and beta/M-value flag are written to the session

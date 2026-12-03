@@ -27,7 +27,8 @@ Fields written:
   \item{genome_build}{Reference assembly used (\code{"hg19"} / \code{"hg38"}
     / \code{"mm10"}).}
   \item{tech}{Methylation technology detected or declared by the user
-    (\code{"K850"}, \code{"K450"}, \code{"K27"}, \code{"WGBS"},
+    (\code{"K850"}, \code{"K935"}, \code{"MSA"}, \code{"K450"},
+    \code{"K27"}, \code{"WGBS"},
     \code{"LONGREAD"}, or \code{""} if not yet determined at write time).}
   \item{semseeker_version}{Package version string.}
   \item{created}{ISO-8601 timestamp of the run.}
