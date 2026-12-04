@@ -195,24 +195,25 @@
 #' @noRd
 .enrich_official_symbols <- function(genes) {
 
+  symbol_package <- anno_organism_get()$symbol_db
   if (!requireNamespace("AnnotationDbi", quietly = TRUE) ||
-      !requireNamespace("org.Hs.eg.db", quietly = TRUE)) {
+      !requireNamespace(symbol_package, quietly = TRUE)) {
     core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
-              " AnnotationDbi or org.Hs.eg.db is not installed: gene aliases",
+              " AnnotationDbi or ", symbol_package, " is not installed: gene aliases",
               " are not normalised to official symbols, so a gene named by an",
               " alias in the report will carry no link.")
     return(genes)
   }
 
   entrez <- suppressMessages(AnnotationDbi::mapIds(
-    org.Hs.eg.db::org.Hs.eg.db, keys = as.character(genes),
+    anno_symbol_db(), keys = as.character(genes),
     column = "ENTREZID", keytype = "ALIAS", multiVals = "first"))
 
   resolvable <- !is.na(entrez)
   official <- as.character(genes)
   if (any(resolvable)) {
     symbols <- suppressMessages(AnnotationDbi::mapIds(
-      org.Hs.eg.db::org.Hs.eg.db, keys = as.character(entrez[resolvable]),
+      anno_symbol_db(), keys = as.character(entrez[resolvable]),
       column = "SYMBOL", keytype = "ENTREZID", multiVals = "first"))
     official[resolvable] <- as.character(symbols)
   }

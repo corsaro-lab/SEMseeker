@@ -139,7 +139,7 @@ assoc_results_get <- function (inference_detail, marker,
 
   entrez_ids <- rep(NA, length(results_inference$AREA_OF_TEST))
   tryCatch({
-    entrez_ids <- AnnotationDbi::mapIds(org.Hs.eg.db::org.Hs.eg.db, keys = results_inference$AREA_OF_TEST, column = "ENTREZID", keytype = "SYMBOL", multiVals = "first")
+    entrez_ids <- AnnotationDbi::mapIds(anno_symbol_db(), keys = results_inference$AREA_OF_TEST, column = "ENTREZID", keytype = "SYMBOL", multiVals = "first")
   }, error = function(e) {
 
   })

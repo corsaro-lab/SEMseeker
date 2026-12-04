@@ -36,6 +36,9 @@ sem_core <- function(sample_sheet,
   # C-06: write session provenance metadata (genome_build, tech, version, ...)
   total_sample_n <- sum(vapply(sample_sheet, nrow, integer(1)))
   core_session_metadata_write(result_folder, sample_n = total_sample_n)
+  # the organism is a key of the mapping, as the assembly is: it fixes the gene
+  # symbol database and the organism codes of the enrichment services.
+  core_log_event("JOURNAL: assembly ", ssEnv$genome_build, ", organism ", anno_organism_get(ssEnv$genome_build)$name, ".")
 
   for(batch_id in seq_along(sample_sheet))
   {

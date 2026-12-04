@@ -244,13 +244,16 @@ anno_probe_annotation_build <- function(tech, force = FALSE) {
 
   core_log_event("INFO: building probe annotation from '", pkg, "'...")
 
-  # ---- Read raw data from annotation package S4 slots ----
-  anno_df <- .anno_pkg_to_df(pkg)
+  # ---- Read the manifest ----
+  # only the coordinates where the areas come from the assembly; the whole
+  # annotation package (islands, gene groups) where they still come from it
+  anno_df <- if (tech %in% .ANNO_AREAS_FROM_ASSEMBLY) .anno_manifest_locations(tech) else .anno_pkg_to_df(pkg)
 
   # ---- PROBE, CHR, START, END ----
   # base ids: the EPIC v2 replicates of one locus share one coordinate and
   # become one row, keyed as the signal is (see anno_replicates_collapse()).
-  anno_df$PROBE <- anno_probe_id_base(rownames(anno_df))
+  anno_df$PROBE <- if (tech %in% .ANNO_AREAS_FROM_ASSEMBLY) unname(anno_probe_collapse_keys(tech)[rownames(anno_df)])
+                   else anno_probe_id_base(rownames(anno_df))
   anno_df <- anno_df[!duplicated(anno_df$PROBE), , drop = FALSE]
   anno_df$CHR   <- sub("^chr", "", as.character(anno_df$chr))
   anno_df$START <- as.integer(anno_df$pos)

@@ -25,7 +25,14 @@ already collapsed is still recognised.
 \details{
 Ids with the replicate suffix come only from arrays whose manifests carry
 it, never from the 27K, 450K or EPIC v1, so those three are excluded before
-counting.
+counting. The MM285 manifest comes from the sesameData cache and is large,
+so it is consulted only when the declared assembly is mm10 or when no human
+manifest holds at least half of the ids. When it is consulted but not
+cached, the detection goes on with the human manifests, unless the run
+declares mm10 or its ids carry the replicate suffix of the MM285 and EPIC v2
+while no human manifest holds half of them: such a matrix may well be
+mouse, and the shape heuristic of core_get_meth_tech() would call it EPIC
+v2, so the run stops and names the resource to cache.
 
 A tie between manifests of the same assembly goes to the first in
 \code{.ANNO_PKGS}, as it always did (a 450K subset is also an EPIC subset). A

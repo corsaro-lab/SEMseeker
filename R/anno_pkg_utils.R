@@ -18,13 +18,20 @@
 # the older keys come first so that the detection of existing runs does not move.
 # K935 is the EPIC v2 (about 930,000 probe ids, 937,000 on the product sheet),
 # MSA the Infinium Methylation Screening Array; both manifests are hg38.
+# MM285 is the Mouse Methylation BeadChip: no minfi-style annotation package
+# exists for it, so its manifest is the ExperimentHub resource MM285.address
+# shipped by sesameData (mm10), read by .anno_manifest_locations().
 .ANNO_PKGS <- c(
-  K850 = "IlluminaHumanMethylationEPICanno.ilm10b4.hg19",
-  K450 = "IlluminaHumanMethylation450kanno.ilmn12.hg19",
-  K27  = "IlluminaHumanMethylation27kanno.ilmn12.hg19",
-  K935 = "IlluminaHumanMethylationEPICv2anno.20a1.hg38",
-  MSA  = "IlluminaHumanMethylationMSAanno.ilm10a1.hg38"
+  K850  = "IlluminaHumanMethylationEPICanno.ilm10b4.hg19",
+  K450  = "IlluminaHumanMethylation450kanno.ilmn12.hg19",
+  K27   = "IlluminaHumanMethylation27kanno.ilmn12.hg19",
+  K935  = "IlluminaHumanMethylationEPICv2anno.20a1.hg38",
+  MSA   = "IlluminaHumanMethylationMSAanno.ilm10a1.hg38",
+  MM285 = "sesameData"
 )
+
+# Assembly of the coordinates of each manifest: a run on an array works on it.
+.ANNO_BUILD <- c(K850 = "hg19", K450 = "hg19", K27 = "hg19", K935 = "hg38", MSA = "hg38", MM285 = "mm10")
 
 # Arrays whose manifest serves only to turn a probe id into a genomic position.
 # Their areas (GENE, ISLAND) are built from the reference sources of the
@@ -34,7 +41,8 @@
 # island relations per probe. Measured on the 20a1 and ilm10a1 packages on
 # 2026-12-03. The 27k, 450k and EPIC v1 keep the manufacturer's labels until the
 # whole package moves to areas from the assembly.
-.ANNO_AREAS_FROM_ASSEMBLY <- c("K935", "MSA")
+# The MM285 manifest carries no region labels at all.
+.ANNO_AREAS_FROM_ASSEMBLY <- c("K935", "MSA", "MM285")
 
 # Suffix the EPIC v2 manifest appends to every probe id: two letters for the
 # design (T/B top or bottom strand, C/O converted or opposite) and a replicate
@@ -105,6 +113,110 @@ anno_ids_are_coordinates <- function(row_ids) {
 #' @keywords internal
 .anno_pkg_genome_build <- function(pkg) {
   sub("^.*\\.", "", pkg)
+}
+
+# Coordinates of every manifest, read once per process.
+.anno_locations_cache <- new.env(parent = emptyenv())
+
+#' Probe coordinates of the manifest of a technology
+#'
+#' One reader for every manifest source: the Locations table of a minfi-style
+#' annotation package, or, for the MM285, the ExperimentHub resource of
+#' sesameData. The MM285 resource gives each CpG as a two-base interval, 1-based,
+#' and its start (the C) is taken as the position, as the annotation packages
+#' do; its rs probes are genotyping controls, not CpGs, and are left out.
+#'
+#' @param tech Technology key of \code{.ANNO_PKGS}.
+#' @return A data.frame with probe ids (as the manifest writes them, suffix
+#'   included) as row names and columns \code{chr} (with the "chr" prefix) and
+#'   \code{pos} (integer).
+#' @keywords internal
+.anno_manifest_locations <- function(tech) {
+  if (!is.null(.anno_locations_cache[[tech]]))
+    return(.anno_locations_cache[[tech]])
+  pkg <- .ANNO_PKGS[[tech]]
+  locations <- if (identical(pkg, "sesameData")) {
+    manifest_ranges <- tryCatch(suppressMessages(sesameData::sesameData_getManifestGRanges(tech, genome = .ANNO_BUILD[[tech]])),
+                                error = function(cache_error) stop(.anno_manifest_cache_message(tech), call. = FALSE))
+    manifest_frame <- data.frame(chr = as.character(GenomicRanges::seqnames(manifest_ranges)),
+                                 pos = as.integer(GenomicRanges::start(manifest_ranges)),
+                                 row.names = names(manifest_ranges), stringsAsFactors = FALSE)
+    manifest_frame[!grepl("^rs", rownames(manifest_frame)), , drop = FALSE]
+  } else {
+    package_locations <- .anno_pkg_load_table(pkg, "Locations")
+    data.frame(chr = as.character(package_locations$chr), pos = as.integer(package_locations$pos),
+               row.names = rownames(package_locations), stringsAsFactors = FALSE)
+  }
+  assign(tech, locations, envir = .anno_locations_cache)
+  locations
+}
+
+# The sesameData title of the manifest of a technology, as ExperimentHub lists it.
+.anno_sesame_manifest_title <- function(tech) sprintf("%s.address", tech)
+
+#' Refusal text for a manifest missing from the sesameData cache
+#'
+#' sesameData never downloads a resource on use: it reads its local
+#' ExperimentHub cache and stops when the resource is not there, so the user
+#' has to cache it once. SEMseeker does not download it either, since a
+#' download inside an analysis call would be a hidden side effect.
+#'
+#' @param tech Technology key of \code{.ANNO_PKGS} whose manifest comes from
+#'   sesameData.
+#' @return A character scalar.
+#' @keywords internal
+.anno_manifest_cache_message <- function(tech) {
+  manifest_title <- .anno_sesame_manifest_title(tech)
+  paste0("the ", tech, " manifest (", manifest_title, ") is not in the local sesameData cache; cache it once with ",
+         "sesameData::sesameDataCache(\"", manifest_title, "\") and run again.")
+}
+
+#' Whether the manifest of a technology can be read on this machine
+#'
+#' An annotation package is available when it is installed; the MM285 manifest
+#' also has to be in the sesameData cache, which installing the package does
+#' not fill. The check reads the manifest, so a positive answer leaves it in
+#' the cache of the process and costs nothing to the caller that uses it next.
+#'
+#' @param tech Technology key of \code{.ANNO_PKGS}.
+#' @return \code{TRUE} or \code{FALSE}.
+#' @keywords internal
+.anno_manifest_available <- function(tech) {
+  if (!requireNamespace(.ANNO_PKGS[[tech]], quietly = TRUE))
+    return(FALSE)
+  if (!identical(.ANNO_PKGS[[tech]], "sesameData"))
+    return(TRUE)
+  tryCatch({ .anno_manifest_locations(tech); TRUE }, error = function(cache_error) FALSE)
+}
+
+#' Collapse key of every probe id of a manifest
+#'
+#' Replicates are averaged per locus, not per id: the MM285 has base ids whose
+#' replicates sit on different loci (593 of 283,744, in repeated gene families),
+#' and a mean over them would mix CpGs. The key of a probe is its base id when
+#' every replicate of that id sits on one coordinate of the manifest, and
+#' \code{<base id>@<chr>_<start>} otherwise. Keys are computed on the whole
+#' manifest, not on the probes of a dataset, so a locus has the same name in
+#' every study. On the EPIC v2 every key is the base id. The method is
+#' described in the SEM project (NM-03).
+#'
+#' @param tech Technology key of \code{.ANNO_PKGS}.
+#' @return Named character vector: names are the manifest probe ids, values
+#'   their collapse keys.
+#' @keywords internal
+anno_probe_collapse_keys <- function(tech) {
+  cache_name <- paste0("keys_", tech)
+  if (!is.null(.anno_locations_cache[[cache_name]]))
+    return(.anno_locations_cache[[cache_name]])
+  locations <- .anno_manifest_locations(tech)
+  base_ids <- anno_probe_id_base(rownames(locations))
+  locus_ids <- paste0(sub("^chr", "", locations$chr), "_", locations$pos)
+  distinct_pairs <- unique(data.frame(base = base_ids, locus = locus_ids, stringsAsFactors = FALSE))
+  multi_locus_ids <- unique(distinct_pairs$base[duplicated(distinct_pairs$base)])
+  collapse_keys <- ifelse(base_ids %in% multi_locus_ids, paste0(base_ids, "@", locus_ids), base_ids)
+  names(collapse_keys) <- rownames(locations)
+  assign(cache_name, collapse_keys, envir = .anno_locations_cache)
+  collapse_keys
 }
 
 #' Load a named sub-table from an Illumina annotation package
@@ -183,13 +295,13 @@ anno_ids_are_coordinates <- function(row_ids) {
 
 #' Distinct base probe ids of an annotation package
 #'
-#' @param pkg Character scalar: annotation package name.
+#' @param tech Technology key of \code{.ANNO_PKGS}.
 #' @return Character vector of distinct base ids (see anno_probe_id_base()).
 #' @keywords internal
-.anno_pkg_base_ids <- function(pkg) {
-  if (is.null(.anno_base_ids_cache[[pkg]]))
-    assign(pkg, unique(anno_probe_id_base(.anno_pkg_probe_ids(pkg))), envir = .anno_base_ids_cache)
-  .anno_base_ids_cache[[pkg]]
+.anno_pkg_base_ids <- function(tech) {
+  if (is.null(.anno_base_ids_cache[[tech]]))
+    assign(tech, unique(anno_probe_id_base(rownames(.anno_manifest_locations(tech)))), envir = .anno_base_ids_cache)
+  .anno_base_ids_cache[[tech]]
 }
 
 #' Detect Illumina array technology by probe-ID overlap
@@ -201,7 +313,14 @@ anno_ids_are_coordinates <- function(row_ids) {
 #'
 #' Ids with the replicate suffix come only from arrays whose manifests carry
 #' it, never from the 27K, 450K or EPIC v1, so those three are excluded before
-#' counting.
+#' counting. The MM285 manifest comes from the sesameData cache and is large,
+#' so it is consulted only when the declared assembly is mm10 or when no human
+#' manifest holds at least half of the ids. When it is consulted but not
+#' cached, the detection goes on with the human manifests, unless the run
+#' declares mm10 or its ids carry the replicate suffix of the MM285 and EPIC v2
+#' while no human manifest holds half of them: such a matrix may well be
+#' mouse, and the shape heuristic of core_get_meth_tech() would call it EPIC
+#' v2, so the run stops and names the resource to cache.
 #'
 #' A tie between manifests of the same assembly goes to the first in
 #' \code{.ANNO_PKGS}, as it always did (a 450K subset is also an EPIC subset). A
@@ -226,19 +345,27 @@ anno_ids_are_coordinates <- function(row_ids) {
 
   base_ids <- unique(anno_probe_id_base(probe_ids))
   counts <- integer(0)
-  for (tech in candidate_techs) {
-    pkg <- .ANNO_PKGS[[tech]]
-    if (requireNamespace(pkg, quietly = TRUE))
-      counts[[tech]] <- sum(base_ids %in% .anno_pkg_base_ids(pkg))
+  count_manifest <- function(tech) {
+    if (requireNamespace(.ANNO_PKGS[[tech]], quietly = TRUE))
+      counts[[tech]] <<- sum(base_ids %in% .anno_pkg_base_ids(tech))
+  }
+  for (tech in setdiff(candidate_techs, "MM285")) count_manifest(tech)
+  human_best <- if (length(counts) > 0L) max(counts) else 0L
+  if ("MM285" %in% candidate_techs && (identical(genome_build, "mm10") || human_best < length(base_ids) / 2)) {
+    if (.anno_manifest_available("MM285")) {
+      count_manifest("MM285")
+    } else if (identical(genome_build, "mm10") || any(anno_probe_id_has_suffix(probe_ids))) {
+      stop(.anno_manifest_cache_message("MM285"), call. = FALSE)
+    }
   }
 
   if (length(counts) == 0L || max(counts) == 0L)
     return("")
 
   best_techs <- names(counts)[counts == max(counts)]
-  best_builds <- unique(.anno_pkg_genome_build(.ANNO_PKGS[best_techs]))
+  best_builds <- unique(unname(.ANNO_BUILD[best_techs]))
   if (length(best_builds) > 1L && !is.null(genome_build) && genome_build %in% best_builds) {
-    best_techs <- best_techs[.anno_pkg_genome_build(.ANNO_PKGS[best_techs]) == genome_build]
+    best_techs <- best_techs[.ANNO_BUILD[best_techs] == genome_build]
     best_builds <- genome_build
   }
   if (length(best_builds) > 1L)

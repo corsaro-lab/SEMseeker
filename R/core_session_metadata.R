@@ -9,6 +9,10 @@
 #' \describe{
 #'   \item{genome_build}{Reference assembly used (\code{"hg19"} / \code{"hg38"}
 #'     / \code{"mm10"}).}
+#'   \item{organism}{Organism of the assembly (\code{"Homo sapiens"},
+#'     \code{"Mus musculus"}), derived from \code{genome_build} by
+#'     \code{anno_organism_get()}: it fixes the gene symbol database and the
+#'     organism codes passed to WebGestalt and STRINGdb.}
 #'   \item{tech}{Methylation technology detected or declared by the user
 #'     (\code{"K850"}, \code{"K935"}, \code{"MSA"}, \code{"K450"},
 #'     \code{"K27"}, \code{"WGBS"},
@@ -34,6 +38,7 @@ core_session_metadata_write <- function(result_folder, sample_n = 0L) {
 
   meta <- list(
     genome_build      = genome_build,
+    organism          = anno_organism_get(genome_build)$name,
     tech              = tech,
     semseeker_version = as.character(utils::packageVersion("SEMseeker")),
     created           = format(Sys.time(), "%Y-%m-%dT%H:%M:%S"),
@@ -51,7 +56,7 @@ core_session_metadata_write <- function(result_folder, sample_n = 0L) {
 #' Write a pivot sidecar metadata file
 #'
 #' Writes a small JSON file alongside a pivot file (parquet or csv.gz) that
-#' records the \code{genome_build} and \code{tech} of the session that created
+#' records the \code{genome_build}, its organism and the \code{tech} of the session that created
 #' it.  The sidecar path is constructed by appending \code{_meta.json} to the
 #' pivot base name (before the extension).
 #'
@@ -75,6 +80,7 @@ core_pivot_sidecar_write <- function(pivot_path) {
 
   meta <- list(
     genome_build      = genome_build,
+    organism          = anno_organism_get(genome_build)$name,
     tech              = tech,
     semseeker_version = as.character(utils::packageVersion("SEMseeker")),
     pivot_file        = basename(pivot_path),

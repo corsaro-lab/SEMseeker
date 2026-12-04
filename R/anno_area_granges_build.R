@@ -80,16 +80,12 @@
 # So the failures are loud now. The residual fallback stays for the handful of
 # Entrez ids that carry no symbol: at 0.02 per cent it is the thing it was
 # meant for.
-.anno_entrez_to_symbol <- function(entrez_ids) {
-  if (!requireNamespace("org.Hs.eg.db", quietly = TRUE) ||
-      !requireNamespace("AnnotationDbi", quietly = TRUE))
-    stop("a gene region has to be labelled with a gene symbol, and that needs ",
-         "org.Hs.eg.db and AnnotationDbi. Without them the label would stay the ",
-         "Entrez id the transcript database keys on, while the array path ",
-         "labels with symbols, so the two would name the same gene two ways and ",
-         "no result of one could be joined to the other. ",
-         "BiocManager::install(c(\"org.Hs.eg.db\", \"AnnotationDbi\")).",
-         call. = FALSE)
+#
+# genome_build: the assembly of the run; it picks the symbol database of its
+# organism (org.Hs.eg.db for hg19/hg38, org.Mm.eg.db for mm10).
+.anno_entrez_to_symbol <- function(entrez_ids, genome_build) {
+  symbol_db <- anno_symbol_db(genome_build)
+  symbol_package <- anno_organism_get(genome_build)$symbol_db
 
   entrez_ids <- as.character(entrez_ids)
   # AnnotationDbi does not return NAs when NONE of the keys are valid: it raises
@@ -104,7 +100,7 @@
   syms <- tryCatch(
     suppressMessages(
       AnnotationDbi::mapIds(
-        org.Hs.eg.db::org.Hs.eg.db,
+        symbol_db,
         keys      = entrez_ids,
         column    = "SYMBOL",
         keytype   = "ENTREZID",
@@ -124,7 +120,7 @@
              "gene ids of this database (%d of %d). That is not a gap in the ",
              "annotation, it is the wrong kind of key: either the caller passed ",
              "identifiers of something else, such as transcript ids, or the ",
-             "genome build is not the one org.Hs.eg.db describes. Labelling ",
+             "genome build is not the one ", symbol_package, " describes. Labelling ",
              "anyway is the worse outcome, because most wrong keys collide with ",
              "a valid Entrez id and come back as the symbol of an unrelated ",
              "gene. First few: %s."),
@@ -212,7 +208,7 @@
 # Individual area builders - each returns a GRanges with mcols()$label
 # ---------------------------------------------------------------------------
 
-.anno_build_gene_area <- function(subarea, txdb) {
+.anno_build_gene_area <- function(subarea, txdb, genome_build) {
   # TSS = single-base GRanges at each gene's transcription start (strand-aware)
   all_genes <- GenomicFeatures::genes(txdb, single.strand.genes.only = FALSE)
   # genes() can return a GRangesList for multi-strand genes; keep only GRanges
@@ -226,7 +222,7 @@
     names(all_genes)
   else
     GenomicRanges::mcols(all_genes)$gene_id
-  symbols <- .anno_entrez_to_symbol(gene_ids)
+  symbols <- .anno_entrez_to_symbol(gene_ids, genome_build)
 
   tss <- GenomicRanges::resize(all_genes, 1L, fix = "start")
 
@@ -297,7 +293,7 @@
       # because the three arrive with different metadata columns - the first exon
       # brings its rank and id - and c() on GRanges requires them to agree.
       parts <- lapply(c("TSS200", "TSS1500", "1STEXON"), function(window) {
-        g <- .anno_build_gene_area(window, txdb)
+        g <- .anno_build_gene_area(window, txdb, genome_build)
         GenomicRanges::mcols(g) <- GenomicRanges::mcols(g)[, "label", drop = FALSE]
         names(g) <- NULL
         g
@@ -330,7 +326,7 @@
     # 1STEXON, 5UTR, 3UTR, EXONBND: label by parent gene via names
     gene_ids <- names(gr)
     if (!is.null(gene_ids) && length(gene_ids) == length(gr)) {
-      syms <- .anno_entrez_to_symbol(gene_ids)
+      syms <- .anno_entrez_to_symbol(gene_ids, genome_build)
       GenomicRanges::mcols(gr)$label <- syms
     } else {
       GenomicRanges::mcols(gr)$label <- paste0("GENE_", subarea, "_",
@@ -439,11 +435,10 @@
 #' \describe{
 #'   \item{GENE areas}{\code{TxDb.Hsapiens.UCSC.hg19.knownGene} (or hg38/mm10),
 #'     \code{GenomicFeatures}, \code{GenomicRanges}, \code{IRanges}.
-#'     \code{org.Hs.eg.db} is required in practice: without it the label of
-#'     a gene region stays the Entrez id that TxDb keys on, while the
-#'     Illumina path labels with gene symbols, so the two backends name the
-#'     same gene two different ways. The code falls back rather than
-#'     failing, but the result is not comparable across backends.}
+#'     The gene symbol database of the organism of the assembly
+#'     (\code{org.Hs.eg.db} for hg19/hg38, \code{org.Mm.eg.db} for mm10, see
+#'     \code{anno_organism_get()}) is required: without it the label of a gene
+#'     region would stay the Entrez id that TxDb keys on, and the run stops.}
 #'   \item{ISLAND areas}{\code{AnnotationHub} (downloads track on first use,
 #'     then caches locally).}
 #'   \item{CHR areas}{the chromosome lengths of the TxDb package of the build.}
@@ -481,7 +476,7 @@ anno_area_granges_build <- function(area_subarea, genome_build = NULL) {
         stop("GenomicFeatures required for GENE areas.\n",
              "Install: BiocManager::install('GenomicFeatures')")
       txdb <- .anno_get_txdb(genome_build)
-      .anno_build_gene_area(subarea, txdb)
+      .anno_build_gene_area(subarea, txdb, genome_build)
     },
     ISLAND = {
       .anno_build_island_area(subarea, genome_build)

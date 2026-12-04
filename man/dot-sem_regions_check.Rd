@@ -4,7 +4,7 @@
 \alias{.sem_regions_check}
 \title{Refuse region classes SEMseeker does not build}
 \usage{
-.sem_regions_check(areas, subareas)
+.sem_regions_check(areas, subareas, genome_build = NULL)
 }
 \arguments{
 \item{areas}{the \code{areas} passed to \code{semseeker()}, or \code{NULL}
@@ -12,6 +12,10 @@ for the default set; \code{"ALL"} asks for every area.}
 
 \item{subareas}{the \code{subareas} passed to \code{semseeker()}, or
 \code{NULL}; \code{"ALL"} asks for every subarea.}
+
+\item{genome_build}{the assembly of the run; areas without a reference
+source on it (\code{.AREAS_UNAVAILABLE_BY_BUILD}) are refused. \code{NULL}
+checks the names only.}
 }
 \value{
 Invisibly \code{NULL}; stops naming the unknown values and the

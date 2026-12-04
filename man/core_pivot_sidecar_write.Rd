@@ -15,7 +15,7 @@ Invisibly \code{NULL}.
 }
 \description{
 Writes a small JSON file alongside a pivot file (parquet or csv.gz) that
-records the \code{genome_build} and \code{tech} of the session that created
+records the \code{genome_build}, its organism and the \code{tech} of the session that created
 it.  The sidecar path is constructed by appending \code{_meta.json} to the
 pivot base name (before the extension).
 }

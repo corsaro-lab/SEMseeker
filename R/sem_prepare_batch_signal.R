@@ -71,7 +71,8 @@ sem_prepare_batch_signal <- function(signal_data,
   # ---- 1b. One row per locus -------------------------------------------
   # sem_analyze_batch() collapses before the coverage gate; callers that come
   # here directly get the same rows. A no-op on ids without replicate suffix.
-  signal_data <- anno_replicates_collapse(signal_data)
+  signal_data <- anno_replicates_collapse(signal_data,
+                                          if (tech %in% .ANNO_AREAS_FROM_ASSEMBLY) anno_probe_collapse_keys(tech) else NULL)
 
   # ---- 2. Build probe_features (tech-specific) --------------------------
   # Illumina path uses the Bioconductor manifest (with CpG island, gene,

@@ -130,7 +130,7 @@ enrich_WebGestalt <- function(study,
         enrichResult <- tryCatch({
           WebGestaltR::WebGestaltR(
             enrichMethod=enrich_method,
-            organism="hsapiens",
+            organism=anno_organism_get()$webgestalt,
             enrichDatabase= enrichDataBase,
             interestGeneFile=geneFile,
             interestGeneType="genesymbol",

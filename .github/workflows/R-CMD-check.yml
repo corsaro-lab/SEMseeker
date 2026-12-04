@@ -193,6 +193,9 @@ jobs:
               "AnnotationHub",
               "TxDb.Hsapiens.UCSC.hg19.knownGene",
               "TxDb.Hsapiens.UCSC.hg38.knownGene",
+              "TxDb.Mmusculus.UCSC.mm10.knownGene",
+              "org.Mm.eg.db",
+              "sesameData",
               # org.Hs.eg.db  NOT optional for the GRanges backend, despite the
               #          fallback in .anno_entrez_to_symbol(). TxDb keys genes by
               #          Entrez id; without the symbol database the label of a
@@ -214,6 +217,10 @@ jobs:
             ),
             ask = FALSE, update = FALSE
           )
+          # sesameData does not download on use: the MM285 manifest has to be
+          # in its ExperimentHub cache before a test reads it, or every mouse
+          # test skips. Installing the package does not fill the cache.
+          sesameData::sesameDataCache("MM285.address")
           # Install CRAN Suggests that are exercised by the test suite. These
           # are deliberately enumerated (rather than installed via
           # dependencies = "Suggests") because the full Suggests set pulls
