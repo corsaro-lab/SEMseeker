@@ -100,6 +100,10 @@ jobs:
             ),
             ask = FALSE, update = FALSE
           )
+          # sesameData does not download on use: the MM285 manifest has to be
+          # in its ExperimentHub cache before a test reads it, or every mouse
+          # test skips. Installing the package does not fill the cache.
+          sesameData::sesameDataCache("MM285.address")
           # Install Suggests that are safe to install from CRAN (no Bioconductor chain)
           # Excluded: pathfindR, GEOquery, STRINGdb, AnnotationDbi,
           #           OpenCL, openai, WebGestaltR (require Bioc or non-CRAN sources)

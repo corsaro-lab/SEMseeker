@@ -136,7 +136,8 @@ anno_ids_are_coordinates <- function(row_ids) {
     return(.anno_locations_cache[[tech]])
   pkg <- .ANNO_PKGS[[tech]]
   locations <- if (identical(pkg, "sesameData")) {
-    manifest_ranges <- suppressMessages(sesameData::sesameData_getManifestGRanges(tech, genome = .ANNO_BUILD[[tech]]))
+    manifest_ranges <- tryCatch(suppressMessages(sesameData::sesameData_getManifestGRanges(tech, genome = .ANNO_BUILD[[tech]])),
+                                error = function(cache_error) stop(.anno_manifest_cache_message(tech), call. = FALSE))
     manifest_frame <- data.frame(chr = as.character(GenomicRanges::seqnames(manifest_ranges)),
                                  pos = as.integer(GenomicRanges::start(manifest_ranges)),
                                  row.names = names(manifest_ranges), stringsAsFactors = FALSE)
@@ -148,6 +149,44 @@ anno_ids_are_coordinates <- function(row_ids) {
   }
   assign(tech, locations, envir = .anno_locations_cache)
   locations
+}
+
+# The sesameData title of the manifest of a technology, as ExperimentHub lists it.
+.anno_sesame_manifest_title <- function(tech) sprintf("%s.address", tech)
+
+#' Refusal text for a manifest missing from the sesameData cache
+#'
+#' sesameData never downloads a resource on use: it reads its local
+#' ExperimentHub cache and stops when the resource is not there, so the user
+#' has to cache it once. SEMseeker does not download it either, since a
+#' download inside an analysis call would be a hidden side effect.
+#'
+#' @param tech Technology key of \code{.ANNO_PKGS} whose manifest comes from
+#'   sesameData.
+#' @return A character scalar.
+#' @keywords internal
+.anno_manifest_cache_message <- function(tech) {
+  manifest_title <- .anno_sesame_manifest_title(tech)
+  paste0("the ", tech, " manifest (", manifest_title, ") is not in the local sesameData cache; cache it once with ",
+         "sesameData::sesameDataCache(\"", manifest_title, "\") and run again.")
+}
+
+#' Whether the manifest of a technology can be read on this machine
+#'
+#' An annotation package is available when it is installed; the MM285 manifest
+#' also has to be in the sesameData cache, which installing the package does
+#' not fill. The check reads the manifest, so a positive answer leaves it in
+#' the cache of the process and costs nothing to the caller that uses it next.
+#'
+#' @param tech Technology key of \code{.ANNO_PKGS}.
+#' @return \code{TRUE} or \code{FALSE}.
+#' @keywords internal
+.anno_manifest_available <- function(tech) {
+  if (!requireNamespace(.ANNO_PKGS[[tech]], quietly = TRUE))
+    return(FALSE)
+  if (!identical(.ANNO_PKGS[[tech]], "sesameData"))
+    return(TRUE)
+  tryCatch({ .anno_manifest_locations(tech); TRUE }, error = function(cache_error) FALSE)
 }
 
 #' Collapse key of every probe id of a manifest
@@ -274,10 +313,14 @@ anno_probe_collapse_keys <- function(tech) {
 #'
 #' Ids with the replicate suffix come only from arrays whose manifests carry
 #' it, never from the 27K, 450K or EPIC v1, so those three are excluded before
-#' counting. The MM285 manifest comes from ExperimentHub and is downloaded on
-#' first use, so it is consulted only when the declared assembly is mm10 or
-#' when no human manifest holds at least half of the ids: a run on human data
-#' never downloads it.
+#' counting. The MM285 manifest comes from the sesameData cache and is large,
+#' so it is consulted only when the declared assembly is mm10 or when no human
+#' manifest holds at least half of the ids. When it is consulted but not
+#' cached, the detection goes on with the human manifests, unless the run
+#' declares mm10 or its ids carry the replicate suffix of the MM285 and EPIC v2
+#' while no human manifest holds half of them: such a matrix may well be
+#' mouse, and the shape heuristic of core_get_meth_tech() would call it EPIC
+#' v2, so the run stops and names the resource to cache.
 #'
 #' A tie between manifests of the same assembly goes to the first in
 #' \code{.ANNO_PKGS}, as it always did (a 450K subset is also an EPIC subset). A
@@ -308,8 +351,13 @@ anno_probe_collapse_keys <- function(tech) {
   }
   for (tech in setdiff(candidate_techs, "MM285")) count_manifest(tech)
   human_best <- if (length(counts) > 0L) max(counts) else 0L
-  if ("MM285" %in% candidate_techs && (identical(genome_build, "mm10") || human_best < length(base_ids) / 2))
-    count_manifest("MM285")
+  if ("MM285" %in% candidate_techs && (identical(genome_build, "mm10") || human_best < length(base_ids) / 2)) {
+    if (.anno_manifest_available("MM285")) {
+      count_manifest("MM285")
+    } else if (identical(genome_build, "mm10") || any(anno_probe_id_has_suffix(probe_ids))) {
+      stop(.anno_manifest_cache_message("MM285"), call. = FALSE)
+    }
+  }
 
   if (length(counts) == 0L || max(counts) == 0L)
     return("")

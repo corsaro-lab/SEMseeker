@@ -269,6 +269,11 @@ semseeker <- function(input,
       unname(.ANNO_PKGS[unique(source_techs)])
     }
     manifest_techs <- if (!is.null(tech) && tech %in% names(.ANNO_PKGS)) tech else unique(source_techs)
+    # a declared MM285 skips the detection, so its cache is checked here,
+    # before any folder exists
+    for (manifest_tech in manifest_techs)
+      if (identical(.ANNO_PKGS[[manifest_tech]], "sesameData") && !.anno_manifest_available(manifest_tech))
+        stop(.anno_manifest_cache_message(manifest_tech), call. = FALSE)
     manifest_build <- unique(unname(.ANNO_BUILD[manifest_techs]))
     if (length(manifest_build) != 1L)
       stop("the Illumina sources come from arrays on different assemblies (", paste(manifests, collapse = ", "),
