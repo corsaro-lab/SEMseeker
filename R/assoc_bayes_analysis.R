@@ -80,11 +80,11 @@ assoc_bayes_analysis <- function(
     if (file.exists(fileNameResults)) {
       results    <- utils::read.csv2(fileNameResults, header = TRUE)
       done_keys  <- unlist(apply(
-        unique(results[, c("MARKER", "FIGURE", "AREA", "SUBAREA")]),
+        unique(results[, .REGION_CLASS_COLS]),
         1, function(x) paste(x, collapse = "_")
       ))
       todo_keys  <- unlist(apply(
-        keys[, c("MARKER", "FIGURE", "AREA", "SUBAREA")],
+        keys[, .REGION_CLASS_COLS],
         1, function(x) paste(x, collapse = "_")
       ))
       keys <- keys[!(todo_keys %in% done_keys), ]
@@ -209,7 +209,7 @@ assoc_bayes_analysis <- function(
 
       if (is.null(dim(results_temp))) next
       results_temp <- as.data.frame(results_temp)
-      colnames(results_temp) <- c("MARKER", "FIGURE", "AREA", "SUBAREA",
+      colnames(results_temp) <- c(.REGION_CLASS_COLS,
                                   "AREA_OF_TEST",
                                   "P_to_be_Case_cond_to_be_Epimutated",
                                   "P_to_be_Control_cond_to_be_Epimutated")

@@ -53,3 +53,17 @@ test_that(".core_init_env_validate_args truncates very long argument values", {
   # truncation marker should be present
   expect_match(conditionMessage(err), "\\.\\.\\.")
 })
+
+# The assemblies are declared once, as the names of the organism table, and the
+# array manifests point into them: a manifest on an assembly with no organism
+# would pass the door and stop at the first organism-specific resource.
+test_that("every assembly the door accepts has an organism, and every array manifest sits on one", {
+  organism_table <- SEMseeker:::.ORGANISM_BY_BUILD
+  accepted_builds <- SEMseeker:::.SS_DEFAULTS$genome_build$choices
+  expect_identical(accepted_builds, names(organism_table))
+  expect_true(all(unname(SEMseeker:::.ANNO_BUILD) %in% accepted_builds))
+  expect_setequal(names(SEMseeker:::.ANNO_BUILD), names(SEMseeker:::.ANNO_PKGS))
+  expect_true(all(SEMseeker:::.ANNO_AREAS_FROM_ASSEMBLY %in% names(SEMseeker:::.ANNO_PKGS)))
+  expect_true(all(names(SEMseeker:::.TXDB_PKGS) %in% accepted_builds))
+  expect_true(all(names(SEMseeker:::.AREAS_UNAVAILABLE_BY_BUILD) %in% accepted_builds))
+})

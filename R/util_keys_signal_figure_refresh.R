@@ -30,7 +30,7 @@ util_keys_signal_figure_refresh <- function(ssEnv) {
       return(keys)
     keys$FIGURE[target] <- figure
     if ("COMBINED" %in% colnames(keys)) {
-      cols <- intersect(c("MARKER", "FIGURE", "AREA", "SUBAREA"), colnames(keys))
+      cols <- intersect(.REGION_CLASS_COLS, colnames(keys))
       keys$COMBINED[target] <- apply(keys[target, cols, drop = FALSE], 1, function(x)
         core_name_cleaning(gsub(" ", "", paste0(x[x != ""], collapse = "_"))))
     }

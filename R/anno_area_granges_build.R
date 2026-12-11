@@ -41,11 +41,7 @@
 # TxDb helpers
 # ---------------------------------------------------------------------------
 
-.TXDB_PKGS <- list(
-  hg19 = "TxDb.Hsapiens.UCSC.hg19.knownGene",
-  hg38 = "TxDb.Hsapiens.UCSC.hg38.knownGene",
-  mm10 = "TxDb.Mmusculus.UCSC.mm10.knownGene"
-)
+# The transcript database of each assembly is .TXDB_PKGS, in core_init_env.R.
 
 .anno_get_txdb <- function(genome_build) {
   pkg <- .TXDB_PKGS[[genome_build]]
