@@ -29,7 +29,7 @@ meta_keys_select <- function(space, markers = NULL, figures = NULL,
 {
   if (!is.data.frame(space) || nrow(space) == 0)
     stop("space must be a non-empty table of region classes.")
-  missing_cols <- setdiff(.META_KEY_COLS, colnames(space))
+  missing_cols <- setdiff(.REGION_CLASS_COLS, colnames(space))
   if (length(missing_cols) > 0)
     stop("space is missing the columns ", paste(missing_cols, collapse = ", "), ".")
 

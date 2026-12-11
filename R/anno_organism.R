@@ -4,18 +4,9 @@
 # Mus musculus), and genome_build is already a parameter of the run, recorded in
 # its session. Deriving the organism from it leaves one source of truth: a
 # separate organism argument could contradict the assembly and would have to be
-# refused. Every organism-specific resource (gene symbol database, organism name
-# of WebGestalt, taxonomy id of STRINGdb) is read from this table, so a new
-# organism is one row here, never a search through the code.
-
-# One row per supported assembly. "legacy" is the human hg19 layout of results
-# written before the assembly was recorded.
-.ORGANISM_BY_BUILD <- list(
-  hg19   = list(name = "Homo sapiens", symbol_db = "org.Hs.eg.db", webgestalt = "hsapiens", taxonomy_id = 9606L),
-  hg38   = list(name = "Homo sapiens", symbol_db = "org.Hs.eg.db", webgestalt = "hsapiens", taxonomy_id = 9606L),
-  legacy = list(name = "Homo sapiens", symbol_db = "org.Hs.eg.db", webgestalt = "hsapiens", taxonomy_id = 9606L),
-  mm10   = list(name = "Mus musculus", symbol_db = "org.Mm.eg.db", webgestalt = "mmusculus", taxonomy_id = 10090L)
-)
+# refused. Every organism-specific resource is read from .ORGANISM_BY_BUILD,
+# defined in core_init_env.R next to the option defaults, because its names are
+# the assemblies the run accepts.
 
 #' Organism resources of an assembly
 #'
@@ -56,12 +47,7 @@ anno_symbol_db <- function(genome_build = NULL) {
   get(symbol_package, envir = asNamespace(symbol_package))
 }
 
-# Areas SEMseeker cannot build on an assembly because no reference source is
-# available for it. CpG islands of mm10: AnnotationHub carries the UCSC track
-# for hg19 and mm9 but not for mm10 (queried on 2026-12-03), and no other
-# source has been verified yet. An explicit request for such an area is refused
-# before any folder exists; "ALL" means every area the assembly supports.
-.AREAS_UNAVAILABLE_BY_BUILD <- list(mm10 = "ISLAND")
+# The areas missing on an assembly are .AREAS_UNAVAILABLE_BY_BUILD, in core_init_env.R.
 
 #' Areas without a reference source on an assembly
 #'

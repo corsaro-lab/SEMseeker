@@ -5,8 +5,6 @@
 # has to be, because the strictness of the intersection is a decision and a
 # decision is worth a test.
 
-.META_KEY_COLS <- c("MARKER", "FIGURE", "AREA", "SUBAREA")
-
 #' Read the region classes each study declares
 #'
 #' No selection is applied here, and that is the point: the space has to be the
@@ -32,7 +30,7 @@ meta_key_sets_read <- function(studies, ...)
     if (is.null(keys))
       stop("study '", studies$STUDY[s], "' declares no region classes: ",
            "its session carries no key table.")
-    unique(keys[, .META_KEY_COLS, drop = FALSE])
+    unique(keys[, .REGION_CLASS_COLS, drop = FALSE])
   })
   names(key_sets) <- studies$STUDY
   key_sets
@@ -65,13 +63,13 @@ meta_key_space <- function(key_sets)
   if (is.null(names(key_sets)) || any(!nzchar(names(key_sets))))
     stop("key_sets must be named by study.")
 
-  as_id <- function(df) do.call(paste, c(unname(as.list(df[, .META_KEY_COLS, drop = FALSE])), sep = "\r"))
+  as_id <- function(df) do.call(paste, c(unname(as.list(df[, .REGION_CLASS_COLS, drop = FALSE])), sep = "\r"))
 
   ids <- lapply(key_sets, as_id)
   common <- Reduce(intersect, ids)
 
   first <- key_sets[[1]]
-  space <- first[as_id(first) %in% common, .META_KEY_COLS, drop = FALSE]
+  space <- first[as_id(first) %in% common, .REGION_CLASS_COLS, drop = FALSE]
   space <- space[order(space$MARKER, space$FIGURE, space$AREA, space$SUBAREA), , drop = FALSE]
   rownames(space) <- NULL
 
@@ -85,7 +83,7 @@ meta_key_space <- function(key_sets)
   } else {
     parts <- do.call(rbind, strsplit(outside, "\r", fixed = TRUE))
     excluded <- as.data.frame(parts, stringsAsFactors = FALSE)
-    colnames(excluded) <- .META_KEY_COLS
+    colnames(excluded) <- .REGION_CLASS_COLS
     excluded$STUDIES_MISSING <- vapply(outside, function(id)
       paste(names(ids)[!vapply(ids, function(x) id %in% x, logical(1))], collapse = " "),
       character(1), USE.NAMES = FALSE)
