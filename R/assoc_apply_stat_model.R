@@ -153,7 +153,7 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
     # 2026-06-09: safe_to_real mapping must reach each foreach worker
     "safe_to_real")
 
-  result_columns <- c("MARKER", "FIGURE", "AREA", "SUBAREA", "AREA_OF_TEST", "CI.LOWER", "CI.UPPER", "PVALUE", "STATISTIC_PARAMETER", "AIC_VALUE", "RESIDUALS", "SHAPIRO_PVALUE", "R_MODEL", "STD.ERROR", "N_PERMUTATIONS", "N_PERMUTATIONS_TEST")
+  result_columns <- c(.REGION_CLASS_COLS, "AREA_OF_TEST", "CI.LOWER", "CI.UPPER", "PVALUE", "STATISTIC_PARAMETER", "AIC_VALUE", "RESIDUALS", "SHAPIRO_PVALUE", "R_MODEL", "STD.ERROR", "N_PERMUTATIONS", "N_PERMUTATIONS_TEST")
   core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),  " Starting foreach with: ", n_burden, " items")
 
   core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " I'll perform:", n_burden," tests." )

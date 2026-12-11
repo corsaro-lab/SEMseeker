@@ -59,7 +59,7 @@ diagnostic_performance <-
 
     markers <- unique(ssEnv$keys_markers_figures$MARKER)
     # as vector of character
-    result_colnames <- c("MARKER", "FIGURE", "AREA", "SUBAREA", "AREA_OF_TEST","Case","Control", "SENSITIVITY", "SPECIFICITY",
+    result_colnames <- c(.REGION_CLASS_COLS, "AREA_OF_TEST","Case","Control", "SENSITIVITY", "SPECIFICITY",
       "P_to_be_Case_cond_to_be_Epimutated","P_to_be_Control_cond_to_be_Not_Epimutated","SCORE","BURDEN","JSD")
     for (a in seq_along(markers))
     {
@@ -76,9 +76,9 @@ diagnostic_performance <-
       if (file.exists(fileNameResults))
       {
         results <- utils::read.csv2(fileNameResults, header  =  TRUE, sep=";")
-        keys_markers_figures_areas_done <- unlist(apply(unique(results [, c("MARKER", "FIGURE", "AREA", "SUBAREA")]), 1, function(x) paste(x, collapse  =  "_", sep  =  "")))
+        keys_markers_figures_areas_done <- unlist(apply(unique(results [, .REGION_CLASS_COLS]), 1, function(x) paste(x, collapse  =  "_", sep  =  "")))
         keys_to_be_done <-
-          unlist(apply(keys[, c("MARKER", "FIGURE", "AREA", "SUBAREA")], 1, function(x)
+          unlist(apply(keys[, .REGION_CLASS_COLS], 1, function(x)
             paste(
               x, collapse  =  "_", sep  =  ""
             )))

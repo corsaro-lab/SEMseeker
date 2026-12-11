@@ -12,6 +12,72 @@
 # pass without modification.
 # ---------------------------------------------------------------------------
 
+# The assemblies a run accepts, one row each, with the organism-specific
+# resources of the assembly (read by anno_organism_get()). The names of this
+# table ARE the choices of genome_build below: an assembly is added with one
+# row here, and the door cannot accept an assembly that has no organism.
+# "legacy" is the human hg19 layout of results written before the assembly was
+# recorded. The order of the rows is the order the door prints when it refuses.
+.ORGANISM_BY_BUILD <- list(
+  hg19   = list(name = "Homo sapiens", symbol_db = "org.Hs.eg.db", webgestalt = "hsapiens", taxonomy_id = 9606L),
+  hg38   = list(name = "Homo sapiens", symbol_db = "org.Hs.eg.db", webgestalt = "hsapiens", taxonomy_id = 9606L),
+  mm10   = list(name = "Mus musculus", symbol_db = "org.Mm.eg.db", webgestalt = "mmusculus", taxonomy_id = 10090L),
+  legacy = list(name = "Homo sapiens", symbol_db = "org.Hs.eg.db", webgestalt = "hsapiens", taxonomy_id = 9606L)
+)
+
+# Areas SEMseeker cannot build on an assembly because no reference source is
+# available for it. CpG islands of mm10: AnnotationHub carries the UCSC track
+# for hg19 and mm9 but not for mm10 (queried on 2026-12-03), and no other
+# source has been verified yet. An explicit request for such an area is refused
+# before any folder exists; "ALL" means every area the assembly supports.
+.AREAS_UNAVAILABLE_BY_BUILD <- list(mm10 = "ISLAND")
+
+# Transcript database of each assembly, source of the GENE areas built from it.
+.TXDB_PKGS <- list(
+  hg19 = "TxDb.Hsapiens.UCSC.hg19.knownGene",
+  hg38 = "TxDb.Hsapiens.UCSC.hg38.knownGene",
+  mm10 = "TxDb.Mmusculus.UCSC.mm10.knownGene"
+)
+
+# The arrays, one name per manifest: the names of .ANNO_PKGS are the arrays
+# SEMseeker reads, and .ANNO_BUILD and .ANNO_AREAS_FROM_ASSEMBLY use the same
+# names (checked by a test). .ANNO_PKGS maps each to its annotation package.
+# The order is the order of precedence when two manifests of the SAME assembly
+# match the same number of probe ids (a 450K subset is also an EPIC subset):
+# the older keys come first so that the detection of existing runs does not move.
+# K935 is the EPIC v2 (about 930,000 probe ids, 937,000 on the product sheet),
+# MSA the Infinium Methylation Screening Array; both manifests are hg38.
+# MM285 is the Mouse Methylation BeadChip: no minfi-style annotation package
+# exists for it, so its manifest is the ExperimentHub resource MM285.address
+# shipped by sesameData (mm10), read by .anno_manifest_locations().
+.ANNO_PKGS <- c(
+  K850  = "IlluminaHumanMethylationEPICanno.ilm10b4.hg19",
+  K450  = "IlluminaHumanMethylation450kanno.ilmn12.hg19",
+  K27   = "IlluminaHumanMethylation27kanno.ilmn12.hg19",
+  K935  = "IlluminaHumanMethylationEPICv2anno.20a1.hg38",
+  MSA   = "IlluminaHumanMethylationMSAanno.ilm10a1.hg38",
+  MM285 = "sesameData"
+)
+
+# Assembly of the coordinates of each array manifest: a run on an array works
+# on it. Every value must be a name of .ORGANISM_BY_BUILD (checked by a test).
+.ANNO_BUILD <- c(K850 = "hg19", K450 = "hg19", K27 = "hg19", K935 = "hg38", MSA = "hg38", MM285 = "mm10")
+
+# Arrays whose manifest serves only to turn a probe id into a genomic position.
+# Their areas (GENE, ISLAND) are built from the reference sources of the
+# assembly, as for sequencing data, never from the manufacturer's labels: the
+# EPIC v2 labels no intron (no "Body"), numbers exons ("exon_1" ... "exon_N"),
+# has no "ExonBnd" and no side for shores and shelves; the MSA gives several
+# island relations per probe. Measured on the 20a1 and ilm10a1 packages on
+# 2026-12-03. The 27k, 450k and EPIC v1 keep the manufacturer's labels until the
+# whole package moves to areas from the assembly.
+# The MM285 manifest carries no region labels at all.
+.ANNO_AREAS_FROM_ASSEMBLY <- c("K935", "MSA", "MM285")
+
+# The columns that name a region class of a result: marker, figure, area and
+# subarea. Their order is the order of the composed key (COMBINED).
+.REGION_CLASS_COLS <- c("MARKER", "FIGURE", "AREA", "SUBAREA")
+
 # Per-option defaults applied by .core_apply_defaults().
 .SS_DEFAULTS <- list(
   verbosity              = list(value = 1),
@@ -31,7 +97,7 @@
   iqrTimes               = list(value = 3),
   LESIONS_BP             = list(value = 5000L),  # bp-based window radius. Default 5000 bp = 5 kbp (literature-aligned; review pending - Bock 2012, Jaffe 2012 bumphunter, Aryee 2014 minfi DMR).
   tech                   = list(value = ""),
-  genome_build           = list(value = "hg19", choices = c("hg19","hg38","mm10","legacy")),
+  genome_build           = list(value = "hg19", choices = names(.ORGANISM_BY_BUILD)),
   showprogress           = list(value = FALSE),
   openai_api_key         = list(value = ""),
   multiple_test_adj      = list(value = "q", choices = c("BY","fdr","BH","bonferroni","q")),

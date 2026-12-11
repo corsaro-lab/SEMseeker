@@ -12,37 +12,8 @@
 #   utils::data("Locations", package = pkg, envir = env)
 #   locs <- as.data.frame(get("Locations", envir = env), stringsAsFactors = FALSE)
 
-# Map from SEMseeker technology key to Bioconductor annotation package name.
-# The order is the order of precedence when two manifests of the SAME assembly
-# match the same number of probe ids (a 450K subset is also an EPIC subset):
-# the older keys come first so that the detection of existing runs does not move.
-# K935 is the EPIC v2 (about 930,000 probe ids, 937,000 on the product sheet),
-# MSA the Infinium Methylation Screening Array; both manifests are hg38.
-# MM285 is the Mouse Methylation BeadChip: no minfi-style annotation package
-# exists for it, so its manifest is the ExperimentHub resource MM285.address
-# shipped by sesameData (mm10), read by .anno_manifest_locations().
-.ANNO_PKGS <- c(
-  K850  = "IlluminaHumanMethylationEPICanno.ilm10b4.hg19",
-  K450  = "IlluminaHumanMethylation450kanno.ilmn12.hg19",
-  K27   = "IlluminaHumanMethylation27kanno.ilmn12.hg19",
-  K935  = "IlluminaHumanMethylationEPICv2anno.20a1.hg38",
-  MSA   = "IlluminaHumanMethylationMSAanno.ilm10a1.hg38",
-  MM285 = "sesameData"
-)
-
-# Assembly of the coordinates of each manifest: a run on an array works on it.
-.ANNO_BUILD <- c(K850 = "hg19", K450 = "hg19", K27 = "hg19", K935 = "hg38", MSA = "hg38", MM285 = "mm10")
-
-# Arrays whose manifest serves only to turn a probe id into a genomic position.
-# Their areas (GENE, ISLAND) are built from the reference sources of the
-# assembly, as for sequencing data, never from the manufacturer's labels: the
-# EPIC v2 labels no intron (no "Body"), numbers exons ("exon_1" ... "exon_N"),
-# has no "ExonBnd" and no side for shores and shelves; the MSA gives several
-# island relations per probe. Measured on the 20a1 and ilm10a1 packages on
-# 2026-12-03. The 27k, 450k and EPIC v1 keep the manufacturer's labels until the
-# whole package moves to areas from the assembly.
-# The MM285 manifest carries no region labels at all.
-.ANNO_AREAS_FROM_ASSEMBLY <- c("K935", "MSA", "MM285")
+# The tables of the arrays (.ANNO_PKGS, .ANNO_BUILD, .ANNO_AREAS_FROM_ASSEMBLY)
+# are defined in core_init_env.R, with the assemblies the run accepts.
 
 # Suffix the EPIC v2 manifest appends to every probe id: two letters for the
 # design (T/B top or bottom strand, C/O converted or opposite) and a replicate
