@@ -114,3 +114,23 @@ test_that(".core_pop_arg pops a present arg and falls back to the default", {
   missing <- SEMseeker:::.core_pop_arg(list(b = 2), "z", 99)
   expect_equal(missing$value, 99)
 })
+
+# The package defines no null-default operator of its own: two definitions with
+# different meanings once coexisted and the one loaded last silently won.
+test_that("the null-default operator of the package is the one of base R", {
+  expect_identical(get("%||%", envir = asNamespace("SEMseeker")), base::`%||%`)
+})
+
+# Without an assembly and without a session the areas would be built on a
+# guessed assembly: complete-looking and possibly of the wrong organism.
+test_that("area ranges are refused when neither the assembly nor a session gives it", {
+  testthat::local_mocked_bindings(core_get_session_info = function(...) stop("no session"), .package = "SEMseeker")
+  expect_error(SEMseeker:::anno_area_granges_build("GENE_BODY"), "needs genome_build")
+})
+
+test_that("the organism lookup refuses anything but one assembly name", {
+  expect_error(SEMseeker:::anno_organism_get(character(0)), "must be one assembly name")
+  expect_error(SEMseeker:::anno_organism_get(NA_character_), "must be one assembly name")
+  expect_error(SEMseeker:::anno_organism_get(c("hg19", "hg38")), "must be one assembly name")
+  expect_identical(SEMseeker:::anno_organism_get("mm10")$taxonomy_id, 10090L)
+})

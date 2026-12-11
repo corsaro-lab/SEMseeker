@@ -10,9 +10,9 @@ anno_area_granges_build(area_subarea, genome_build = NULL)
 \item{area_subarea}{Character scalar: area and subarea joined by \code{"_"}
 (e.g. \code{"GENE_BODY"}, \code{"ISLAND_N_SHORE"}, \code{"CHR_WHOLE"}).}
 
-\item{genome_build}{Character scalar: reference assembly.  Defaults to
-\code{ssEnv$genome_build} (set by \code{\link{core_init_env}}), or
-\code{"hg19"} if the session is not initialised.}
+\item{genome_build}{Character scalar: reference assembly. \code{NULL} reads
+it from the open session (set by \code{\link{core_init_env}}); without a
+session the call stops, because the assembly is never guessed.}
 }
 \value{
 A \code{GRanges} object.  \code{mcols(gr)$label} contains the

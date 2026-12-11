@@ -127,6 +127,3 @@ assoc_model_limma <- function(family_test, tempDataFrame, sig.formula,
   rownames(res) <- NULL
   res
 }
-
-# Local null-coalescing helper. Avoids importing rlang just for this.
-`%||%` <- function(a, b) if (is.null(a)) b else a

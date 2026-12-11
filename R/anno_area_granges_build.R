@@ -409,9 +409,9 @@
 #'
 #' @param area_subarea Character scalar: area and subarea joined by \code{"_"}
 #'   (e.g. \code{"GENE_BODY"}, \code{"ISLAND_N_SHORE"}, \code{"CHR_WHOLE"}).
-#' @param genome_build Character scalar: reference assembly.  Defaults to
-#'   \code{ssEnv$genome_build} (set by \code{\link{core_init_env}}), or
-#'   \code{"hg19"} if the session is not initialised.
+#' @param genome_build Character scalar: reference assembly. \code{NULL} reads
+#'   it from the open session (set by \code{\link{core_init_env}}); without a
+#'   session the call stops, because the assembly is never guessed.
 #'
 #' @return A \code{GRanges} object.  \code{mcols(gr)$label} contains the
 #'   subarea identifier used downstream to group CpGs (gene symbol, island
@@ -447,9 +447,14 @@
 #' @importFrom GenomicRanges GRanges
 anno_area_granges_build <- function(area_subarea, genome_build = NULL) {
 
+  # The assembly is never guessed: areas of the wrong organism or build would
+  # look complete and be wrong, so without an assembly and without a session to
+  # read it from the call stops.
   if (is.null(genome_build)) {
-    ssEnv        <- tryCatch(core_get_session_info(), error = function(e) list())
-    genome_build <- ssEnv$genome_build %||% "hg19"
+    session_info <- tryCatch(core_get_session_info(), error = function(e) NULL)
+    genome_build <- session_info$genome_build
+    if (is.null(genome_build))
+      stop("anno_area_granges_build() needs genome_build: none was given and no session is open to read it from.", call. = FALSE)
   }
 
   if (!grepl("_", area_subarea))
@@ -492,6 +497,3 @@ anno_area_granges_build <- function(area_subarea, genome_build = NULL) {
   assign(cache_key, gr, envir = .area_gr_cache)
   gr
 }
-
-# Null-coalescing operator (safe to define here if not defined elsewhere)
-`%||%` <- function(x, y) if (!is.null(x) && length(x) > 0 && !is.na(x[1]) && nzchar(x[1])) x else y
