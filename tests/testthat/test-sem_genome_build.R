@@ -115,3 +115,21 @@ test_that("a result folder keeps the assembly of its first run for good", {
   # resume path for a reason unrelated to the assembly, tracked separately.
   expect_identical(SEMseeker:::.sem_genome_build_resolve(.build_coordinates(probes), "auto", NULL, NULL, result_folder), "hg19")
 })
+
+# A resumed analysis (association_analysis(), a second semseeker() call) opens
+# the folder without genome_build and must keep the recorded assembly. mm10 and
+# not hg19, because hg19 is also the default: a reopen that ignored the record
+# and fell back on the default would pass on hg19 and fail here.
+test_that("a folder reopened without an assembly keeps the recorded one, for the session and for the organism", {
+  skip_on_cran()
+  result_folder <- sem_test_folder()
+  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+
+  SEMseeker:::core_init_env(result_folder, genome_build = "mm10", start_fresh = TRUE, parallel_strategy = "sequential", areas = "PROBE")
+  SEMseeker:::core_update_session_info(SEMseeker:::core_get_session_info())
+  SEMseeker:::core_close_env()
+
+  reopened_session <- SEMseeker:::core_init_env(result_folder, parallel_strategy = "sequential", areas = "PROBE")
+  expect_identical(reopened_session$genome_build, "mm10")
+  expect_identical(SEMseeker:::anno_organism_get()$name, "Mus musculus")
+})

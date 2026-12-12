@@ -22,7 +22,10 @@
 anno_organism_get <- function(genome_build = NULL) {
   if (is.null(genome_build))
     genome_build <- core_get_session_info()$genome_build
-  organism <- .ORGANISM_BY_BUILD[[genome_build %||% ""]]
+  if (!is.character(genome_build) || length(genome_build) != 1L || is.na(genome_build))
+    stop("genome_build must be one assembly name, got ", paste(deparse(genome_build), collapse = ""), ". Supported: ",
+         paste(names(.ORGANISM_BY_BUILD), collapse = ", "), ".", call. = FALSE)
+  organism <- .ORGANISM_BY_BUILD[[genome_build]]
   if (is.null(organism))
     stop("no organism is known for genome_build = '", genome_build, "'. Supported: ",
          paste(names(.ORGANISM_BY_BUILD), collapse = ", "), ".", call. = FALSE)
