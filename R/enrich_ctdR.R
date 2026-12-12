@@ -56,7 +56,7 @@ enrich_ctdR <- function(study,
         suffix <- "without_signal_"
 
       enrich_phenotype_analysis_name <- enrich_phenotype_analysis_name(inference_detail, keys[i,],prefix ="", suffix= suffix , pvalue_column, ssEnv$alpha, significance)
-      path <- io_enrichment_folder(inference_detail, "ctdR")
+      path <- io_folder_enrichment_get(inference_detail, "ctdR")
       pathway_report_path <- io_file_path_build(path,enrich_phenotype_analysis_name,"csv")
 
       # if(file.exists(pathway_report_path))

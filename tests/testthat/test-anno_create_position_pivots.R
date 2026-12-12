@@ -64,15 +64,15 @@ test_that("anno_create_position_pivots", {
     marker <- as.character(key$MARKER)
     figure <- as.character(key$FIGURE)
 
-    mutations_pivot_file_name <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS",figure,area,subarea)
+    mutations_pivot_file_name <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS",figure,area,subarea)
     if(file.exists(mutations_pivot_file_name))
     {
       mutations_pivot <- as.data.frame(nanoparquet::read_parquet(mutations_pivot_file_name))
 
-      io_pivot_file_name <- SEMseeker:::io_pivot_file_name_parquet(marker,figure,area,subarea)
-      testthat::expect_true(file.exists(io_pivot_file_name))
-      if(file.exists(io_pivot_file_name))
-        pivot <- as.data.frame(nanoparquet::read_parquet(io_pivot_file_name))
+      io_file_name_pivot_compose <- SEMseeker:::io_file_name_pivot_parquet_compose(marker,figure,area,subarea)
+      testthat::expect_true(file.exists(io_file_name_pivot_compose))
+      if(file.exists(io_file_name_pivot_compose))
+        pivot <- as.data.frame(nanoparquet::read_parquet(io_file_name_pivot_compose))
       else
         pivot <- NULL
 

@@ -146,7 +146,7 @@ test_that("the thresholds are read and not recomputed, and a missing probe is NU
   thresholds_path <- SEMseeker:::io_file_path_build(
     SEMseeker:::core_env_get()$result_folderData,
     "1_signal_thresholds", "parquet")
-  SEMseeker:::io_write_frame_parquet(data.frame(
+  SEMseeker:::io_engine_frame_parquet_write(data.frame(
     CHR = c("1", "1"), START = c(1001L, 1002L),
     signal_inferior_thresholds = c(0.2, 0.1),
     signal_superior_thresholds = c(0.8, 0.9),
@@ -170,10 +170,10 @@ test_that("the door writes a file and refuses to invent an envelope", {
   on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
-  signal_path <- SEMseeker:::io_pivot_file_name_parquet(
-    "SIGNAL", SEMseeker:::io_signal_figure(), "PROBE", "WHOLE")
+  signal_path <- SEMseeker:::io_file_name_pivot_parquet_compose(
+    "SIGNAL", SEMseeker:::io_signal_figure_get(), "PROBE", "WHOLE")
   dir.create(dirname(signal_path), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::io_write_frame_parquet(data.frame(AREA = c("1_1001", "1_1002"),
+  SEMseeker:::io_engine_frame_parquet_write(data.frame(AREA = c("1_1001", "1_1002"),
                                   CASE_1 = c(0.95, 0.5), REF_1 = c(0.52, 0.5),
                                   stringsAsFactors = FALSE)
                        , signal_path)
@@ -189,7 +189,7 @@ test_that("the door writes a file and refuses to invent an envelope", {
   thresholds_path <- SEMseeker:::io_file_path_build(
     SEMseeker:::core_env_get()$result_folderData,
     "1_signal_thresholds", "parquet")
-  SEMseeker:::io_write_frame_parquet(data.frame(
+  SEMseeker:::io_engine_frame_parquet_write(data.frame(
     CHR = "1", START = 1001L, signal_inferior_thresholds = 0.2,
     signal_superior_thresholds = 0.8, signal_median_values = 0.5,
     iqr = 0.2, q1 = 0.4, q3 = 0.6), thresholds_path)

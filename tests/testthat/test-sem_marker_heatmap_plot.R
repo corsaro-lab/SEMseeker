@@ -13,11 +13,11 @@
 }
 
 .write_gene_pivot <- function(areas, ..., aggregation = "SUM") {
-  path <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS", "HYPER",
+  path <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS", "HYPER",
                                                 "GENE", "WHOLE",
                                                 aggregation = aggregation)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::io_write_frame_parquet(data.frame(AREA = areas, ..., stringsAsFactors = FALSE)
+  SEMseeker:::io_engine_frame_parquet_write(data.frame(AREA = areas, ..., stringsAsFactors = FALSE)
                        , path)
   path
 }
@@ -194,7 +194,7 @@ test_that("an areas selection reaches the chart", {
   expect_true(file.exists(written))
 
   # the selection is applied by the reader, so assert on what it returns.
-  long <- SEMseeker:::io_pivot_to_long_format(
+  long <- SEMseeker:::io_pivot_long_get(
     "MUTATIONS", "HYPER", "GENE", "WHOLE", "Sample_Group", .heatmap_sheet(),
     c("BRCA1", "EGFR"), aggregation = "SUM")
   expect_setequal(unique(long$AREA), c("BRCA1", "EGFR"))

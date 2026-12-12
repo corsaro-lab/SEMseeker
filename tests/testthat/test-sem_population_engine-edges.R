@@ -21,7 +21,7 @@
 #' @param marker,figure the pivot to read
 #' @return a data.frame sorted on CHR and START
 .read_position_pivot <- function(marker, figure) {
-  pivot <- as.data.frame(nanoparquet::read_parquet(SEMseeker:::io_pivot_file_name_parquet(marker, figure, "POSITION", "WHOLE")))
+  pivot <- as.data.frame(nanoparquet::read_parquet(SEMseeker:::io_file_name_pivot_parquet_compose(marker, figure, "POSITION", "WHOLE")))
   pivot[order(pivot$CHR, pivot$START), , drop = FALSE]
 }
 
@@ -33,7 +33,7 @@ test_that("a missing signal stays missing in DELTAS, MUTATIONS and DELTAR", {
   # third position has a constant reference (high == low).
   signal_pivot <- data.frame(CHR = "1", START = c(100L, 200L, 300L), END = c(101L, 201L, 301L),
                              S1 = c(0.9, NA, 0.1), stringsAsFactors = FALSE)
-  signal_path <- SEMseeker:::io_pivot_file_name_parquet("SIGNAL", SEMseeker:::io_signal_figure(), "POSITION", "WHOLE")
+  signal_path <- SEMseeker:::io_file_name_pivot_parquet_compose("SIGNAL", SEMseeker:::io_signal_figure_get(), "POSITION", "WHOLE")
   dir.create(dirname(signal_path), recursive = TRUE, showWarnings = FALSE)
   nanoparquet::write_parquet(signal_pivot, signal_path)
   thresholds <- data.frame(CHR = "1", START = signal_pivot$START, END = signal_pivot$END,
@@ -45,7 +45,7 @@ test_that("a missing signal stays missing in DELTAS, MUTATIONS and DELTAR", {
   # missing MUTATIONS value (the pipeline imputes the signal before this
   # step): existing LESIONS pivots make the function skip it.
   for (figure in c("HYPER", "HYPO")) {
-    lesions_path <- SEMseeker:::io_pivot_file_name_parquet("LESIONS", figure, "POSITION", "WHOLE")
+    lesions_path <- SEMseeker:::io_file_name_pivot_parquet_compose("LESIONS", figure, "POSITION", "WHOLE")
     dir.create(dirname(lesions_path), recursive = TRUE, showWarnings = FALSE)
     nanoparquet::write_parquet(signal_pivot[, c("CHR", "START", "END")], lesions_path)
   }
@@ -76,7 +76,7 @@ test_that("DELTAP bins are closed on the right and leave zero and missing values
   for (figure in c("HYPER", "HYPO")) {
     deltas <- coordinates
     deltas$S1 <- if (figure == "HYPER") c(1, 2, 0, NA, 3) else c(5, 0, 0, 0, 0)
-    deltas_path <- SEMseeker:::io_pivot_file_name_parquet("DELTAS", figure, "POSITION", "WHOLE")
+    deltas_path <- SEMseeker:::io_file_name_pivot_parquet_compose("DELTAS", figure, "POSITION", "WHOLE")
     dir.create(dirname(deltas_path), recursive = TRUE, showWarnings = FALSE)
     nanoparquet::write_parquet(deltas, deltas_path)
   }

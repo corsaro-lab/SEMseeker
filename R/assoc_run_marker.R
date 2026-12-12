@@ -37,10 +37,10 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
   # Reading once + using the pre-loaded snapshot for the area_to_remove filter
   # keeps both behaviours correct without growing `results` across iterations.
   if (file.exists(fileNameResults) && file.info(fileNameResults)$size > 10) {
-    # The resume cache is read through the data engine (io_read_csv2_frame),
+    # The resume cache is read through the data engine (io_engine_csv2_read),
     # 10-30x faster than utils::read.csv2 on files of 600-880 MB. The write
     # stays with write.csv2, so the file format does not change.
-    old_results_global <- unique(io_read_csv2_frame(fileNameResults))
+    old_results_global <- unique(io_engine_csv2_read(fileNameResults))
     results <- plyr::rbind.fill(results, old_results_global)
   } else {
     old_results_global <- data.frame()
@@ -77,7 +77,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     aggregation <- .assoc_aggregation_get(prep, key, scope)
     key$AGGREGATION <- aggregation
 
-    pivot_filename <- io_pivot_file_name_parquet(key$MARKER, key$FIGURE,
+    pivot_filename <- io_file_name_pivot_parquet_compose(key$MARKER, key$FIGURE,
                                                  key$AREA, key$SUBAREA,
                                                  aggregation = aggregation,
                                                  scope = scope)
@@ -88,7 +88,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     # transpose below yields one feature column - the same shape the fitting
     # code already handles for a pivot of many rows. That is why one road is
     # enough, and why depth had nothing left to select.
-    pivot_lazy <- io_read_pivot(key$MARKER, key$FIGURE, key$AREA, key$SUBAREA,
+    pivot_lazy <- io_pivot_read(key$MARKER, key$FIGURE, key$AREA, key$SUBAREA,
                                 aggregation = aggregation, scope = scope)
     if (is.null(pivot_lazy)) {
       core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
@@ -169,7 +169,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     # folded into 'results' once, before the for-k loop opened.
     #
     # gene names with '-' (e.g. 'HLA-A', 'ANKHD1-EIF4EBP3') are
-    # rewritten to '_' by io_data_preparation()'s colname sanitisation, so the
+    # rewritten to '_' by io_data_prepare()'s colname sanitisation, so the
     # AREA_OF_TEST that lands in the CSV uses underscores while the AREA
     # column inside the freshly-read pivot still has the dash. Without
     # normalising both sides of the %in% test, ~281 genes with dashes were
@@ -418,7 +418,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
 #' Illumina run that did not declare `PROBE` would have its whole-sample burden
 #' built on `POSITION_WHOLE` and then skipped, losing a row without an error.
 #' The collapsed branch therefore rewrites the single-position class to the
-#' technology's own ([io_single_position_area()]) and deduplicates.
+#' technology's own ([io_area_single_position_get()]) and deduplicates.
 #'
 #' @param prep list from sem_prepare_study_for_analysis().
 #' @param marker the marker being tested.
@@ -459,7 +459,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
   if (is.null(regions) || nrow(regions) == 0 || nrow(mf) == 0)
     return(data.frame())
 
-  canonical <- io_single_position_area()
+  canonical <- io_area_single_position_get()
   areas <- as.character(regions$AREA)
   subareas <- as.character(regions$SUBAREA)
   single <- io_area_is_single_position(areas)

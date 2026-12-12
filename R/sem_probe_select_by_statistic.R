@@ -68,7 +68,7 @@ sem_probe_select_by_statistic <- function(marker, figure,
   if (core_result_folder_open(result_folder))
     on.exit(core_env_close(), add = TRUE)
 
-  pivot_lazy <- io_read_pivot(marker, figure, area = "PROBE", subarea = "WHOLE")
+  pivot_lazy <- io_pivot_read(marker, figure, area = "PROBE", subarea = "WHOLE")
   if (is.null(pivot_lazy))
     return(NULL)
 

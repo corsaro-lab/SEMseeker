@@ -21,7 +21,7 @@
 
 #' Fit a batch limma / voom model across all genomic areas at once.
 #'
-#' @param tempDataFrame data.frame after io_data_preparation(); rows are
+#' @param tempDataFrame data.frame after io_data_prepare(); rows are
 #'   samples, columns are: independent variable + covariates + one
 #'   column per genomic area (the burden for that area).
 #' @param g_start integer index of the first area column (everything
@@ -73,14 +73,14 @@ assoc_apply_stat_model_batch <- function(tempDataFrame, g_start, family_test,
   transformation_x_local <- if (!is.null(inference_detail$transformation_x)) as.character(inference_detail$transformation_x) else "none"
   level_order_local <- if (!is.null(inference_detail$independent_variable_order))
     as.character(inference_detail$independent_variable_order) else NULL
-  prepared <- io_data_preparation(family_test, transformation_y, tempDataFrame,
+  prepared <- io_data_prepare(family_test, transformation_y, tempDataFrame,
                                 independent_variable, g_start, ncol(tempDataFrame),
                                 covariates, key,
                                 transformation_x = transformation_x_local,
                                 independent_variable_order = level_order_local)
   tempDataFrame <- prepared$tempDataFrame
 
-  # The burden columns by name, as io_data_preparation() found and checked them.
+  # The burden columns by name, as io_data_prepare() found and checked them.
   area_cols <- prepared$burden_columns
   if (length(area_cols) == 0L) return(NULL)
 

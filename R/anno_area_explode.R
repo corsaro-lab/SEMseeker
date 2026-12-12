@@ -38,7 +38,7 @@
       function(s) paste(.anno_smart_split_area_name(s), collapse = ";"),
       character(1)
     )
-    mapping_query <- dbplyr::sql_render(io_register_frame(data.frame(
+    mapping_query <- dbplyr::sql_render(io_engine_frame_register(data.frame(
       AREA     = slashed_areas,
       AREA_NEW = unname(expansions),
       stringsAsFactors = FALSE

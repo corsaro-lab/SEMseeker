@@ -179,7 +179,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
     ssEnv$result_folderData)
 
   if (start_fresh) core_folder_delete(ssEnv$result_folderInference, result_folder = result_folder)
-  io_dir_check_and_create(ssEnv$result_folderInference, c())
+  io_folder_create(ssEnv$result_folderInference, c())
 
   localKeys <- ssEnv$keys_markers_figures
 
@@ -220,7 +220,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
     # the pivot for every key, collapsed or not. So what this needs from the
     # sample sheet is the phenotype and the covariates, and joining the
     # per-sample statistics onto it would build artefacts nobody then reads:
-    # io_feature_colname() has exactly one caller left, the composer inside
+    # io_colname_feature_compose() has exactly one caller left, the composer inside
     # sem_study_summary_get(), and nothing reads those names back.
     #
     # The join is still done when the request names a feature the plain sheet
@@ -255,7 +255,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
 
     for (marker in unique(localKeys$MARKER)) {
       keys <- unique(localKeys[localKeys$MARKER == marker, ])
-      fileNameResults <- io_inference_file_name(prep$inference_detail, marker,
+      fileNameResults <- io_file_name_inference_compose(prep$inference_detail, marker,
         ssEnv$result_folderInference,
         prefix = ifelse(length(areas_selection) == 0, "",
           paste(areas_selection, "_", sep = "")))

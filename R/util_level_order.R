@@ -4,7 +4,7 @@
 #' in what order do the levels of this variable stand - and answers it in one
 #' place, because the package converts the independent variable to a factor at
 #' two points with two different family lists
-#' (\code{io_data_preparation()} and \code{sem_prepare_study_for_analysis()}),
+#' (\code{io_data_prepare()} and \code{sem_prepare_study_for_analysis()}),
 #' and an order applied at one of them only would diverge from the other.
 #'
 #' @section Why the order has to be declarable:

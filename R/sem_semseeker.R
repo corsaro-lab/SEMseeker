@@ -15,7 +15,7 @@
 #'     \code{.bedmethyl}) - parsed via \code{\link{io_bedmethyl_read}}.
 #'   \item Data frame with \code{CHR}/\code{START}[\code{/END}] columns
 #'     (WGBS / long-read coordinate format) - normalised via
-#'     \code{\link{io_normalize_signal_input}}.
+#'     \code{\link{io_signal_input_normalize}}.
 #'   \item Matrix or data frame with probe-ID rownames (Illumina array) -
 #'     passed through unchanged.
 #'   \item List of any of the above, one element per batch.
@@ -182,15 +182,15 @@ semseeker <- function(input,
   signal_data <- switch(
     input_type,
     bedmethyl = io_bedmethyl_read(input),
-    coord_df  = io_normalize_signal_input(input),
+    coord_df  = io_signal_input_normalize(input),
     matrix    = input,
     stop(".sem_dispatch_one(): unknown input_type '", input_type, "'.")
   )
 
-  # coord_df path: io_normalize_signal_input() returns probe-ID-indexed df already
-  # bedmethyl path: returns coord df → also run through io_normalize_signal_input
+  # coord_df path: io_signal_input_normalize() returns probe-ID-indexed df already
+  # bedmethyl path: returns coord df → also run through io_signal_input_normalize
   if (identical(input_type, "bedmethyl")) {
-    signal_data <- io_normalize_signal_input(signal_data)
+    signal_data <- io_signal_input_normalize(signal_data)
   }
 
   signal_data
@@ -208,7 +208,7 @@ semseeker <- function(input,
     stop(".sem_detect_input_type(): character input with unsupported extensions: ",
          paste(unique(exts), collapse = ", "))
   }
-  if (is.data.frame(input) && io_is_coord_format(input))
+  if (is.data.frame(input) && io_coord_is_format(input))
     return("coord_df")
   if (is.matrix(input) || is.data.frame(input))
     return("matrix")

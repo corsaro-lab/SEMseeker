@@ -38,7 +38,7 @@ test_that("anno_position_pivot_to_probe accepts a lazy table and returns a lazy 
     S002  = c(0.15, 0.25, 0.35, 0.45, 0.55),
     stringsAsFactors = FALSE
   )
-  pivot_lazy <- SEMseeker:::io_register_frame(pivot_df)
+  pivot_lazy <- SEMseeker:::io_engine_frame_register(pivot_df)
   testthat::expect_s3_class(pivot_lazy, "tbl_lazy")
 
   # Stub anno_probe_annotation_build so the test does not require the Bioconductor
@@ -144,7 +144,7 @@ test_that("anno_position_pivot_to_probe drops probes flagged FALSE for the tech"
     .package = "SEMseeker"
   )
 
-  out <- SEMseeker:::anno_position_pivot_to_probe(SEMseeker:::io_register_frame(pivot_df))
+  out <- SEMseeker:::anno_position_pivot_to_probe(SEMseeker:::io_engine_frame_register(pivot_df))
   collected <- as.data.frame(dplyr::collect(out))
   testthat::expect_setequal(collected$PROBE, anno$PROBE[anno$K850])
   testthat::expect_equal(nrow(collected), 2L)

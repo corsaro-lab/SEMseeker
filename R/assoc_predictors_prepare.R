@@ -33,7 +33,7 @@
 #'     mismatch is refused naming both, because R recycles a short vector without
 #'     saying so and would apply one covariate's transformation to another's
 #'     values. The vocabulary is \code{io_transform_apply()}'s and the suffix is
-#'     \code{io_transform_suffix()}'s. A covariate the study summary does not
+#'     \code{io_transform_suffix_get()}'s. A covariate the study summary does not
 #'     carry is skipped with a warning rather than stopping the run, because a
 #'     samples filter can legitimately remove the column.}
 #'   \item{\code{covariates_dummy}, then \code{covariates_pca}}{Categorical
@@ -83,12 +83,12 @@ assoc_predictors_prepare <- function(inference_detail, study_summary)
   # covariates_transformation, one per covariate.
   #
   # It is applied here, into a column of its own, and only here. It used to be
-  # applied for scale here and for everything else in io_data_preparation(),
+  # applied for scale here and for everything else in io_data_prepare(),
   # where the result was lost when the table was rebuilt, so log, log10, pow_<n>,
   # quantile_<n> and exp never reached a model. "factor" makes no column: the
   # families that accept it (validated upstream) take the variable as
   # categorical already.
-  suffix_x <- io_transform_suffix(transformation_x)
+  suffix_x <- io_transform_suffix_get(transformation_x)
   if (!is.na(suffix_x) && !identical(transformation_x, "factor"))
   {
     new_name <- paste0(independent_variable, "_", suffix_x)
@@ -116,7 +116,7 @@ assoc_predictors_prepare <- function(inference_detail, study_summary)
 
     for (cc in seq_along(covariates))
     {
-      suffix <- io_transform_suffix(covariates_transformation[cc])
+      suffix <- io_transform_suffix_get(covariates_transformation[cc])
       if (is.na(suffix)) next
 
       cname <- covariates[cc]
@@ -272,7 +272,7 @@ assoc_predictors_prepare <- function(inference_detail, study_summary)
 
   post_columns <- colnames(study_summary)
   columns_to_save <- post_columns[!post_columns %in% prev_columns]
-  inf_file_name <- io_inference_file_name(inference_detail,"",ssEnv$result_folderInference,"csv",  suffix = "covariates_model_")
+  inf_file_name <- io_file_name_inference_compose(inference_detail,"",ssEnv$result_folderInference,"csv",  suffix = "covariates_model_")
   write.csv2(study_summary[,c("Sample_ID",columns_to_save)], file = inf_file_name, row.names = FALSE)
   # file_path <- io_file_path_build(ssEnv$result_folderData, "sample_sheet_result" ,"csv")
   # write.csv2(study_summary, file_path, row.names = FALSE)

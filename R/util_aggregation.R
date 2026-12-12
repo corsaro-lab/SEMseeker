@@ -66,7 +66,7 @@ util_aggregation_apply <- function(values, aggregation) {
 #' unification. Single source of truth of the AGGREGATION axis:
 #' which ways of reducing a set of positions to one number are admissible for a
 #' given artefact. The producer iterates over this to know what to compute, the
-#' consumer validates against it, and [io_artefact_key()] names the result - so
+#' consumer validates against it, and [io_artefact_key_compose()] names the result - so
 #' the computed keys and the declared vocabulary cannot drift apart.
 #'
 #' The axis is **permissive by design**: every aggregation applies to every
@@ -92,7 +92,7 @@ util_aggregation_apply <- function(values, aggregation) {
 #'    carries no meaning.
 #'
 #' @param marker,figure the pair. `figure` matters only for `SIGNAL`, where it
-#'   carries the scale (see [io_signal_figure()]).
+#'   carries the scale (see [io_signal_figure_get()]).
 #' @param discrete the `DISCRETE` flag of the key. It no longer decides the
 #'   operator - that is the point of this axis - but it still says which
 #'   aggregation is produced **by default** for a marker that is not `SIGNAL`:
@@ -101,7 +101,7 @@ util_aggregation_apply <- function(values, aggregation) {
 #'   of the DELTA family.
 #' @param default when `TRUE` (default) return only what is produced without
 #'   being asked. When `FALSE` return everything the taxonomy admits.
-#' @param scope `"SAMPLE"` or `"INSTANCE"` (see [io_scope_vocabulary()]).
+#' @param scope `"SAMPLE"` or `"INSTANCE"` (see [io_scope_vocabulary_get()]).
 #' @param area the region class; only needed to recognise the single-position
 #'   case of restriction 1.
 #' @return character vector of aggregation names.

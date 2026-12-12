@@ -1,6 +1,6 @@
 ## test-sem_misc.R
 ## Unit tests for pure mathematical / statistical utility functions:
-##   sem_ssim, sem_variation_of_information, io_convertTextToNumeric,
+##   sem_ssim, sem_variation_of_information, io_text_numeric_convert,
 ##   util_string_split_clean, sem_metrics_filter, sem_normalize_minimize, sem_normalize_maximize,
 ##   util_infinite_values_replace, assoc_calculate_collinearity_score
 ##
@@ -88,27 +88,27 @@ test_that("sem_variation_of_information: perfectly correlated partitions give 0"
 })
 
 # -----------------------------------------------------------------------
-# io_convertTextToNumeric
+# io_text_numeric_convert
 # -----------------------------------------------------------------------
-test_that("io_convertTextToNumeric: plain decimal with dot", {
-  expect_equal(SEMseeker:::io_convertTextToNumeric("3.14"), 3.14)
+test_that("io_text_numeric_convert: plain decimal with dot", {
+  expect_equal(SEMseeker:::io_text_numeric_convert("3.14"), 3.14)
 })
 
-test_that("io_convertTextToNumeric: European decimal comma", {
-  expect_equal(SEMseeker:::io_convertTextToNumeric("3,14"), 3.14)
+test_that("io_text_numeric_convert: European decimal comma", {
+  expect_equal(SEMseeker:::io_text_numeric_convert("3,14"), 3.14)
 })
 
-test_that("io_convertTextToNumeric: integer string", {
-  expect_equal(SEMseeker:::io_convertTextToNumeric("42"), 42)
+test_that("io_text_numeric_convert: integer string", {
+  expect_equal(SEMseeker:::io_text_numeric_convert("42"), 42)
 })
 
-test_that("io_convertTextToNumeric: US thousands separator (1,200,000.34)", {
-  result <- SEMseeker:::io_convertTextToNumeric("1,200,000.34")
+test_that("io_text_numeric_convert: US thousands separator (1,200,000.34)", {
+  result <- SEMseeker:::io_text_numeric_convert("1,200,000.34")
   expect_equal(result, 1200000.34)
 })
 
-test_that("io_convertTextToNumeric: European thousands separator (1.200.000,34)", {
-  result <- SEMseeker:::io_convertTextToNumeric("1.200.000,34")
+test_that("io_text_numeric_convert: European thousands separator (1.200.000,34)", {
+  result <- SEMseeker:::io_text_numeric_convert("1.200.000,34")
   expect_equal(result, 1200000.34)
 })
 

@@ -13,7 +13,7 @@
 #'   `Unrecognised argument(s) ... figures = BOTH` before anything was read. A
 #'   chart does not re-initialise the session, and this one takes the session as
 #'   it finds it, which removes the failure rather than working around it.
-#' * past that it read pivots through `io_pivot_file_name()`, the `.csv` variant.
+#' * past that it read pivots through `io_file_name_pivot_compose()`, the `.csv` variant.
 #'   Nothing in the package has written a CSV pivot since the move to parquet, so
 #'   `file.exists()` was false for every marker, every marker was dropped, and
 #'   the function would have returned having drawn nothing and said nothing.
@@ -91,7 +91,7 @@ sem_marker_value_per_probe_plot <- function(marker, figure, sample_name,
     on.exit(core_env_close(), add = TRUE)
   ssEnv <- core_env_get()
 
-  chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
+  chart_folder <- io_folder_create(ssEnv$result_folderChart,
                                           "MARKER_VALUE_PER_PROBE")
   filename <- io_file_path_build(
     chart_folder,
@@ -150,7 +150,7 @@ sem_marker_value_per_probe_plot <- function(marker, figure, sample_name,
 .sem_probe_column_get <- function(marker, figure, sample_name,
                                   probes_selection = NULL) {
 
-  pivot_lazy <- io_read_pivot(marker, figure, area = "PROBE", subarea = "WHOLE")
+  pivot_lazy <- io_pivot_read(marker, figure, area = "PROBE", subarea = "WHOLE")
   if (is.null(pivot_lazy))
     return(NULL)
 

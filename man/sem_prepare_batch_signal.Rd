@@ -16,7 +16,7 @@ sem_prepare_batch_signal(
 EPIC v2 replicate suffixes allowed and collapsed, or
 coordinate-encoded `"<CHR>_<START>"` strings for WGBS/LONGREAD).
 Sample columns follow. Must be PROBE-keyed, i.e. already passed
-through `io_normalize_signal_input()`.}
+through `io_signal_input_normalize()`.}
 
 \item{tech}{Character scalar. One of `"K27"`, `"K450"`, `"K850"`,
 `"K935"`, `"MSA"`, `"WGBS"`, `"LONGREAD"`. If `NULL` (default) the function calls

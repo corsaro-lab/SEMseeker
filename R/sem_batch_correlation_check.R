@@ -28,10 +28,10 @@
 #   sample_sheet <- sem_study_summary_get()
 #   localKeys <- expand.grid("FIGURE"=ssEnv$keys_figures_default[,1],"MARKER"= ssEnv$keys_markers[,1])
 # 
-#   batch_analysis_folder <- io_dir_check_and_create(ssEnv$result_folderData,"Batch_Analysis")
-#   chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,"BATCH")
+#   batch_analysis_folder <- io_folder_create(ssEnv$result_folderData,"Batch_Analysis")
+#   chartFolder <- io_folder_create(ssEnv$result_folderChart,"BATCH")
 # 
-#   to_export <- c("localKeys", "sample_sheet", "%dorng%", "g", "io_dir_check_and_create", "ssEnv", "io_file_path_build",
+#   to_export <- c("localKeys", "sample_sheet", "%dorng%", "g", "io_folder_create", "ssEnv", "io_file_path_build",
 #     "batch_analysis_folder", "iter", "RNGseed", "checkRNGversion", "getRNG", "%||%", ".getDoParName", "getDoParName",
 #     "getDoBackend", "setDoBackend", "RNGtype", "showRNG", "doRNGversion", ".getRNG", ".getRNGattribute", "hasRNG",
 #     "isNumber", "isReal", "isInteger", "nextRNG", ".foreachGlobals", "RNGkind", "setRNG", "RNGprovider",
@@ -48,7 +48,7 @@
 #       {
 #         core_env_update(ssEnv)
 #         pop <- sample_groups[g]
-#         tempresult_folderData <- io_dir_check_and_create(ssEnv$result_folderData,c(as.character(pop) ,paste(as.character(key$MARKER),"_",as.character(key$FIGURE),sep="")))
+#         tempresult_folderData <- io_folder_create(ssEnv$result_folderData,c(as.character(pop) ,paste(as.character(key$MARKER),"_",as.character(key$FIGURE),sep="")))
 #         file_to_read <- io_file_path_build(tempresult_folderData, c("MULTIPLE", as.character(key$MARKER), as.character(key$FIGURE)), "fst")
 #         if(file.exists(file_to_read))
 #         {

@@ -15,7 +15,7 @@
 #' because the lazy table returned refers to it.
 #'
 #' @param signal_data a tbl_lazy of the data engine (for instance from
-#'   io_scan_parquet()) or an R data.frame, with CHR, START, END and one
+#'   io_engine_parquet_scan()) or an R data.frame, with CHR, START, END and one
 #'   column per sample
 #'
 #' @return A tbl_lazy with the PROBE column and one column per sample, in
@@ -35,9 +35,9 @@ anno_position_pivot_to_probe <- function(signal_data)
                                END   = probe_features$END,
                                ANNOTATION_ORDER = seq_len(nrow(probe_features)),
                                stringsAsFactors = FALSE)
-  annotation <- io_register_frame(probe_features)
+  annotation <- io_engine_frame_register(probe_features)
 
-  signal_lazy <- if (inherits(signal_data, "tbl_lazy")) signal_data else io_register_frame(signal_data)
+  signal_lazy <- if (inherits(signal_data, "tbl_lazy")) signal_data else io_engine_frame_register(signal_data)
   connection <- dbplyr::remote_con(signal_lazy)
   query_text <- sprintf('
     SELECT annotation.PROBE, signal.* EXCLUDE (CHR, START, "END")

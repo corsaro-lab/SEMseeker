@@ -29,11 +29,11 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, 
                                       left_out_ids   = left_out_ids,
                                       reference_mode = .sem_thresholds_session_mode(ssEnv),
                                       iqr_times      = ssEnv$iqrTimes,
-                                      signal_figure  = io_signal_figure())
+                                      signal_figure  = io_signal_figure_get())
   if(file.exists(thresholds_file_name))
   {
     .sem_thresholds_identity_check(thresholds_file_name, identity)
-    result <- io_read_parquet_frame(thresholds_file_name)
+    result <- io_engine_parquet_read(thresholds_file_name)
     return(result)
   }
   if (sum(is.na(populationMatrix)) > 0)
@@ -48,7 +48,7 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, 
             " Computing thresholds for ", nrow(populationMatrix), " positions x ",
             ncol(populationMatrix), " samples (vectorized).")
   result <- sem_thresholds_compute(populationMatrix, iqr_times = iqr_times,
-                                   beta_scale = identical(io_signal_figure(), "BETA"))
+                                   beta_scale = identical(io_signal_figure_get(), "BETA"))
   gc()
 
   #
@@ -63,7 +63,7 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, 
   for (left_out_id in left_out_ids) {
     without_sample <- populationMatrix[, colnames(populationMatrix) != left_out_id, drop = FALSE]
     subject_thresholds <- sem_thresholds_compute(without_sample, iqr_times = iqr_times,
-                                                 beta_scale = identical(io_signal_figure(), "BETA"))
+                                                 beta_scale = identical(io_signal_figure_get(), "BETA"))
     subject_columns <- sem_thresholds_columns(left_out_id, left_out_ids)
     result[[subject_columns[["low"]]]]  <- subject_thresholds$signal_inferior_thresholds
     result[[subject_columns[["high"]]]] <- subject_thresholds$signal_superior_thresholds
@@ -86,14 +86,14 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, 
   # baseline, kept on probe_features for the association lookups; it is a
   # 1:1 alias of PROBE and is not persisted with the thresholds.
   probe_features <- probe_features[, setdiff(colnames(probe_features), "PROBE_WHOLE"), drop = FALSE]
-  connection <- io_engine_connection()
-  annotation_lazy <- io_register_frame(as_text(probe_features))
-  thresholds_lazy <- io_register_frame(as_text(result))
+  connection <- io_engine_connection_get()
+  annotation_lazy <- io_engine_frame_register(as_text(probe_features))
+  thresholds_lazy <- io_engine_frame_register(as_text(result))
   # The probe id joins the two and is then dropped: what SEMseeker writes is
   # indexed by coordinates, never by the name a manufacturer gave the probe.
   result <- DBI::dbGetQuery(connection, sprintf('SELECT * EXCLUDE (PROBE) FROM (%s) AS annotation JOIN (%s) AS thresholds USING (PROBE) ORDER BY CHR, START, "END"',
                                                 dbplyr::sql_render(annotation_lazy), dbplyr::sql_render(thresholds_lazy)))
-  io_write_frame_parquet(result, thresholds_file_name)
+  io_engine_frame_parquet_write(result, thresholds_file_name)
   .sem_thresholds_identity_write(identity, thresholds_file_name)
 
   core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Thresholds defined for: ", nrow(result), " probe_features.")
@@ -245,7 +245,7 @@ sem_thresholds_read <- function(batch_id = 1) {
   if (!is.null(recorded) && !identical(recorded$reference_mode, reference_mode))
     stop("The thresholds in ", cache_path, " were computed with reference_mode = '", recorded$reference_mode,
          "', and this session has '", reference_mode, "'.", call. = FALSE)
-  list(thresholds   = io_read_parquet_frame(cache_path),
+  list(thresholds   = io_engine_parquet_read(cache_path),
        left_out_ids = if (is.null(recorded)) character(0) else recorded$left_out_ids)
 }
 

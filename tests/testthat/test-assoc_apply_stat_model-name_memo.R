@@ -103,11 +103,11 @@ test_that("assoc_run_marker does NOT '-'→'_' rewrite AREA before resume match"
   )
 })
 
-test_that("io_data_preparation does NOT '-'→'_' rewrite tempDataFrame colnames", {
-  src <- paste(deparse(SEMseeker:::io_data_preparation), collapse = "\n")
+test_that("io_data_prepare does NOT '-'→'_' rewrite tempDataFrame colnames", {
+  src <- paste(deparse(SEMseeker:::io_data_prepare), collapse = "\n")
   expect_false(
     grepl('gsub\\(\\s*"-"\\s*,\\s*"_"\\s*,\\s*colnames\\(tempDataFrame\\)\\s*\\)', src),
-    info = "io_data_preparation's colname sanitisation was removed: keep it removed"
+    info = "io_data_prepare's colname sanitisation was removed: keep it removed"
   )
 })
 

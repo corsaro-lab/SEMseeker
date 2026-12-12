@@ -48,14 +48,14 @@ test_that("a request without samples_sql_condition names no condition folder", {
     stringsAsFactors     = FALSE))
   expect_true(is.na(request$samples_sql_condition))
 
-  path <- SEMseeker:::io_inference_file_name(request[1, ], marker = "MUTATIONS",
+  path <- SEMseeker:::io_file_name_inference_compose(request[1, ], marker = "MUTATIONS",
                                              folder = tf, skip_dir_create = TRUE)
   expect_equal(normalizePath(dirname(path), mustWork = FALSE),
                normalizePath(tf, mustWork = FALSE))
 
   # A request that names a condition still gets its own folder.
   request$samples_sql_condition <- "Sample_Group = 'Case'"
-  filtered <- SEMseeker:::io_inference_file_name(request[1, ], marker = "MUTATIONS",
+  filtered <- SEMseeker:::io_file_name_inference_compose(request[1, ], marker = "MUTATIONS",
                                                  folder = tf, skip_dir_create = TRUE)
   expect_false(identical(dirname(filtered), dirname(path)))
 })
@@ -73,7 +73,7 @@ test_that("an absent condition adds no folder segment, a given one adds one", {
 
   base <- file.path(tempdir(), "condition_folder")
   # The callers build the path from c(): there the empty segment disappears.
-  expect_identical(SEMseeker:::io_dir_check_and_create(base, c("COMPARISON", SEMseeker:::util_condition_folder_get(NA))),
+  expect_identical(SEMseeker:::io_folder_create(base, c("COMPARISON", SEMseeker:::util_condition_folder_get(NA))),
                    normalizePath(file.path(base, "COMPARISON"), mustWork = FALSE))
   unlink(base, recursive = TRUE)
 })
@@ -87,7 +87,7 @@ test_that("the enrichment folder of a request without conditions has no NA segme
     aggregation          = "SUM",
     stringsAsFactors     = FALSE))
   base <- file.path(tempdir(), "enrichment_base")
-  folder <- SEMseeker:::io_enrichment_folder(request[1, ], label = "WEBGESTALT", base = base,
+  folder <- SEMseeker:::io_folder_enrichment_get(request[1, ], label = "WEBGESTALT", base = base,
                                              skip_dir_create = TRUE)
   expect_identical(folder, file.path(base, "WEBGESTALT"))
   expect_false(grepl("(^|/)NA(/|$)", folder))
@@ -111,9 +111,9 @@ test_that("a request without the covariate columns names the file the analysis w
     stringsAsFactors     = FALSE)
   completed <- SEMseeker:::assoc_validate_inference_schema(written_by_hand)
 
-  by_hand_path <- SEMseeker:::io_inference_file_name(written_by_hand[1, ], marker = "MUTATIONS",
+  by_hand_path <- SEMseeker:::io_file_name_inference_compose(written_by_hand[1, ], marker = "MUTATIONS",
                                                      folder = tf, skip_dir_create = TRUE)
-  completed_path <- SEMseeker:::io_inference_file_name(completed[1, ], marker = "MUTATIONS",
+  completed_path <- SEMseeker:::io_file_name_inference_compose(completed[1, ], marker = "MUTATIONS",
                                                        folder = tf, skip_dir_create = TRUE)
   expect_identical(basename(by_hand_path), "MUTATIONS_SAMPLE_GROUP_NONE_WILCOXON.csv")
   expect_identical(basename(completed_path), "MUTATIONS_SAMPLE_GROUP_NONE_WILCOXON.csv")
@@ -122,7 +122,7 @@ test_that("a request without the covariate columns names the file the analysis w
   # covariates column, $covariates used to match covariates_dummy partially.
   with_dummy <- written_by_hand
   with_dummy$covariates_dummy <- "Sex"
-  dummy_path <- SEMseeker:::io_inference_file_name(with_dummy[1, ], marker = "MUTATIONS",
+  dummy_path <- SEMseeker:::io_file_name_inference_compose(with_dummy[1, ], marker = "MUTATIONS",
                                                    folder = tf, skip_dir_create = TRUE)
   expect_identical(basename(dummy_path), "MUTATIONS_SAMPLE_GROUP_NONE_WILCOXON_SEX_DUMMY.csv")
 })

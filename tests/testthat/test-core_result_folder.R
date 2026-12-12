@@ -15,9 +15,9 @@
   SEMseeker:::core_env_init(folder, parallel_strategy = "sequential", iqrTimes = 3,
                             verbosity = 1, plot_format = plot_format)
   write_pivot <- function(marker, figure, area, frame, ...) {
-    path <- SEMseeker:::io_pivot_file_name_parquet(marker, figure, area, "WHOLE", ...)
+    path <- SEMseeker:::io_file_name_pivot_parquet_compose(marker, figure, area, "WHOLE", ...)
     dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-    SEMseeker:::io_write_frame_parquet(frame, path)
+    SEMseeker:::io_engine_frame_parquet_write(frame, path)
   }
   # Probe totals of DELTAS BOTH: 1_1001 = 5 + 9 + 0 = 14, 1_1002 = 0 + 1 + 0 = 1.
   write_pivot("DELTAS", "BOTH", "PROBE", data.frame(AREA = c("1_1001", "1_1002"), CASE_1 = c(5, 0), CASE_2 = c(9, 1), REF_1 = c(0, 0)))
@@ -25,8 +25,8 @@
   write_pivot("DELTAS", "HYPO", "PROBE", data.frame(AREA = c("1_1001", "1_1002"), CASE_1 = c(0, 0), CASE_2 = c(9, 0), REF_1 = c(0, 0)))
   write_pivot("MUTATIONS", "HYPER", "GENE", data.frame(AREA = c("BRCA1", "TP53"), CASE_1 = c(2, 0), CASE_2 = c(1, 3), REF_1 = c(0, 1)),
               aggregation = "SUM")
-  write_pivot("SIGNAL", SEMseeker:::io_signal_figure(), "PROBE", data.frame(AREA = c("1_1001", "1_1002"), CASE_1 = c(0.95, 0.5), CASE_2 = c(0.1, 0.5), REF_1 = c(0.52, 0.5)))
-  SEMseeker:::io_write_frame_parquet(data.frame(CHR = "1", START = 1001L, signal_inferior_thresholds = 0.2, signal_superior_thresholds = 0.8,
+  write_pivot("SIGNAL", SEMseeker:::io_signal_figure_get(), "PROBE", data.frame(AREA = c("1_1001", "1_1002"), CASE_1 = c(0.95, 0.5), CASE_2 = c(0.1, 0.5), REF_1 = c(0.52, 0.5)))
+  SEMseeker:::io_engine_frame_parquet_write(data.frame(CHR = "1", START = 1001L, signal_inferior_thresholds = 0.2, signal_superior_thresholds = 0.8,
                                                 signal_median_values = 0.5, iqr = 0.2, q1 = 0.4, q3 = 0.6),
                                      SEMseeker:::io_file_path_build(file.path(folder, "Data"), "1_signal_thresholds", "parquet"))
   SEMseeker:::core_env_close()

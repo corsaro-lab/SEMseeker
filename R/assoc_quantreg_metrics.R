@@ -26,7 +26,7 @@ assoc_quantreg_metrics <- function(predicted_values, expected_values, tau, res, 
 
   # if(plot & 1!=1)
   # {
-  #   chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,c("FITTED_MODEL"))
+  #   chartFolder <- io_folder_create(ssEnv$result_folderChart,c("FITTED_MODEL"))
   #   filename  =  io_file_path_build(chartFolder,c(as.character(family_test), independent_variable,"Vs",as.character(transformation_y), dependent_variable),ssEnv$plot_format)
   #
   #   # Save the plot
@@ -43,7 +43,7 @@ assoc_quantreg_metrics <- function(predicted_values, expected_values, tau, res, 
   #   # plot histograms of betas
   #   if (length(permutation_vector) > 0)
   #   {
-  #     chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,c("FITTED_MODEL"))
+  #     chartFolder <- io_folder_create(ssEnv$result_folderChart,c("FITTED_MODEL"))
   #     filename  =  io_file_path_build(chartFolder,c(as.character(family_test), independent_variable,"Vs",as.character(transformation_y), dependent_variable, "HISTOGRAM"),ssEnv$plot_format)
   #
   #     # grDevices::png(file =  filename, width = 2480,height = 2480, pointsize  =  15, res = ssEnv$plot_resolution)
@@ -69,7 +69,7 @@ assoc_quantreg_metrics <- function(predicted_values, expected_values, tau, res, 
     if (length(expected_values) == 0 || length(predicted_values) == 0) {
       warning("No data available for plotting observed vs. predicted.")
     } else {
-      chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart, c("FITTED_MODEL"))
+      chartFolder <- io_folder_create(ssEnv$result_folderChart, c("FITTED_MODEL"))
       filename <- io_file_path_build(chartFolder, c(as.character(family_test), independent_variable, "Vs", as.character(transformation_y), dependent_variable), ssEnv$plot_format)
 
       # Observed vs. Predicted plot
@@ -86,7 +86,7 @@ assoc_quantreg_metrics <- function(predicted_values, expected_values, tau, res, 
     if (length(permutation_vector) == 0) {
       warning("No data available for plotting histogram of betas.")
     } else {
-      chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart, c("FITTED_MODEL"))
+      chartFolder <- io_folder_create(ssEnv$result_folderChart, c("FITTED_MODEL"))
       filename <- io_file_path_build(chartFolder, c(as.character(family_test), independent_variable, "Vs", as.character(transformation_y), dependent_variable, "HISTOGRAM"), ssEnv$plot_format)
 
       betas_histogram <- ggplot2::ggplot(data = data.frame(permutation_vector), ggplot2::aes(x = permutation_vector)) +
