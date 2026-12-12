@@ -95,7 +95,7 @@ diagnostic_performance <-
           # so it has to name the same aggregation. Defaulting to the produced
           # one keeps the historical behaviour for callers that do not pass an
           # inference detail.
-          aggregation <- util_aggregations_allowed(key$MARKER, key$FIGURE,
+          aggregation <- util_aggregation_allowed_get(key$MARKER, key$FIGURE,
                                                    discrete = isTRUE(key$DISCRETE),
                                                    default  = TRUE,
                                                    scope    = "INSTANCE",

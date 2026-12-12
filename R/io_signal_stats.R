@@ -1,7 +1,7 @@
 #' Statistics emitted for a signal scope
 #'
 #' Single source of truth for which statistics a scope carries:
-#' [util_signal_descriptors()] builds its output on this vector, so the computed
+#' [util_signal_descriptors_compute()] builds its output on this vector, so the computed
 #' keys and the declared vocabulary cannot drift apart.
 #'
 #' It used to serve a second side - the producer of `SAMPLE_STATS_RESULT.csv`
@@ -18,7 +18,7 @@
 #' an artefact carries, and no artefact carries `N_PROBES` any more: it is a
 #' property of the imputation - how many positions of that sample survived the
 #' treatment of missing values - and it travels on `SAMPLE_SHEET_RESULT`.
-#' [util_signal_descriptors()] still reports it, because a caller reducing a
+#' [util_signal_descriptors_compute()] still reports it, because a caller reducing a
 #' vector legitimately wants to know how many finite values it had, but that is a
 #' description of the input, not a column of the output.
 #'

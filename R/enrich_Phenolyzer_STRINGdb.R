@@ -67,7 +67,7 @@ enrich_Phenolyzer_STRINGdb <- function(study,
       }
       #### START LOAD PHENOLYZER
       # load prioritized gene by phenolyzer
-      base_path <- io_dir_check_and_create(ssEnv$result_folderPhenotype,c("phenolyzer",util_condition_folder(inference_detail$areas_sql_condition)))
+      base_path <- io_dir_check_and_create(ssEnv$result_folderPhenotype,c("phenolyzer",util_condition_folder_get(inference_detail$areas_sql_condition)))
       enrich_phenotype_analysis_name <- enrich_phenotype_analysis_name( inference_detail = inference_detail,key = keys[i,], prefix="",suffix=paste("_", disease,"_report",sep=""), pvalue_column=pvalue_column, ssEnv$alpha, significance)
       path_phenolyzer <- io_dir_check_and_create(baseFolder = base_path, subFolders = "summary")
       phenotype_report_path <- io_file_path_build(path_phenolyzer,enrich_phenotype_analysis_name,"csv")

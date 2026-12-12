@@ -189,5 +189,5 @@ enrich_circos_plot <- function(enricher, inference_details,
          "Enrichers that declare it: ", paste(declared, collapse = ", "))
   }
 
-  util_split_and_clean(gene_columns)
+  util_string_split_clean(gene_columns)
 }

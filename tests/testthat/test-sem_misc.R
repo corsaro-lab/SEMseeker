@@ -1,8 +1,8 @@
 ## test-sem_misc.R
 ## Unit tests for pure mathematical / statistical utility functions:
 ##   sem_ssim, sem_variation_of_information, io_convertTextToNumeric,
-##   util_split_and_clean, sem_metrics_filter, sem_normalize_minimize, sem_normalize_maximize,
-##   util_substitute_infinite, assoc_calculate_collinearity_score
+##   util_string_split_clean, sem_metrics_filter, sem_normalize_minimize, sem_normalize_maximize,
+##   util_infinite_values_replace, assoc_calculate_collinearity_score
 ##
 ## These functions have no file I/O or network dependencies and can be
 ## exercised directly after devtools::load_all().
@@ -113,34 +113,34 @@ test_that("io_convertTextToNumeric: European thousands separator (1.200.000,34)"
 })
 
 # -----------------------------------------------------------------------
-# util_split_and_clean
+# util_string_split_clean
 # -----------------------------------------------------------------------
-test_that("util_split_and_clean: splits on default '+' delimiter", {
-  result <- SEMseeker:::util_split_and_clean("a+b+c")
+test_that("util_string_split_clean: splits on default '+' delimiter", {
+  result <- SEMseeker:::util_string_split_clean("a+b+c")
   expect_equal(sort(result), c("a", "b", "c"))
 })
 
-test_that("util_split_and_clean: single element returns itself", {
-  expect_equal(SEMseeker:::util_split_and_clean("hello"), "hello")
+test_that("util_string_split_clean: single element returns itself", {
+  expect_equal(SEMseeker:::util_string_split_clean("hello"), "hello")
 })
 
-test_that("util_split_and_clean: trims whitespace around parts", {
-  result <- SEMseeker:::util_split_and_clean("a + b + c")
+test_that("util_string_split_clean: trims whitespace around parts", {
+  result <- SEMseeker:::util_string_split_clean("a + b + c")
   expect_equal(sort(result), c("a", "b", "c"))
 })
 
-test_that("util_split_and_clean: removes duplicates", {
-  result <- SEMseeker:::util_split_and_clean("x+x+y")
+test_that("util_string_split_clean: removes duplicates", {
+  result <- SEMseeker:::util_string_split_clean("x+x+y")
   expect_equal(sort(result), c("x", "y"))
 })
 
-test_that("util_split_and_clean: custom split character", {
-  result <- SEMseeker:::util_split_and_clean("a,b,c", split = ",")
+test_that("util_string_split_clean: custom split character", {
+  result <- SEMseeker:::util_string_split_clean("a,b,c", split = ",")
   expect_equal(sort(result), c("a", "b", "c"))
 })
 
-test_that("util_split_and_clean: empty string returns character(0) after whitespace filter", {
-  result <- SEMseeker:::util_split_and_clean("")
+test_that("util_string_split_clean: empty string returns character(0) after whitespace filter", {
+  result <- SEMseeker:::util_string_split_clean("")
   # "" is not NULL/NA-empty (length 1), so rlang::is_empty is FALSE;
   # trimws("") == "" is then removed → character(0)
   expect_equal(length(result), 0)
@@ -250,39 +250,39 @@ test_that("sem_normalize_minimize and sem_normalize_maximize are complementary",
 })
 
 # -----------------------------------------------------------------------
-# util_substitute_infinite  (calls core_log_event_write, so it needs a session)
+# util_infinite_values_replace  (calls core_log_event_write, so it needs a session)
 # -----------------------------------------------------------------------
-test_that("util_substitute_infinite: no Inf values returns unchanged data frame", {
+test_that("util_infinite_values_replace: no Inf values returns unchanged data frame", {
   SEMseeker:::core_env_init(result_folder = sem_test_folder(), start_fresh = TRUE)
   df <- data.frame(x = c(1, 2, 3), y = c(4, 5, 6))
-  result <- SEMseeker:::util_substitute_infinite(df)
+  result <- SEMseeker:::util_infinite_values_replace(df)
   expect_equal(as.numeric(result$x), c(1, 2, 3))
   expect_equal(as.numeric(result$y), c(4, 5, 6))
   SEMseeker:::core_env_close()
 })
 
-test_that("util_substitute_infinite: +Inf replaced by max finite value", {
+test_that("util_infinite_values_replace: +Inf replaced by max finite value", {
   SEMseeker:::core_env_init(result_folder = sem_test_folder(), start_fresh = TRUE)
   df <- data.frame(x = c(1, Inf, 3))
-  result <- SEMseeker:::util_substitute_infinite(df)
+  result <- SEMseeker:::util_infinite_values_replace(df)
   expect_false(any(is.infinite(as.numeric(result$x))))
   expect_equal(as.numeric(result$x[2]), 3)  # max finite = 3, sign(+Inf)=+1
   SEMseeker:::core_env_close()
 })
 
-test_that("util_substitute_infinite: -Inf replaced by negative max finite value", {
+test_that("util_infinite_values_replace: -Inf replaced by negative max finite value", {
   SEMseeker:::core_env_init(result_folder = sem_test_folder(), start_fresh = TRUE)
   df <- data.frame(x = c(1, -Inf, 3))
-  result <- SEMseeker:::util_substitute_infinite(df)
+  result <- SEMseeker:::util_infinite_values_replace(df)
   expect_false(any(is.infinite(as.numeric(result$x))))
   expect_equal(as.numeric(result$x[2]), -3)  # max finite = 3, sign(-Inf)=-1
   SEMseeker:::core_env_close()
 })
 
-test_that("util_substitute_infinite: returns a data.frame", {
+test_that("util_infinite_values_replace: returns a data.frame", {
   SEMseeker:::core_env_init(result_folder = sem_test_folder(), start_fresh = TRUE)
   df <- data.frame(x = c(1, Inf, 2), y = c(-Inf, 3, 4))
-  result <- SEMseeker:::util_substitute_infinite(df)
+  result <- SEMseeker:::util_infinite_values_replace(df)
   expect_s3_class(result, "data.frame")
   SEMseeker:::core_env_close()
 })

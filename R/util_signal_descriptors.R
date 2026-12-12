@@ -21,7 +21,7 @@
 #' "the highest peak below 0.5" is noise, but the function would still return a
 #' number, and a plausible-looking number is worse than a refusal because nobody
 #' goes looking for it. The taxonomy already keeps the modes at `SCOPE = SAMPLE`
-#' for this reason (see [util_aggregations_allowed()]); this guard is the second
+#' for this reason (see [util_aggregation_allowed_get()]); this guard is the second
 #' line, for any caller that reaches here with a small vector.
 #'
 #' @param values numeric vector, already filtered to finite values.
@@ -29,7 +29,7 @@
 #' @return named list of statistics, one element per [io_signal_stats()] entry.
 #' @keywords internal
 #' @noRd
-util_signal_descriptors <- function(values, beta = TRUE) {
+util_signal_descriptors_compute <- function(values, beta = TRUE) {
 
   wanted <- io_signal_stats(beta)
   out    <- stats::setNames(vector("list", length(wanted)), wanted)

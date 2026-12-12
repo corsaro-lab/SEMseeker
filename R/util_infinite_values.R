@@ -1,4 +1,4 @@
-util_substitute_infinite <- function(x) {
+util_infinite_values_replace <- function(x) {
 
   core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " replacing infinite values with max/min values.")
 

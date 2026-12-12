@@ -40,7 +40,7 @@ sem_sample_stats_build <- function() {
   for (i in seq_len(nrow(keys))) {
     marker <- as.character(keys$MARKER[i])
     figure <- as.character(keys$FIGURE[i])
-    aggs   <- util_aggregations_allowed(marker, figure,
+    aggs   <- util_aggregation_allowed_get(marker, figure,
                                         discrete = isTRUE(keys$DISCRETE[i]),
                                         default  = TRUE,
                                         scope    = "SAMPLE",
@@ -69,7 +69,7 @@ sem_sample_stats_build <- function() {
 #' of a scope: it is how many positions of that sample survived the treatment of
 #' missing values. It therefore belongs on the sample sheet, with the other
 #' descriptive properties of the sample, and not in the taxonomy - which is why
-#' [util_aggregate_values()] no longer answers to the name.
+#' [util_aggregation_apply()] no longer answers to the name.
 #'
 #' Nothing is lost for the density: the `MEAN` of a binary marker *is* the
 #' density, denominator included.

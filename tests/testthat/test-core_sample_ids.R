@@ -4,7 +4,7 @@
 ## Regression: SEMseeker cleaned `colnames(signal_data)` with
 ## core_name_clean() but compared/subset them with the RAW `Sample_ID`
 ## values. With identifiers such as "C3L-00001-06" (-> "C3L_00001_06") the
-## intersection is empty: util_exploratory_analysis() wrote a "cleaned" parquet
+## intersection is empty: util_exploratory_analysis_run() wrote a "cleaned" parquet
 ## containing only the PROBE column, and the SEM path failed downstream with
 ## "undefined columns selected". Invisible on the bundled fixtures because
 ## GSM\d+ identifiers make core_name_clean() a no-op.
@@ -84,10 +84,10 @@ test_that("core_sample_ids_normalize fails loudly when the id column is missing"
 })
 
 # ---------------------------------------------------------------------------
-# util_exploratory_analysis  (end-to-end regression on dashed identifiers)
+# util_exploratory_analysis_run  (end-to-end regression on dashed identifiers)
 # ---------------------------------------------------------------------------
 
-test_that("util_exploratory_analysis keeps sample columns with non-alphanumeric Sample_IDs", {
+test_that("util_exploratory_analysis_run keeps sample columns with non-alphanumeric Sample_IDs", {
   tf <- sem_test_folder()
   on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE); unlink(tf, recursive = TRUE) },
           add = TRUE)
@@ -104,7 +104,7 @@ test_that("util_exploratory_analysis keeps sample columns with non-alphanumeric 
   expected_ids <- unique(SEMseeker:::core_name_clean(dashed_sheet$Sample_ID))
 
   expect_no_error(
-    SEMseeker:::util_exploratory_analysis(
+    SEMseeker:::util_exploratory_analysis_run(
       categorical_variables = c("Sample_Group"),
       numerical_variables   = c("Phenotest", "Covariates1"),
       sample_sheet          = dashed_sheet,

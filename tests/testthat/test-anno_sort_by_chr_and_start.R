@@ -7,7 +7,7 @@ test_that("anno_sort_by_chr_and_start", {
   #order not matching
   second <- SEMseeker:::anno_sort_by_chr_and_start( probe_features[order(probe_features$START),])
 
-  testthat::expect_true( SEMseeker:::util_test_match_order( SEMseeker:::anno_sort_by_chr_and_start(probe_features)$ABSOLUTE,second$ABSOLUTE))
+  testthat::expect_true( SEMseeker:::util_order_match_check( SEMseeker:::anno_sort_by_chr_and_start(probe_features)$ABSOLUTE,second$ABSOLUTE))
 
   ####################################################################################
 

@@ -6,7 +6,7 @@
 #' @return true if the order matches otherwise is false
 
 #'
-util_test_match_order <- function(x, y) {
+util_order_match_check <- function(x, y) {
 
 
   if(is.null(x) | is.null(y))
@@ -28,8 +28,7 @@ util_test_match_order <- function(x, y) {
   # core_log_event_write('No match')
 }
 
-
-util_test_match_order_by_rownames <- function(x, y) {
+util_order_match_rownames_check <- function(x, y) {
 
 
   if(is.null(x) | is.null(y))

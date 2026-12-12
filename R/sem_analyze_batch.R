@@ -270,7 +270,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
 
   # Transparent conversion: WGBS/LONGREAD coordinate input → synthetic probe IDs
   signal_data <- io_normalize_signal_input(signal_data)
-  signal_data <- util_substitute_infinite(signal_data)
+  signal_data <- util_infinite_values_replace(signal_data)
   signal_data <- sem_inpute_missing_values(signal_data)
   signal_data <- as.data.frame(signal_data)
   ssEnv <- core_meth_tech_get(signal_data)

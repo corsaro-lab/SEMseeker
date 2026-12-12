@@ -39,12 +39,12 @@
 #'
 #' @keywords internal
 #' @noRd
-util_level_order <- function(values, declared_order = NULL) {
+util_level_order_get <- function(values, declared_order = NULL) {
 
   observed <- unique(as.character(values))
   observed <- observed[!is.na(observed)]
 
-  declared <- util_split_and_clean(declared_order)
+  declared <- util_string_split_clean(declared_order)
   declared <- as.character(declared)
   declared <- declared[!is.na(declared) & nzchar(declared)]
 

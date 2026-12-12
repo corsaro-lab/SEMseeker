@@ -348,7 +348,7 @@ assoc_test_model <- function (family_test, tempDataFrame, sig.formula,burdenValu
 
     if (plot)
     {
-      chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,c("CORRELATION",util_condition_folder(samples_sql_condition)))
+      chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,c("CORRELATION",util_condition_folder_get(samples_sql_condition)))
       # plot a scatter plot of the burden value vs the independent variable and a linear regression line
       filename  <-  io_file_path_build(chartFolder,toupper(c(family_test,as.character(transformation_y), independent_variable,"Vs", burdenValue,area, subarea)),ssEnv$plot_format)
       grDevices::png(filename, width = 9, height = 9, units="in", res = as.numeric(ssEnv$plot_resolution_ppi))

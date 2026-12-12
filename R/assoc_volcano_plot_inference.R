@@ -179,7 +179,7 @@ assoc_volcano_plot_inference <- function(inference_detail,
   transformation_y <- as.character(inference_detail$transformation_y)
   if (!nzchar(transformation_y)) transformation_y <- "none"
   areas_sql        <- as.character(inference_detail$areas_sql_condition)
-  if (!util_condition_given(areas_sql)) areas_sql <- ""
+  if (!util_condition_is_given(areas_sql)) areas_sql <- ""
   # The optional columns arrive as NA when the request leaves them out, and
   # as.character(NA) printed "NA" into the subtitle.
   covariates       <- covariates[!is.na(covariates)]
@@ -380,15 +380,15 @@ assoc_volcano_plot_inference <- function(inference_detail,
                        "TRUE"  = sprintf("%s <= %.3g", pvalue_column, alpha)),
             name = NULL) +
           ggplot2::labs(
-            title = util_pretty_label(plot_title),
-            subtitle = util_pretty_label(sprintf(
+            title = util_label_format(plot_title),
+            subtitle = util_label_format(sprintf(
               "areas_sql=%s | covariates=%s",
               if (nzchar(areas_sql)) areas_sql else "none",
               if (any(nzchar(c(covariates, covariates_dummy))))
                 paste(c(covariates, covariates_dummy)[nzchar(c(covariates, covariates_dummy))],
                       collapse = " + ") else "none")),
-            x = util_pretty_label(x_axis_label),
-            y = util_pretty_label(sprintf("-log10(%s)", pvalue_column))
+            x = util_label_format(x_axis_label),
+            y = util_label_format(sprintf("-log10(%s)", pvalue_column))
           ) +
           ggplot2::theme_bw() +
           ggplot2::theme(legend.position = "bottom")

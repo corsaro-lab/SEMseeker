@@ -54,12 +54,12 @@
 assoc_predictors_prepare <- function(inference_detail, study_summary)
 {
   ssEnv <- core_env_get()
-  collinearity_check <- util_boolean_check(inference_detail$collinearity_check)
-  covariates_dummy <- util_split_and_clean(inference_detail$covariates_dummy)
-  covariates_pca <- util_boolean_check(inference_detail$covariates_pca)
-  covariates <- util_split_and_clean(inference_detail$covariates)
+  collinearity_check <- util_boolean_coerce(inference_detail$collinearity_check)
+  covariates_dummy <- util_string_split_clean(inference_detail$covariates_dummy)
+  covariates_pca <- util_boolean_coerce(inference_detail$covariates_pca)
+  covariates <- util_string_split_clean(inference_detail$covariates)
   # Positional: paired with covariates one to one, so duplicates are kept.
-  covariates_transformation <- util_split_and_clean(
+  covariates_transformation <- util_string_split_clean(
     inference_detail$covariates_transformation, unique_values = FALSE)
   independent_variable <- as.character(inference_detail$independent_variable)
   transformation_x <- as.character(inference_detail$transformation_x)

@@ -70,7 +70,7 @@ util_keys_create <- function(ssEnv, arguments)
   ########################################################################################################################
   # manage AREAS and SUBAREAS #####
 
-  keys_areas_subareas_default <- util_areas_subareas_allowed()
+  keys_areas_subareas_default <- util_area_subarea_allowed_get()
   ssEnv$default$keys_areas_subareas_default <- keys_areas_subareas_default
 
   areas <- unique(c(arguments[["areas"]],"POSITION"))
@@ -176,28 +176,52 @@ util_keys_create <- function(ssEnv, arguments)
   return(arguments)
 }
 
-#' The region classes a run can ask for
+#' Realign the SIGNAL keys to the scale of the data (internal)
 #'
-#' One table, read both by the keys of a session and by the door of
-#' semseeker(), so that what the door accepts and what the keys can build
-#' are the same list by construction.
+#' The figure of `SIGNAL` is the scale of the value (`BETA` / `MVALUE`,
+#' see [io_signal_figure()]), but the keys are built by `util_keys_create()`
+#' inside `core_env_init()`, before any data has been read - at that point the
+#' scale is unknown and the bounded one is assumed.
 #'
-#' PROMOTER is a window of its own here, not a shorthand read back later: the
-#' positions of TSS200, TSS1500 and 1STEXON are masked once, so one gene gets one
-#' measure. Grouped at read time it would reach three families of results, and a
-#' gene with three p-values has none. ISLAND follows the Relation_to_Island
-#' context: WHOLE is the whole neighbourhood (core, shores and shelves, like
-#' GENE_WHOLE), ISLAND is the core only, OPENSEA the positions outside every
-#' neighbourhood (see island_opensea.R).
+#' `core_meth_tech_get()` determines the scale on the first batch and calls this
+#' to realign the stored keys. Without it an M-value run would carry `SIGNAL`
+#' keys labelled `BETA` for its whole life, and would write pivots whose name
+#' claims a scale the values do not have.
 #'
-#' @return A data frame with one row per allowed (AREA, SUBAREA) pair.
+#' Idempotent: on a beta run, or on a resumed session where the keys are already
+#' aligned, it changes nothing.
+#'
+#' @param ssEnv session environment, already carrying `beta`.
+#' @return the session environment, with the SIGNAL keys realigned.
 #' @keywords internal
-util_areas_subareas_allowed <- function() {
-  rbind(
-    data.frame(AREA = "GENE", SUBAREA = c("BODY", "TSS1500", "TSS200", "1STEXON", "3UTR", "5UTR", "EXONBND", "PROMOTER", "WHOLE")),
-    data.frame(AREA = "ISLAND", SUBAREA = c("ISLAND", "N_SHORE", "S_SHORE", "N_SHELF", "S_SHELF", "OPENSEA", "WHOLE")),
-    data.frame(AREA = "CHR", SUBAREA = "WHOLE"),
-    data.frame(AREA = "PROBE", SUBAREA = "WHOLE"),
-    data.frame(AREA = "POSITION", SUBAREA = "WHOLE")
-  )
+#' @noRd
+util_keys_signal_figure_refresh <- function(ssEnv) {
+
+  figure <- io_signal_figure(ssEnv$beta)
+  stale  <- c("MEAN", setdiff(c("BETA", "MVALUE"), figure))
+
+  realign <- function(keys) {
+    if (is.null(keys) || !all(c("MARKER", "FIGURE") %in% colnames(keys)))
+      return(keys)
+    target <- keys$MARKER == "SIGNAL" & keys$FIGURE %in% stale
+    if (!any(target))
+      return(keys)
+    keys$FIGURE[target] <- figure
+    if ("COMBINED" %in% colnames(keys)) {
+      cols <- intersect(.REGION_CLASS_COLS, colnames(keys))
+      keys$COMBINED[target] <- apply(keys[target, cols, drop = FALSE], 1, function(x)
+        core_name_clean(gsub(" ", "", paste0(x[x != ""], collapse = "_"))))
+    }
+    keys
+  }
+
+  for (key_set in c("keys_markers_figures", "keys_areas_subareas_markers_figures",
+                    "keys_markers_figures_default"))
+    ssEnv[[key_set]] <- realign(ssEnv[[key_set]])
+
+  if (!is.null(ssEnv$default$keys_markers_figures_default))
+    ssEnv$default$keys_markers_figures_default <-
+      realign(ssEnv$default$keys_markers_figures_default)
+
+  ssEnv
 }

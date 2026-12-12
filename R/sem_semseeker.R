@@ -309,7 +309,7 @@ semseeker <- function(input,
   if (length(unavailable_areas) > 0L)
     stop("areas: ", paste0("'", unavailable_areas, "'", collapse = ", "), " cannot be built on ", genome_build,
          ": no reference source of CpG islands is available for that assembly. Leave it out of areas.", call. = FALSE)
-  allowed <- util_areas_subareas_allowed()
+  allowed <- util_area_subarea_allowed_get()
   allowed_areas <- setdiff(unique(allowed$AREA), "POSITION")
   unknown_areas <- setdiff(areas, c(allowed_areas, "POSITION", "ALL"))
   if (length(unknown_areas) > 0L)

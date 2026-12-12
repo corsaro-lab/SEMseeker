@@ -3,7 +3,7 @@
 ## Covered:
 ##   enrich_results_get()          read + filter a pathway result CSV
 ##   io_source_data_get()          resolve a data.frame or a file path to a df
-##   util_finalize_job_results()   final per-job save (empty-results guard path)
+##   assoc_job_results_finalize()   final per-job save (empty-results guard path)
 
 # ---------------------------------------------------------------------------
 # enrich_results_get
@@ -74,11 +74,11 @@ test_that("io_source_data_get with check_is_numeric stops on non-numeric columns
 })
 
 # ---------------------------------------------------------------------------
-# util_finalize_job_results  (empty-results guard path)
+# assoc_job_results_finalize  (empty-results guard path)
 # ---------------------------------------------------------------------------
 
-test_that("util_finalize_job_results is a no-op (NULL) when there are no results", {
-  expect_null(SEMseeker:::util_finalize_job_results(
+test_that("assoc_job_results_finalize is a no-op (NULL) when there are no results", {
+  expect_null(SEMseeker:::assoc_job_results_finalize(
     results         = data.frame(),
     inference_detail = list(transformation_x = ""),
     family_test     = "gaussian",

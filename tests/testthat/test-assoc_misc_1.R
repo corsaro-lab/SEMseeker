@@ -11,7 +11,7 @@
 #  - assoc_compute_mean_delta_permutation_cpu() mean-difference permutation statistic
 #  - assoc_compute_spearman_permutation()       Spearman permutation statistic
 #  - assoc_compute_quantile_delta_permutation() quantile-difference permutation statistic
-#  - util_describe_dataframe()                 per-column summary statistics
+#  - util_data_frame_describe()                 per-column summary statistics
 #  - assoc_polynomial_formula_build()           polynomial regression formula builder
 
 # ---------------------------------------------------------------------------
@@ -374,46 +374,46 @@ test_that("assoc_compute_quantile_delta_permutation: shuffle changes the result"
 })
 
 # ---------------------------------------------------------------------------
-# 11. util_describe_dataframe
+# 11. util_data_frame_describe
 # ---------------------------------------------------------------------------
 
-test_that("util_describe_dataframe: returns one row per column", {
+test_that("util_data_frame_describe: returns one row per column", {
   df <- data.frame(x = 1:5, y = letters[1:5], z = c(1.1, NA, 2.2, NA, 3.3))
-  res <- SEMseeker:::util_describe_dataframe(df)
+  res <- SEMseeker:::util_data_frame_describe(df)
   expect_s3_class(res, "data.frame")
   expect_equal(nrow(res), 3)
 })
 
-test_that("util_describe_dataframe: Variable column matches input column names", {
+test_that("util_data_frame_describe: Variable column matches input column names", {
   df <- data.frame(alpha = 1:3, beta = c("a", "b", "c"))
-  res <- SEMseeker:::util_describe_dataframe(df)
+  res <- SEMseeker:::util_data_frame_describe(df)
   expect_equal(as.character(res$Variable), c("alpha", "beta"))
 })
 
-test_that("util_describe_dataframe: Missing_Values counts NAs correctly", {
+test_that("util_data_frame_describe: Missing_Values counts NAs correctly", {
   df <- data.frame(x = c(1, NA, 3, NA, 5))
-  res <- SEMseeker:::util_describe_dataframe(df)
+  res <- SEMseeker:::util_data_frame_describe(df)
   expect_equal(res$Missing_Values, 2)
 })
 
-test_that("util_describe_dataframe: Missing_Values_Percent is 100*NA/n", {
+test_that("util_data_frame_describe: Missing_Values_Percent is 100*NA/n", {
   df <- data.frame(x = c(NA, NA, 1, 1))  # 50% missing
-  res <- SEMseeker:::util_describe_dataframe(df)
+  res <- SEMseeker:::util_data_frame_describe(df)
   expect_equal(res$Missing_Values_Percent, 50)
 })
 
-test_that("util_describe_dataframe: Mean/Median/Min/Max are NA for non-numeric columns", {
+test_that("util_data_frame_describe: Mean/Median/Min/Max are NA for non-numeric columns", {
   df <- data.frame(label = c("a", "b", "c"))
-  res <- SEMseeker:::util_describe_dataframe(df)
+  res <- SEMseeker:::util_data_frame_describe(df)
   expect_true(is.na(res$Mean))
   expect_true(is.na(res$Median))
   expect_true(is.na(res$Min))
   expect_true(is.na(res$Max))
 })
 
-test_that("util_describe_dataframe: numeric statistics are correct", {
+test_that("util_data_frame_describe: numeric statistics are correct", {
   df <- data.frame(v = c(1, 2, 3, 4, 5))
-  res <- SEMseeker:::util_describe_dataframe(df)
+  res <- SEMseeker:::util_data_frame_describe(df)
   expect_equal(res$Mean,   3)
   expect_equal(res$Median, 3)
   expect_equal(res$Min,    1)

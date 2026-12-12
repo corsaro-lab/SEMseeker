@@ -148,7 +148,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
       }
       # rename pvalue_column to the original name
       colnames(tt)[colnames(tt) == "alpha"] <- pvalue_column
-      dest_folder <- io_dir_check_and_create(ssEnv$result_folderInference,util_condition_folder(inference_detail$areas_sql_condition))
+      dest_folder <- io_dir_check_and_create(ssEnv$result_folderInference,util_condition_folder_get(inference_detail$areas_sql_condition))
       filename <- io_inference_file_name(inference_detail, m, dest_folder ,prefix="" )
 
       if(file.exists(filename))
@@ -276,9 +276,9 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
           categories <- names(SPLIT)
           if(length(categories)<2)
             next
-          # 2026-06-09: use shared `util_pretty_label()` helper.
-          categories <- util_pretty_label(categories)
-          folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("OVERLAPS",util_condition_folder(inference_detail$areas_sql_condition)))
+          # 2026-06-09: use shared `util_label_format()` helper.
+          categories <- util_label_format(categories)
+          folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("OVERLAPS",util_condition_folder_get(inference_detail$areas_sql_condition)))
           filename <-
             paste(
               folder,  "/",

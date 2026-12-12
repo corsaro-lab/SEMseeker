@@ -95,7 +95,7 @@ test_that("distinct coordinate tuples never compose the same artefact key", {
 
   grid <- expand.grid(row_r = seq_len(nrow(regions)), row_m = seq_len(nrow(mf)),
                       SCOPE = SEMseeker:::io_scope_vocabulary(),
-                      AGGREGATION = SEMseeker:::util_aggregation_vocabulary(),
+                      AGGREGATION = SEMseeker:::util_aggregation_vocabulary_get(),
                       stringsAsFactors = FALSE)
   tuples <- data.frame(
     MARKER      = mf$MARKER[grid$row_m],
@@ -149,7 +149,7 @@ test_that("the taxonomy forbids the one case where aggregations would coincide",
   # the level where it can be kept: the combinations that would collide are not
   # expressible.
   for (area in c("PROBE", "POSITION")) {
-    admissible <- SEMseeker:::util_aggregations_allowed(
+    admissible <- SEMseeker:::util_aggregation_allowed_get(
       "MUTATIONS", "HYPER", discrete = TRUE, default = FALSE,
       scope = "INSTANCE", area = area)
     expect_equal(admissible, "VALUE",
@@ -159,7 +159,7 @@ test_that("the taxonomy forbids the one case where aggregations would coincide",
 
   # At SCOPE = SAMPLE the same area is the whole sample, thousands of positions,
   # so the reduction is real and the names are not interchangeable.
-  at_sample <- SEMseeker:::util_aggregations_allowed(
+  at_sample <- SEMseeker:::util_aggregation_allowed_get(
     "MUTATIONS", "HYPER", discrete = TRUE, default = FALSE,
     scope = "SAMPLE", area = "PROBE")
   expect_true(length(at_sample) > 1)
@@ -167,7 +167,7 @@ test_that("the taxonomy forbids the one case where aggregations would coincide",
 
   # And the two peaks of a bimodal density exist only where there is a
   # distribution to find them in.
-  per_instance <- SEMseeker:::util_aggregations_allowed(
+  per_instance <- SEMseeker:::util_aggregation_allowed_get(
     "SIGNAL", "BETA", discrete = FALSE, default = FALSE, scope = "INSTANCE",
     area = "GENE")
   expect_false(any(c("MODELOW", "MODEHIGH") %in% per_instance))
@@ -217,7 +217,7 @@ test_that("no two (region class, aggregation) pairs answer with the same numbers
                             start_fresh = FALSE)
 
   classes <- list(c("PROBE", "WHOLE"), c("GENE", "WHOLE"), c("GENE", "TSS1500"))
-  aggs    <- SEMseeker:::util_aggregations_allowed("MUTATIONS", "HYPER",
+  aggs    <- SEMseeker:::util_aggregation_allowed_get("MUTATIONS", "HYPER",
                                                    discrete = TRUE, default = FALSE,
                                                    scope = "SAMPLE", area = "GENE")
   expect_true(all(c("SUM", "MEAN") %in% aggs))

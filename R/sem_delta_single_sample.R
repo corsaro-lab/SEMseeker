@@ -6,7 +6,7 @@
 #' @param sample_detail named list/row with at least Sample_ID and Sample_Group fields
 #' @return invisibly NULL; HYPER and HYPO delta results are written as bedgraph.gz files.
 #'   Only positions present in both \code{values} and \code{thresholds} are processed
-#'   (inner join on CHR, START, END via \code{util_join_values_to_thresholds}).
+#'   (inner join on CHR, START, END via \code{sem_thresholds_values_join}).
 #'   Returns \code{invisible(NULL)} early if there is no positional overlap.
 #'
 sem_delta_single_sample <- function(values, thresholds, sample_detail) {
@@ -14,9 +14,9 @@ sem_delta_single_sample <- function(values, thresholds, sample_detail) {
   ssEnv <- core_env_get()
 
   # Polars inner join on (CHR, START, END) - replaces sort-then-positional-zip.
-  # util_join_values_to_thresholds() handles type coercion and is shared with
+  # sem_thresholds_values_join() handles type coercion and is shared with
   # sem_mutations_get() and sem_deltar_single_sample().
-  joined <- util_join_values_to_thresholds(values, thresholds)
+  joined <- sem_thresholds_values_join(values, thresholds)
 
   if (nrow(joined) == 0L) {
     core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),

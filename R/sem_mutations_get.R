@@ -9,14 +9,14 @@
 #'
 #' @return mutations data.frame with columns CHR, START, END, MUTATIONS (0/1).
 #'   Only positions present in BOTH values and thresholds are returned
-#'   (inner join on CHR, START, END via util_join_values_to_thresholds).
+#'   (inner join on CHR, START, END via sem_thresholds_values_join).
 #'
 sem_mutations_get <- function(values, figure, thresholds, sampleName) {
 
   # Polars inner join on (CHR, START, END).
   # Coverage banner is emitted once per batch by sem_analyze_population() before
   # the per-sample loop - not repeated here to avoid log noise.
-  joined <- util_join_values_to_thresholds(values, thresholds)
+  joined <- sem_thresholds_values_join(values, thresholds)
 
   core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
     " [sem_mutations_get] sample=", sampleName, " figure=", figure,

@@ -69,7 +69,7 @@ io_pivot_file_name_parquet <- function(marker, figure, area, subarea,
   stop("aggregation is required for scope '", scope, "' on area '", area,
        "': a block holding more than one position was reduced somehow, and the ",
        "name has to say how. Legal names: ",
-       paste(util_aggregation_vocabulary(), collapse = ", "), ".", call. = FALSE)
+       paste(util_aggregation_vocabulary_get(), collapse = ", "), ".", call. = FALSE)
 }
 
 #' @keywords internal

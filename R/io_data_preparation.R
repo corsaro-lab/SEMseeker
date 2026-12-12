@@ -16,7 +16,7 @@
 #'   transformed upstream, in assoc_predictors_prepare(), into a column of its own.
 #'   Kept so the callers' signature does not change.
 #' @param independent_variable_order optional order of the levels of an ordinal
-#'   independent variable, "+"-separated. See util_level_order().
+#'   independent variable, "+"-separated. See util_level_order_get().
 #'   before the fit; "none" leaves it untouched
 #'
 #' @return A named list: \code{tempDataFrame} (the prepared and optionally
@@ -38,13 +38,13 @@ io_data_preparation <- function(family_test,transformation_y,tempDataFrame, inde
   independent_variableLevels <- NULL
   if (assoc_is_family_dicotomic(family_test))
   {
-    # The order comes from util_level_order(), which is also what the other
+    # The order comes from util_level_order_get(), which is also what the other
     # factor conversion in sem_prepare_study_for_analysis() uses: the two have
     # different family lists, so an order imposed here only would disagree with
     # the one imposed there. Declared when the request declares it, mixedsort
     # otherwise - never the plain sort that used to be attempted on the line
     # below, which read "10" as smaller than "2".
-    level_order <- util_level_order(tempDataFrame[, independent_variable],
+    level_order <- util_level_order_get(tempDataFrame[, independent_variable],
                                     independent_variable_order)
 
     independent_variableLevels <- NA
@@ -72,11 +72,11 @@ io_data_preparation <- function(family_test,transformation_y,tempDataFrame, inde
     # labels have positions, so the position IS the number and the hand-built
     # column is not needed. Without one, nothing changes: a numeric column
     # coerces to itself.
-    if (length(util_split_and_clean(independent_variable_order)) > 1L &&
+    if (length(util_string_split_clean(independent_variable_order)) > 1L &&
         independent_variable %in% colnames(tempDataFrame) &&
         !is.numeric(tempDataFrame[, independent_variable]))
     {
-      level_order <- util_level_order(tempDataFrame[, independent_variable],
+      level_order <- util_level_order_get(tempDataFrame[, independent_variable],
                                       independent_variable_order)
       tempDataFrame[, independent_variable] <- match(
         as.character(tempDataFrame[, independent_variable]), level_order)

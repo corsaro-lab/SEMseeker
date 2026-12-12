@@ -1,4 +1,4 @@
-# util_level_order(): the order of the levels of an ordinal independent variable.
+# util_level_order_get(): the order of the levels of an ordinal independent variable.
 #
 # The order is not presentation. It decides which comparisons are consecutive,
 # the sign of a difference between two of them, and levels()[1], which is the
@@ -11,55 +11,55 @@
 
 # ---- the fallback -----------------------------------------------------------
 
-test_that("util_level_order: with no declaration the levels are mixedsorted", {
+test_that("util_level_order_get: with no declaration the levels are mixedsorted", {
   # The property plain sorting got wrong: a number written as text reads as a
   # number, so 10 follows 2 instead of preceding it.
-  got <- SEMseeker:::util_level_order(c("10", "2", "1", "3"))
+  got <- SEMseeker:::util_level_order_get(c("10", "2", "1", "3"))
   expect_equal(got, c("1", "2", "3", "10"))
   expect_false(identical(got, sort(c("10", "2", "1", "3"))))
 })
 
-test_that("util_level_order: NULL, NA and an empty string all mean no declaration", {
+test_that("util_level_order_get: NULL, NA and an empty string all mean no declaration", {
   v <- c("b", "a", "c")
   for (absent in list(NULL, NA, NA_character_, "", "   ")) {
-    expect_equal(SEMseeker:::util_level_order(v, absent), c("a", "b", "c"),
+    expect_equal(SEMseeker:::util_level_order_get(v, absent), c("a", "b", "c"),
                  info = paste("absent =", paste(format(absent), collapse = "")))
   }
 })
 
-test_that("util_level_order: the fallback does not rescue word labels", {
+test_that("util_level_order_get: the fallback does not rescue word labels", {
   # Stated as a test because it is the reason the declaration exists rather than
   # a better sort. mixedsort puts "in situ" between III and IV: a plausible
   # sequence that answers a different question from the one being asked.
-  got <- SEMseeker:::util_level_order(.stage_labels)
+  got <- SEMseeker:::util_level_order_get(.stage_labels)
   expect_false(identical(got, .stage_labels))
   expect_equal(which(got == "riferimento"), length(got))  # last, not first
 })
 
 # ---- the declaration --------------------------------------------------------
 
-test_that("util_level_order: a declared order is the order", {
-  expect_equal(SEMseeker:::util_level_order(.stage_labels, .stage_order), .stage_labels)
+test_that("util_level_order_get: a declared order is the order", {
+  expect_equal(SEMseeker:::util_level_order_get(.stage_labels, .stage_order), .stage_labels)
   # and it is the order whatever order the values arrive in
-  expect_equal(SEMseeker:::util_level_order(rev(.stage_labels), .stage_order), .stage_labels)
+  expect_equal(SEMseeker:::util_level_order_get(rev(.stage_labels), .stage_order), .stage_labels)
 })
 
-test_that("util_level_order: a level the declaration does not place is refused", {
+test_that("util_level_order_get: a level the declaration does not place is refused", {
   expect_error(
-    SEMseeker:::util_level_order(c(.stage_labels, "IVb"), .stage_order),
+    SEMseeker:::util_level_order_get(c(.stage_labels, "IVb"), .stage_order),
     "does not place every level present in the data")
   # the message names what was not placed, so the request can be corrected
   # without reading the data again
   expect_error(
-    SEMseeker:::util_level_order(c(.stage_labels, "IVb"), .stage_order),
+    SEMseeker:::util_level_order_get(c(.stage_labels, "IVb"), .stage_order),
     "IVb")
 })
 
-test_that("util_level_order: a declared level absent from the subset is dropped, not refused", {
+test_that("util_level_order_get: a declared level absent from the subset is dropped, not refused", {
   # A samples filter legitimately removes a level, and the request should not
   # have to be rewritten per subset.
   observed <- c("riferimento", "I", "II")
-  got <- SEMseeker:::util_level_order(observed, .stage_order)
+  got <- SEMseeker:::util_level_order_get(observed, .stage_order)
   expect_equal(got, c("riferimento", "I", "II"))
 })
 

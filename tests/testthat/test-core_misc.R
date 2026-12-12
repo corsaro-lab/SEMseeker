@@ -4,7 +4,7 @@
 ##   .core_bulk_model_memory_check()   pure memory-budget decision (no deps)
 ##   io_plot_file_name()              plot-path assembly (session)
 ##   assoc_results_save()             write inference CSV to canonical path
-##   util_exploratory_analysis()      end-to-end exploratory report (215 lines)
+##   util_exploratory_analysis_run()      end-to-end exploratory report (215 lines)
 ##
 
 # ---------------------------------------------------------------------------
@@ -93,16 +93,16 @@ test_that("assoc_results_save writes a readable inference CSV at the canonical p
 })
 
 # ---------------------------------------------------------------------------
-# util_exploratory_analysis  (end-to-end on the bundled GEO fixture)
+# util_exploratory_analysis_run  (end-to-end on the bundled GEO fixture)
 # ---------------------------------------------------------------------------
 
-test_that("util_exploratory_analysis runs end-to-end and writes an exploratory report", {
+test_that("util_exploratory_analysis_run runs end-to-end and writes an exploratory report", {
   tf <- sem_test_folder()
   on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE); unlink(tf, recursive = TRUE) },
           add = TRUE)
 
   expect_no_error(
-    SEMseeker:::util_exploratory_analysis(
+    SEMseeker:::util_exploratory_analysis_run(
       categorical_variables = c("Sample_Group"),
       numerical_variables   = c("Phenotest", "Covariates1"),
       sample_sheet          = mySampleSheet,

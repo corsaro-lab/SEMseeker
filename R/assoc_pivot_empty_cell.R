@@ -1,4 +1,4 @@
-#--- util_absent_as_zero ---------------------------------------------------------
+#--- assoc_pivot_empty_cell_fill ---------------------------------------------------------
 # The one rule for an empty cell in a pivot that reaches a model.
 #
 # For every marker SEMseeker counts or derives from a deviation (MUTATIONS,
@@ -17,7 +17,7 @@
 # @param marker the marker the values belong to.
 # @return values with NA replaced by 0.
 # @keywords internal
-util_absent_as_zero <- function(values, marker) {
+assoc_pivot_empty_cell_fill <- function(values, marker) {
   if (!anyNA(values))
     return(values)
   if (identical(toupper(as.character(marker)), "SIGNAL"))

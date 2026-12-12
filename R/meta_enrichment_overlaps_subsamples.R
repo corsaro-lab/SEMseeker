@@ -86,7 +86,7 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
           {
             inference_detail <- inference_details[i,]
             enrich_phenotype_analysis_name <- enrich_phenotype_analysis_name(inference_detail, localKeys[a,],prefix ="", suffix= signal_suffixes[s] , association_pvalue_column, ssEnv$alpha, significance)
-            path <- io_dir_check_and_create(ssEnv$result_folderEnrichment,c(enrichment_package, util_condition_folder(inference_detail$areas_sql_condition), util_condition_folder(inference_detail$samples_sql_condition), util_condition_folder(association_results_sql_condition)))
+            path <- io_dir_check_and_create(ssEnv$result_folderEnrichment,c(enrichment_package, util_condition_folder_get(inference_detail$areas_sql_condition), util_condition_folder_get(inference_detail$samples_sql_condition), util_condition_folder_get(association_results_sql_condition)))
             pathway_report_path <- io_file_path_build(path,enrich_phenotype_analysis_name,"csv")
             if(file.exists(pathway_report_path))
             {
