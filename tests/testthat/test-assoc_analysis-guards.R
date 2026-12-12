@@ -16,8 +16,8 @@
 
 test_that("assoc_results_get returns an empty frame when the inference file is absent", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   detail <- list(
     covariates            = "",
@@ -70,8 +70,8 @@ test_that("assoc_results_get refuses to guess which region class and which exten
 
 test_that("assoc_data_extractor returns an empty frame for zero inference rows", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   res <- SEMseeker:::assoc_data_extractor(
     inference_details = data.frame(),
@@ -88,8 +88,8 @@ test_that("assoc_data_extractor returns an empty frame for zero inference rows",
 
 test_that("sem_available_metrics is a no-op (NULL) when there are no inference rows", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   res <- SEMseeker:::sem_available_metrics(
     inference_details = data.frame(),

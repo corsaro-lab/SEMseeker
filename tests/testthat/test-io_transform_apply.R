@@ -111,8 +111,8 @@ test_that("io_transform_suffix: the name of the column says the transformation",
 
 test_that("assoc_predictors_prepare: each covariate takes its own transformation", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   ss <- .cov_summary()
   res <- SEMseeker:::assoc_predictors_prepare(
@@ -130,8 +130,8 @@ test_that("assoc_predictors_prepare: each covariate takes its own transformation
 
 test_that("assoc_predictors_prepare: two lengths that disagree are refused, both named", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   # R recycles silently, which would apply exp to SMOKING and name the column
   # for the covariate it came from.
@@ -143,8 +143,8 @@ test_that("assoc_predictors_prepare: two lengths that disagree are refused, both
 
 test_that("assoc_predictors_prepare: transformation_x no longer reaches the covariates", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   ss  <- .cov_summary()
   res <- SEMseeker:::assoc_predictors_prepare(
@@ -160,8 +160,8 @@ test_that("assoc_predictors_prepare: transformation_x no longer reaches the cova
 
 test_that("assoc_predictors_prepare: running twice is the same as running once", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   d <- .cov_detail("AGE + BMI", "exp + pow_2")
   once  <- SEMseeker:::assoc_predictors_prepare(d, .cov_summary())

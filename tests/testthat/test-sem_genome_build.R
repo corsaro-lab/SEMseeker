@@ -33,7 +33,7 @@ test_that("an Illumina matrix takes the assembly of its manifest", {
   skip_on_cran()
   probes <- .build_probes()
   result_folder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
 
   SEMseeker::semseeker(reference_mode = "all", input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
                        parallel_strategy = "sequential", areas = "PROBE")
@@ -71,7 +71,7 @@ test_that("coordinate input runs on the assembly declared", {
   skip_on_cran()
   probes <- .build_probes()
   result_folder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
 
   SEMseeker::semseeker(reference_mode = "all", input = .build_coordinates(probes), sample_sheet = probes$sample_sheet, result_folder = result_folder,
                        genome_build = "hg38", parallel_strategy = "sequential", areas = "PROBE")
@@ -95,13 +95,13 @@ test_that("a result folder keeps the assembly of its first run for good", {
   skip_on_cran()
   probes <- .build_probes()
   result_folder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
   run_on <- function(...) SEMseeker::semseeker(reference_mode = "all", input = .build_coordinates(probes), sample_sheet = probes$sample_sheet,
                                                result_folder = result_folder, parallel_strategy = "sequential", areas = "PROBE", ...)
   recorded_build <- function() readRDS(file.path(result_folder, "Log", "session_info.rds"))$genome_build
 
   run_on(genome_build = "hg19")
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   pivots_before <- list.files(file.path(result_folder, "Data", "Pivots"), recursive = TRUE)
 
   expect_error(run_on(genome_build = "hg38"), "holds results on hg19 and keeps that assembly for good")
@@ -123,13 +123,13 @@ test_that("a result folder keeps the assembly of its first run for good", {
 test_that("a folder reopened without an assembly keeps the recorded one, for the session and for the organism", {
   skip_on_cran()
   result_folder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
 
-  SEMseeker:::core_init_env(result_folder, genome_build = "mm10", start_fresh = TRUE, parallel_strategy = "sequential", areas = "PROBE")
-  SEMseeker:::core_update_session_info(SEMseeker:::core_get_session_info())
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_init(result_folder, genome_build = "mm10", start_fresh = TRUE, parallel_strategy = "sequential", areas = "PROBE")
+  SEMseeker:::core_env_update(SEMseeker:::core_env_get())
+  SEMseeker:::core_env_close()
 
-  reopened_session <- SEMseeker:::core_init_env(result_folder, parallel_strategy = "sequential", areas = "PROBE")
+  reopened_session <- SEMseeker:::core_env_init(result_folder, parallel_strategy = "sequential", areas = "PROBE")
   expect_identical(reopened_session$genome_build, "mm10")
   expect_identical(SEMseeker:::anno_organism_get()$name, "Mus musculus")
 })

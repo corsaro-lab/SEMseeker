@@ -109,8 +109,8 @@ test_that("the rank-biserial correlation is 2A-1 and not A", {
 
 test_that("assoc_test_model wilcoxon: the AUC is reported with its interval", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df  <- .tg()
   res <- SEMseeker:::assoc_test_model("wilcoxon", df, stats::as.formula("BURDEN ~ GROUP"),
@@ -127,8 +127,8 @@ test_that("assoc_test_model wilcoxon: the AUC is reported with its interval", {
 
 test_that("assoc_test_model wilcoxon: RANK_BISERIAL_CORRELATION is 2A-1, not A", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df  <- .tg()
   res <- SEMseeker:::assoc_test_model("wilcoxon", df, stats::as.formula("BURDEN ~ GROUP"),
@@ -147,8 +147,8 @@ test_that("assoc_test_model wilcoxon: RANK_BISERIAL_CORRELATION is 2A-1, not A",
 
 test_that("assoc_test_model wilcoxon: two identical groups report the significance level, not 0.53", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   # A = 0.5 exactly: the two groups are the same values, so there is no effect
   # and no power beyond the significance level. This used to report 0.53, the
@@ -165,8 +165,8 @@ test_that("assoc_test_model wilcoxon: two identical groups report the significan
 
 test_that("assoc_test_model t.test: the power no longer moves with the scale of the data", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   # The same comparison read on two scales. Cohen's d is the same either way, so
   # the power has to be. It was 0.053 on one scale and 0.171 on the other.

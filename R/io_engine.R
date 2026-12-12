@@ -48,7 +48,7 @@
 #' @return an open DBIConnection to an in-memory DuckDB database
 #' @noRd
 io_engine_connection <- function() {
-  ssEnv <- tryCatch(core_get_session_info(), error = function(e) list())
+  ssEnv <- tryCatch(core_env_get(), error = function(e) list())
   temp_folder <- if (is.null(ssEnv$temp_folder)) file.path(tempdir(), "semseeker_engine") else ssEnv$temp_folder
 
   connection <- .pkgglobalenv$engine_connection
@@ -98,7 +98,7 @@ io_engine_connection <- function() {
     stop("SEMseeker: the data engine did not apply its settings.", call. = FALSE)
   }
 
-  core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " data engine opened: memory_limit ", read_value("memory_limit"),
+  core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " data engine opened: memory_limit ", read_value("memory_limit"),
                  ", threads ", thread_count, ", spill to ", spill_directory)
 
   assign("engine_connection", connection, envir = .pkgglobalenv)
@@ -109,7 +109,7 @@ io_engine_connection <- function() {
 
 #' Close the DuckDB connection of this process, if there is one.
 #'
-#' Closing what is not open is not an error, as for core_close_env(), which
+#' Closing what is not open is not an error, as for core_env_close(), which
 #' calls this before it removes the session temporary folder that holds the
 #' spill directory. A connection cached by another process is forgotten, not
 #' closed.

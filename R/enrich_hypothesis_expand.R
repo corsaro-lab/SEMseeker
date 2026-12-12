@@ -77,11 +77,11 @@ util_gene_region_expand <- function(gene_region) {
                   GENE_BODY  = "BODY",
                   WHOLE_GENE = "WHOLE")
 
-  asked <- core_name_cleaning(as.character(gene_region))
+  asked <- core_name_clean(as.character(gene_region))
 
   if (length(asked) == 1L && asked %in% names(aliases)) {
     windows <- aliases[[asked]]
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " gene_region = ", asked, " stands for ",
               paste(windows, collapse = " + "),
               ". This is stamped on the result; pass the windows explicitly to ",
@@ -132,7 +132,7 @@ util_epimutation_direction_expand <- function(epimutation_direction) {
       "silences, HYPER in the body of a gene goes with active transcription.",
       call. = FALSE)
 
-  asked <- core_name_cleaning(as.character(epimutation_direction))
+  asked <- core_name_clean(as.character(epimutation_direction))
 
   figures <- switch(asked,
                     HYPER = "HYPER",

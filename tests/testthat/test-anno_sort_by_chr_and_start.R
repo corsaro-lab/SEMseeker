@@ -11,6 +11,6 @@ test_that("anno_sort_by_chr_and_start", {
 
   ####################################################################################
 
-  # SEMseeker:::core_close_env()
+  # SEMseeker:::core_env_close()
 }
 )

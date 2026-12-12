@@ -31,7 +31,7 @@ manifest holds at least half of the ids. When it is consulted but not
 cached, the detection goes on with the human manifests, unless the run
 declares mm10 or its ids carry the replicate suffix of the MM285 and EPIC v2
 while no human manifest holds half of them: such a matrix may well be
-mouse, and the shape heuristic of core_get_meth_tech() would call it EPIC
+mouse, and the shape heuristic of core_meth_tech_get() would call it EPIC
 v2, so the run stops and names the resource to cache.
 
 A tie between manifests of the same assembly goes to the first in

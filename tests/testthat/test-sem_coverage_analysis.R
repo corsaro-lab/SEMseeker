@@ -1,11 +1,11 @@
 test_that("coverage-analysis", {
 
   tempFolder <- sem_test_folder()
-  # sem_coverage_analysis strips POSITION and PROBE from the keys, so core_init_env must
+  # sem_coverage_analysis strips POSITION and PROBE from the keys, so core_env_init must
   # receive at least one other area (GENE, ISLAND, …) or it returns early with 0 rows.
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy, areas = c("GENE"))
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy, areas = c("GENE"))
 
-  tt <- SEMseeker:::core_get_meth_tech(signal_data)
+  tt <- SEMseeker:::core_meth_tech_get(signal_data)
   res_cov <- SEMseeker:::sem_coverage_analysis(signal_data)
   testthat::expect_true(nrow(res_cov)!=0)
 
@@ -32,7 +32,7 @@ test_that("coverage-analysis", {
 
   ####################################################################################
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder,recursive = TRUE)
 
 })

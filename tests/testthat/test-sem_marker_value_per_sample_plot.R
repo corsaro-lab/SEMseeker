@@ -6,7 +6,7 @@
 .sample_session <- function() {
   folder <- sem_test_folder()
   dir.create(file.path(folder, "Data"), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential",
                             iqrTimes = 3, verbosity = 1)
   folder
 }
@@ -38,7 +38,7 @@
 test_that("the chart is written for the probe it is given", {
   skip_on_cran()
   folder <- .sample_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_cohort()
 
@@ -60,7 +60,7 @@ test_that("the chart is written for the probe it is given", {
 test_that("the row is read across samples, which is the other axis", {
   skip_on_cran()
   folder <- .sample_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_cohort()
 
@@ -78,7 +78,7 @@ test_that("the row is read across samples, which is the other axis", {
 test_that("samples_selection keeps only the samples it names", {
   skip_on_cran()
   folder <- .sample_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_cohort()
 
@@ -92,7 +92,7 @@ test_that("samples_selection keeps only the samples it names", {
 test_that("a reference sample is a class and is not removed", {
   skip_on_cran()
   folder <- .sample_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_cohort()
 
@@ -120,7 +120,7 @@ test_that("a reference sample is a class and is not removed", {
 test_that("the five statistics pick a probe from the cohort totals", {
   skip_on_cran()
   folder <- .sample_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   # totals across samples: P1 = 0, P2 = 2, P3 = 4, P4 = 6, P5 = 100
@@ -144,7 +144,7 @@ test_that("the five statistics pick a probe from the cohort totals", {
 test_that("one statistic can be asked for on its own", {
   skip_on_cran()
   folder <- .sample_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_probe_pivot_s("BOTH", c("P1", "P2"), S1 = c(1, 7))
 
@@ -156,7 +156,7 @@ test_that("one statistic can be asked for on its own", {
 test_that("a tie resolves to the first probe of the pivot, not to a failure", {
   skip_on_cran()
   folder <- .sample_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   # A marker that counts events has many probes totalling zero, so MIN is a tie
@@ -169,7 +169,7 @@ test_that("a tie resolves to the first probe of the pivot, not to a failure", {
 test_that("an unknown statistic is refused and a missing pivot is NULL", {
   skip_on_cran()
   folder <- .sample_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   expect_null(SEMseeker:::sem_probe_select_by_statistic("DELTAS", "BOTH"))
@@ -183,7 +183,7 @@ test_that("an unknown statistic is refused and a missing pivot is NULL", {
 test_that("the selection and the chart compose, which is the point of splitting them", {
   skip_on_cran()
   folder <- .sample_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_cohort()
 

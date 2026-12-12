@@ -45,7 +45,7 @@
 #' @noRd
 sem_deltaX_get <- function(markers = NULL) {
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   keys  <- ssEnv$keys_markers_figures
   keys  <- keys[, !(colnames(keys) %in% c("FIGURE", "COMBINED")), drop = FALSE]
   keys  <- unique(keys)
@@ -97,18 +97,18 @@ sem_deltaX_get <- function(markers = NULL) {
     src_o  <- io_pivot_file_name_parquet(src, "HYPO",  area, subarea)
 
     if (file.exists(dest_h) && file.exists(dest_o)) {
-      core_log_event("INFO: ", Sys.time(),
+      core_log_event_write("INFO: ", Sys.time(),
                 " [deltaX_get] skip ", mar, " (both pivots already exist)")
       next
     }
     if (!file.exists(src_h) || !file.exists(src_o)) {
-      core_log_event("WARNING: ", Sys.time(),
+      core_log_event_write("WARNING: ", Sys.time(),
                 " [deltaX_get] source pivot(s) missing for marker=", mar)
       next
     }
 
     t_start <- Sys.time()
-    core_log_event("INFO: ", t_start,
+    core_log_event_write("INFO: ", t_start,
               " [deltaX_get] computing ", mar,
               " (Q=", Q_val, ", suffix=",
               if (endsWith(mar, "P")) "P/equal-width" else "Q/quantile",
@@ -127,7 +127,7 @@ sem_deltaX_get <- function(markers = NULL) {
       mn <- min(mm_h$min, mm_o$min, na.rm = TRUE)
       mx <- max(mm_h$max, mm_o$max, na.rm = TRUE)
       if (!is.finite(mn) || !is.finite(mx) || mn == mx) {
-        core_log_event("WARNING: ", Sys.time(),
+        core_log_event_write("WARNING: ", Sys.time(),
                   " [deltaX_get] degenerate range for ", mar,
                   ": min=", mn, " max=", mx, " - skip")
         next
@@ -153,20 +153,20 @@ sem_deltaX_get <- function(markers = NULL) {
       rm(vals); gc(verbose = FALSE)
 
     } else {
-      core_log_event("WARNING: ", Sys.time(),
+      core_log_event_write("WARNING: ", Sys.time(),
                 " [deltaX_get] marker ", mar,
                 " doesn't end in P or Q - skipping")
       next
     }
 
-    core_log_event("INFO: ", Sys.time(),
+    core_log_event_write("INFO: ", Sys.time(),
               " [deltaX_get] ", mar,
               " breaks=[", paste(signif(breaks_full, 4), collapse = ", "), "]")
 
     # Inner breakpoints: the cut compares with the points between the bins, not the endpoints.
     inner_breaks <- breaks_full[-c(1L, length(breaks_full))]
     if (length(inner_breaks) == 0L) {
-      core_log_event("WARNING: ", Sys.time(),
+      core_log_event_write("WARNING: ", Sys.time(),
                 " [deltaX_get] no inner breakpoints for ", mar,
                 " - skip")
       next
@@ -200,7 +200,7 @@ sem_deltaX_get <- function(markers = NULL) {
     write_one(src_o, cols_o, dest_o)
 
     dt <- as.numeric(difftime(Sys.time(), t_start, units = "secs"))
-    core_log_event("INFO: ", Sys.time(),
+    core_log_event_write("INFO: ", Sys.time(),
               " [deltaX_get] wrote ", mar,
               " HYPER+HYPO in ", round(dt, 1), " sec")
   }

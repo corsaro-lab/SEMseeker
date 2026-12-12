@@ -28,8 +28,8 @@
 .save_signal_position <- function() {
   temp_folder <- tempfile("signal_position_")
   dir.create(temp_folder, recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(temp_folder, parallel_strategy = "sequential", tech = "K850")
-  on.exit({ SEMseeker:::core_close_env(); unlink(temp_folder, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(temp_folder, parallel_strategy = "sequential", tech = "K850")
+  on.exit({ SEMseeker:::core_env_close(); unlink(temp_folder, recursive = TRUE) }, add = TRUE)
   fixture <- .signal_position_fixture()
   SEMseeker:::io_signal_save(fixture$signal_data, fixture$sample_sheet, batch_id = 1L, probe_features = fixture$probe_features)
   position_path <- SEMseeker:::io_pivot_file_name_parquet("SIGNAL", SEMseeker:::io_signal_figure(), "POSITION", "WHOLE")
@@ -89,8 +89,8 @@ test_that("a failed fallback leaves no partial POSITION pivot behind", {
   )
   temp_folder <- tempfile("signal_position_")
   dir.create(temp_folder, recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(temp_folder, parallel_strategy = "sequential", tech = "K850")
-  withr::defer({ SEMseeker:::core_close_env(); unlink(temp_folder, recursive = TRUE) })
+  SEMseeker:::core_env_init(temp_folder, parallel_strategy = "sequential", tech = "K850")
+  withr::defer({ SEMseeker:::core_env_close(); unlink(temp_folder, recursive = TRUE) })
   fixture <- .signal_position_fixture()
   expect_error(SEMseeker:::io_signal_save(fixture$signal_data, fixture$sample_sheet, batch_id = 1L, probe_features = fixture$probe_features),
                "the fallback failed too")

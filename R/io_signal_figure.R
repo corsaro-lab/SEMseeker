@@ -8,7 +8,7 @@
 #' The figure of `SIGNAL` is the **scale** of the value: `BETA` for a bounded
 #' proportion in [0,1] - an array beta value, or a methylation fraction from
 #' reads, which is the same scale - and `MVALUE` for the logit-transformed one.
-#' The scale is already detected once per session by `core_get_meth_tech()`.
+#' The scale is already detected once per session by `core_meth_tech_get()`.
 #'
 #' The technology (`ssEnv$tech`) deliberately does **not** enter here: WGBS,
 #' ONT and PacBio produce fractions in [0,1] and are `BETA` like an array is.
@@ -23,11 +23,11 @@
 #' @noRd
 io_signal_figure <- function(beta = NULL) {
   if (is.null(beta)) {
-    ssEnv <- core_get_session_info()
+    ssEnv <- core_env_get()
     beta <- ssEnv$beta
   }
   # An unset scale means the session has not seen the data yet; the bounded
-  # scale is the package default (core_get_meth_tech sets it on first read).
+  # scale is the package default (core_meth_tech_get sets it on first read).
   if (is.null(beta) || length(beta) != 1L || is.na(beta))
     beta <- TRUE
 

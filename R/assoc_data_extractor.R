@@ -10,9 +10,9 @@ assoc_data_extractor <- function(inference_details,destination_folder="", result
   }
 
   if(result_folder!="")
-    ssEnv <- core_init_env( result_folder =  result_folder, start_fresh = FALSE, ...)
+    ssEnv <- core_env_init( result_folder =  result_folder, start_fresh = FALSE, ...)
   else
-    ssEnv <- core_get_session_info()
+    ssEnv <- core_env_get()
 
   localKeys <- ssEnv$keys_markers_figures
   markers <- unique(localKeys$MARKER)
@@ -55,7 +55,7 @@ assoc_data_extractor <- function(inference_details,destination_folder="", result
           results_inference$SAMPLES_SQL_CONDITION <- inference_detail$samples_sql_condition
 
         final_results <- plyr::rbind.fill(final_results, results_inference)
-        # core_log_event("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y")," sql executed:", areas_sql_condition)
+        # core_log_event_write("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y")," sql executed:", areas_sql_condition)
         filePathResults <- file.path(destination_folder, paste0(inference_detail$family_test, "_", markers[a], ".csv"))
         if(destination_folder != "")
           utils::write.csv2(results_inference, filePathResults, row.names = FALSE)

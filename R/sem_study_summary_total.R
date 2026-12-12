@@ -20,11 +20,11 @@
 #' @noRd
 sem_study_summary_total <- function()
 {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   study_summary <- sem_study_summary_get(with_sample_stats = FALSE)
 
   if (is.null(study_summary) || nrow(study_summary) == 0) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " No sample sheet available; SAMPLE_SHEET_RESULT not written.")
     return(invisible(NULL))
   }
@@ -38,7 +38,7 @@ sem_study_summary_total <- function()
     study_summary <- merge(study_summary, n_probes, by = "Sample_ID", all.x = TRUE)
   }
 
-  # io_file_path_build() uppercases via core_name_cleaning() - on-disk name is
+  # io_file_path_build() uppercases via core_name_clean() - on-disk name is
   # SAMPLE_SHEET_RESULT.csv. Linux ext4 is case-sensitive; readers that
   # hard-code the path must use the uppercase form. See io_file_path_build().
   summary_file <- io_file_path_build( ssEnv$result_folderData, "sample_sheet_result","csv")

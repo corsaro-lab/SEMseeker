@@ -96,7 +96,7 @@
 
   dropped <- length(setdiff(unique(pairs$GENE), unique(located$GENE)))
   if (dropped > 0L)
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " ", dropped, " of ", length(unique(pairs$GENE)),
               " genes have no coordinates in the annotation and carry no link.")
 
@@ -198,7 +198,7 @@
   symbol_package <- anno_organism_get()$symbol_db
   if (!requireNamespace("AnnotationDbi", quietly = TRUE) ||
       !requireNamespace(symbol_package, quietly = TRUE)) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " AnnotationDbi or ", symbol_package, " is not installed: gene aliases",
               " are not normalised to official symbols, so a gene named by an",
               " alias in the report will carry no link.")
@@ -218,7 +218,7 @@
     official[resolvable] <- as.character(symbols)
   }
   if (any(!resolvable))
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " ", sum(!resolvable), " of ", length(genes),
               " gene names did not resolve to an official symbol and are kept",
               " as the report wrote them.")
@@ -265,7 +265,7 @@
   # links for one gene.
   duplicated_gene <- duplicated(chromosome$GENE)
   if (any(duplicated_gene))
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " ", sum(duplicated_gene), " gene(s) are annotated on more than",
               " one chromosome; the first is used.")
   chromosome <- chromosome[!duplicated_gene, , drop = FALSE]

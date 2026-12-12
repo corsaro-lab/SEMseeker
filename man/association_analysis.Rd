@@ -149,7 +149,7 @@ running (default \code{FALSE}). The deletion is refused, and the run
 stops, when \code{result_folder} is not a folder SEMseeker created (it
 holds no \code{Log/session_info.rds}).}
 
-\item{...}{Additional arguments passed to \code{core_init_env()}.}
+\item{...}{Additional arguments passed to \code{core_env_init()}.}
 }
 \value{
 Invisibly \code{NULL}. Inference result CSV files are written to

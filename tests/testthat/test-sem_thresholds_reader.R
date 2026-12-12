@@ -37,7 +37,7 @@
 .reader_session <- function() {
   folder <- sem_test_folder()
   dir.create(file.path(folder, "Data"), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential", iqrTimes = 3, verbosity = 1)
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential", iqrTimes = 3, verbosity = 1)
   folder
 }
 
@@ -72,7 +72,7 @@ test_that("a sample without thresholds of its own reads the common table itself"
 test_that("a thresholds cache records what it was computed from and is reused only for the same", {
   skip_on_cran()
   folder <- .reader_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) }, add = TRUE)
 
   first <- SEMseeker:::sem_signal_range_values(.reader_reference(), 1, .reader_features())
   cache_path <- SEMseeker:::.sem_thresholds_cache_path(file.path(folder, "Data"), 1, leave_one_out = FALSE)
@@ -94,7 +94,7 @@ test_that("a thresholds cache records what it was computed from and is reused on
 test_that("a cache written before identities is reused as before and gets one", {
   skip_on_cran()
   folder <- .reader_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) }, add = TRUE)
 
   first <- SEMseeker:::sem_signal_range_values(.reader_reference(), 1, .reader_features())
   cache_path <- SEMseeker:::.sem_thresholds_cache_path(file.path(folder, "Data"), 1, leave_one_out = FALSE)
@@ -108,7 +108,7 @@ test_that("a cache written before identities is reused as before and gets one", 
 test_that("the reader refuses thresholds of another reference_mode", {
   skip_on_cran()
   folder <- .reader_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) }, add = TRUE)
 
   SEMseeker:::sem_signal_range_values(.reader_reference(), 1, .reader_features())
   cache_path <- SEMseeker:::.sem_thresholds_cache_path(file.path(folder, "Data"), 1, leave_one_out = FALSE)
@@ -133,8 +133,8 @@ test_that("on a leave_one_out run the chart reads the fences that judged each sa
   expect_false(is.null(written))
   expect_true(file.exists(written))
 
-  SEMseeker:::core_results_open(folder)
-  on.exit(SEMseeker:::core_close_env(), add = TRUE, after = FALSE)
+  SEMseeker:::core_result_folder_open(folder)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE, after = FALSE)
   envelope <- SEMseeker:::.sem_probe_thresholds_get("1_1000")
   expect_equal(envelope$superior, 12.25)
   expect_equal(envelope$inferior, -5.25)

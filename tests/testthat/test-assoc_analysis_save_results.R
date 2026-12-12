@@ -12,7 +12,7 @@
 .filter_pv_session <- function(name) {
   folder <- file.path(tempdir(), name)
   unlink(folder, recursive = TRUE)
-  SEMseeker:::core_init_env(result_folder = folder, start_fresh = TRUE,
+  SEMseeker:::core_env_init(result_folder = folder, start_fresh = TRUE,
                             multiple_test_adj = "BH", alpha = 0.05)
   folder
 }
@@ -40,7 +40,7 @@
 
 test_that("filter_p_value = TRUE writes only the rows significant at the ALL level", {
   folder <- .filter_pv_session("test_filter_pv_true")
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(folder, recursive = TRUE) }, add = TRUE)
 
   f <- file.path(folder, "filtered.csv")
@@ -71,7 +71,7 @@ test_that("filter_p_value = TRUE writes only the rows significant at the ALL lev
 
 test_that("filter_p_value = FALSE keeps the rows that did not reach significance", {
   folder <- .filter_pv_session("test_filter_pv_false")
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(folder, recursive = TRUE) }, add = TRUE)
 
   f <- file.path(folder, "unfiltered.csv")
@@ -100,7 +100,7 @@ test_that("a filtered file tells the resume that the dropped instances were neve
   # waste is accepted and documented. Whichever is chosen, this test is what
   # will notice it changing.
   folder <- .filter_pv_session("test_filter_pv_resume")
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(folder, recursive = TRUE) }, add = TRUE)
 
   f <- file.path(folder, "filtered.csv")

@@ -34,7 +34,7 @@ util_keys_create <- function(ssEnv, arguments)
   # the figure of SIGNAL is the SCALE of the value (BETA / MVALUE), not
   # a way of aggregating it - "MEAN" used to sit here as a placeholder that made
   # the key unique. The scale is unknown at init (no data read yet), so this is
-  # the bounded default; core_get_meth_tech() realigns it via
+  # the bounded default; core_meth_tech_get() realigns it via
   # util_keys_signal_figure_refresh() as soon as the first batch is seen.
   keys_figures_default_continuos_mono_figure <-  data.frame("FIGURE"=c(io_signal_figure()))
   keys_markers_default_continuos_mono_figure <-  data.frame("MARKER"=c("SIGNAL"))
@@ -121,7 +121,7 @@ util_keys_create <- function(ssEnv, arguments)
   {
     # paste0(x[x!=""], collapse = "_")
     # remove spaces
-    core_name_cleaning(gsub(" ","",paste0(x[x!=""], collapse = "_")))
+    core_name_clean(gsub(" ","",paste0(x[x!=""], collapse = "_")))
   }
 
   ssEnv$keys_areas_subareas_markers_figures$COMBINED <- apply(ssEnv$keys_areas_subareas_markers_figures[, .REGION_CLASS_COLS], 1, combine_not_empty )
@@ -171,7 +171,7 @@ util_keys_create <- function(ssEnv, arguments)
 
   ssEnv$key_missed_areas_subareas <- ssEnv$keys_areas_subareas[0,]
 
-  core_update_session_info(ssEnv)
+  core_env_update(ssEnv)
 
   return(arguments)
 }

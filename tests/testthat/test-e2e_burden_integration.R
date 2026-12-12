@@ -61,7 +61,7 @@ test_that("sample_sheet_result.csv has populated burden columns for all discrete
   # option the reopen leaves out is filled with its default, not with what the run
   # asked for. Before the close emptied the session these reads were answered by
   # the one it had left standing in memory, which is why they named nothing.
-  SEMseeker:::core_init_env(result_folder = tempFolder,
+  SEMseeker:::core_env_init(result_folder = tempFolder,
                             parallel_strategy = "sequential",
                             areas = c("POSITION"),
                             markers = c("MUTATIONS", "LESIONS",
@@ -69,7 +69,7 @@ test_that("sample_sheet_result.csv has populated burden columns for all discrete
                                         "DELTAS", "DELTAR"),
                             start_fresh = FALSE)
 
-  # SEMseeker writes via io_file_path_build() → core_name_cleaning() → toupper(),
+  # SEMseeker writes via io_file_path_build() → core_name_clean() → toupper(),
   # so the on-disk file is SAMPLE_SHEET_RESULT.csv (not the lowercase form
   # used in the API contract). macOS/Windows file systems are case-insensitive
   # by default so either spelling works; Linux ext4 is case-sensitive and
@@ -217,7 +217,7 @@ test_that("sample_sheet_result.csv has populated burden columns for all discrete
 # Hardening. The canary above runs on GSM-style identifiers in a clean
 # session; this block covers what it cannot see:
 #
-#   (a) identifiers that core_name_cleaning() actually rewrites — the
+#   (a) identifiers that core_name_clean() actually rewrites — the
 #       ewas_osteoporosis/GSE99624 case was "DNAm_sample1" -> "DNAM_SAMPLE1";
 #   (b) a `temp_result` object left in the global environment. The old code
 #       used exists("temp_result"), which resolves through globalenv(). This
@@ -235,7 +235,7 @@ test_that("burden survives mixed-case Sample_IDs and a polluted global temp_resu
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
   on.exit({
-    try(SEMseeker:::core_close_env(), silent = TRUE)
+    try(SEMseeker:::core_env_close(), silent = TRUE)
     if (exists("temp_result", envir = globalenv(), inherits = FALSE))
       rm("temp_result", envir = globalenv())
     unlink(tempFolder, recursive = TRUE)
@@ -247,7 +247,7 @@ test_that("burden survives mixed-case Sample_IDs and a polluted global temp_resu
     sample_sheet   = mySampleSheet,
     signal_data    = signal_data)
 
-  # ewas_osteoporosis-style identifiers: core_name_cleaning() uppercases them
+  # ewas_osteoporosis-style identifiers: core_name_clean() uppercases them
   # ("DNAm_sample1" -> "DNAM_SAMPLE1"), so sample sheet and pivot columns must
   # still meet after normalisation.
   raw_ids <- paste0("DNAm_sample", seq_len(ncol(syn$signal)))
@@ -280,7 +280,7 @@ test_that("burden survives mixed-case Sample_IDs and a polluted global temp_resu
   )
 
   # Same reopen as above, with this run's own coordinates.
-  SEMseeker:::core_init_env(result_folder = tempFolder,
+  SEMseeker:::core_env_init(result_folder = tempFolder,
                             parallel_strategy = "sequential",
                             areas = c("POSITION"),
                             markers = c("MUTATIONS", "LESIONS",
@@ -323,7 +323,7 @@ test_that("burden survives mixed-case Sample_IDs and a polluted global temp_resu
   sheet_broken$Sample_ID <- paste0("UNRELATED_", seq_len(nrow(sheet_broken)))
   utils::write.csv2(sheet_broken, sheet_csv, row.names = FALSE)
 
-  SEMseeker:::core_init_env(
+  SEMseeker:::core_env_init(
     result_folder     = tempFolder,
     parallel_strategy = "sequential",
     areas             = c("POSITION"),

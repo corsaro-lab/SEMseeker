@@ -8,7 +8,7 @@
 #'
 sem_signal_single_sample <- function(values,sample_detail,probe_features)
 {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   # the per-sample folder is named after the (marker, figure) key, and
   # the figure of SIGNAL is the scale - it must agree with io_bed_file_name()

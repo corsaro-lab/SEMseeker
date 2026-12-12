@@ -229,10 +229,10 @@ test_that("a study holding the request's file passes, and one that does not is n
   root <- sem_test_folder()
   session <- sem_test_folder()
   on.exit({
-    SEMseeker:::core_close_env()
+    SEMseeker:::core_env_close()
     unlink(c(root, session), recursive = TRUE)
   }, add = TRUE)
-  SEMseeker:::core_init_env(session, parallel_strategy = "sequential")
+  SEMseeker:::core_env_init(session, parallel_strategy = "sequential")
 
   detail <- .inference_detail()
   keys <- .keys(c("MUTATIONS", "HYPO", "GENE", "WHOLE"))
@@ -270,10 +270,10 @@ test_that("a file present for one marker does not satisfy the check for another"
   root <- sem_test_folder()
   session <- sem_test_folder()
   on.exit({
-    SEMseeker:::core_close_env()
+    SEMseeker:::core_env_close()
     unlink(c(root, session), recursive = TRUE)
   }, add = TRUE)
-  SEMseeker:::core_init_env(session, parallel_strategy = "sequential")
+  SEMseeker:::core_env_init(session, parallel_strategy = "sequential")
 
   detail <- .inference_detail()
   a <- .fake_study(root, "one_marker_only")

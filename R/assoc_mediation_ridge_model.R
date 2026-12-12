@@ -9,7 +9,7 @@ assoc_mediation_ridge_model <-  function(family_test,tempDataFrame, sig.formula,
   marker <- as.character(key$MARKER)
   figure <- as.character(key$FIGURE)
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   ridge_params <- unlist(strsplit(as.character(family_test),"_"))
   lambda <- as.numeric(ridge_params[2])
@@ -24,7 +24,7 @@ assoc_mediation_ridge_model <-  function(family_test,tempDataFrame, sig.formula,
   outcome <- vars[[2]] # dependent variable
   treatment <- vars[[3]][1]
 
-  # core_log_event("DEBUG: ",  format(Sys.time(), "%a %b %d %X %Y"), " - Starting mediation analysis for: ", mediator, " and ", outcome)
+  # core_log_event_write("DEBUG: ",  format(Sys.time(), "%a %b %d %X %Y"), " - Starting mediation analysis for: ", mediator, " and ", outcome)
 
   res$mediator <- mediator
   res$outcome <- outcome
@@ -90,8 +90,8 @@ assoc_mediation_ridge_model <-  function(family_test,tempDataFrame, sig.formula,
       total_effect <- direct_effect + indirect_effect
     },
     error = function(e) {
-      core_log_event("DEBUG: ",  format(Sys.time(), "%a %b %d %X %Y"), " - Error in mediation analysis for: ", mediator, " and ", outcome)
-      core_log_event("DEBUG: ",  format(Sys.time(), "%a %b %d %X %Y"), " - Error message: ", e$message)
+      core_log_event_write("DEBUG: ",  format(Sys.time(), "%a %b %d %X %Y"), " - Error in mediation analysis for: ", mediator, " and ", outcome)
+      core_log_event_write("DEBUG: ",  format(Sys.time(), "%a %b %d %X %Y"), " - Error message: ", e$message)
     },
     finally = {
       if (!exists("mediator_on_outcome_effect") | !exists("treatment_on_mediator_effect") |
@@ -131,8 +131,8 @@ assoc_mediation_ridge_model <-  function(family_test,tempDataFrame, sig.formula,
         total_effect <- direct_effect + indirect_effect
       },
       error = function(e) {
-        core_log_event("DEBUG: ",  format(Sys.time(), "%a %b %d %X %Y"), " - Error in bootstrapping for: ", mediator, " and ", outcome)
-        core_log_event("DEBUG: ",  format(Sys.time(), "%a %b %d %X %Y"), " - Error message: ", e$message)
+        core_log_event_write("DEBUG: ",  format(Sys.time(), "%a %b %d %X %Y"), " - Error in bootstrapping for: ", mediator, " and ", outcome)
+        core_log_event_write("DEBUG: ",  format(Sys.time(), "%a %b %d %X %Y"), " - Error message: ", e$message)
         return(c(NA, NA, NA, NA, NA))
       }, finally = {
         if (!exists("mediator_on_outcome_effect") | !exists("treatment_on_mediator_effect") |

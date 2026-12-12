@@ -47,7 +47,7 @@ assoc_lmfit_monolithic_lazy <- function(pivot_lazy,
   pivot_df   <- as.data.frame(dplyr::collect(pivot_lazy))
   n_genes    <- nrow(pivot_df)
   if (n_genes == 0L) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " assoc_lmfit_monolithic_lazy: empty pivot after filter [",
               key$MARKER, "/", key$FIGURE, "/", key$AREA, "/",
               key$SUBAREA, "].")
@@ -69,7 +69,7 @@ assoc_lmfit_monolithic_lazy <- function(pivot_lazy,
   gc(verbose = FALSE)
   y_mat <- util_absent_as_zero(y_mat, key$MARKER)
 
-  core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
             " assoc_lmfit_monolithic_lazy [", key$MARKER, "/", key$FIGURE, "/",
             key$AREA, "/", key$SUBAREA, "] y_mat=", n_genes, "x",
             ncol(y_mat), " engine=", engine)
@@ -77,7 +77,7 @@ assoc_lmfit_monolithic_lazy <- function(pivot_lazy,
   fit <- if (engine == "voom") {
     voom_obj <- tryCatch(limma::voom(y_mat, design),
                           error = function(e) {
-                            core_log_event("ERROR: ",
+                            core_log_event_write("ERROR: ",
                                       format(Sys.time(), "%a %b %d %X %Y"),
                                       " assoc_lmfit_monolithic_lazy voom failed: ",
                                       conditionMessage(e))
@@ -90,7 +90,7 @@ assoc_lmfit_monolithic_lazy <- function(pivot_lazy,
   } else {
     tryCatch(limma::lmFit(y_mat, design),
               error = function(e) {
-                core_log_event("ERROR: ",
+                core_log_event_write("ERROR: ",
                           format(Sys.time(), "%a %b %d %X %Y"),
                           " assoc_lmfit_monolithic_lazy lmFit failed: ",
                           conditionMessage(e))

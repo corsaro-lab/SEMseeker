@@ -9,7 +9,7 @@
 ##   .anno_opensea_gaps()             inter-island gaps as labelled GRanges
 ##   .anno_assign_opensea_labels()    probes -> containing-gap label / NA
 ##   .anno_island_columns()           Relation_to_Island -> ISLAND_* columns
-##   .core_pop_arg()                  pop a named arg with a default
+##   .core_env_arg_pop()                  pop a named arg with a default
 
 # ---------------------------------------------------------------------------
 # sem_metrics_name_collect  (no-op placeholder)
@@ -102,16 +102,16 @@ test_that(".anno_island_columns fans Relation_to_Island out into ISLAND_* column
 })
 
 # ---------------------------------------------------------------------------
-# .core_pop_arg
+# .core_env_arg_pop
 # ---------------------------------------------------------------------------
 
-test_that(".core_pop_arg pops a present arg and falls back to the default", {
-  present <- SEMseeker:::.core_pop_arg(list(a = 1, b = 2), "a", 99)
+test_that(".core_env_arg_pop pops a present arg and falls back to the default", {
+  present <- SEMseeker:::.core_env_arg_pop(list(a = 1, b = 2), "a", 99)
   expect_equal(present$value, 1)
   expect_false("a" %in% names(present$args))
   expect_true("b" %in% names(present$args))
 
-  missing <- SEMseeker:::.core_pop_arg(list(b = 2), "z", 99)
+  missing <- SEMseeker:::.core_env_arg_pop(list(b = 2), "z", 99)
   expect_equal(missing$value, 99)
 })
 
@@ -124,7 +124,7 @@ test_that("the null-default operator of the package is the one of base R", {
 # Without an assembly and without a session the areas would be built on a
 # guessed assembly: complete-looking and possibly of the wrong organism.
 test_that("area ranges are refused when neither the assembly nor a session gives it", {
-  testthat::local_mocked_bindings(core_get_session_info = function(...) stop("no session"), .package = "SEMseeker")
+  testthat::local_mocked_bindings(core_env_get = function(...) stop("no session"), .package = "SEMseeker")
   expect_error(SEMseeker:::anno_area_granges_build("GENE_BODY"), "needs genome_build")
 })
 

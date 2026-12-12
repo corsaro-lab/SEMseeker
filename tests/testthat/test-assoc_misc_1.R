@@ -1,7 +1,7 @@
 # Tests for pure (side-effect-free) helper functions
 #
 # Covered:
-#  - core_name_cleaning()                      string sanitiser
+#  - core_name_clean()                      string sanitiser
 #  - assoc_is_family_dicotomic()                family-test classifier
 #  - assoc_sig_formula_vars()                   formula parser
 #  - assoc_apply_stat_model_sig_formula()       formula builder
@@ -15,41 +15,41 @@
 #  - assoc_polynomial_formula_build()           polynomial regression formula builder
 
 # ---------------------------------------------------------------------------
-# 1. core_name_cleaning
+# 1. core_name_clean
 # ---------------------------------------------------------------------------
 
-test_that("core_name_cleaning uppercases and replaces spaces/dots/dashes with underscores", {
-  expect_equal(SEMseeker:::core_name_cleaning("hello world"), "HELLO_WORLD")
-  expect_equal(SEMseeker:::core_name_cleaning("a.b.c"),       "A_B_C")
-  expect_equal(SEMseeker:::core_name_cleaning("a-b-c"),       "A_B_C")
-  expect_equal(SEMseeker:::core_name_cleaning("abc"),         "ABC")
+test_that("core_name_clean uppercases and replaces spaces/dots/dashes with underscores", {
+  expect_equal(SEMseeker:::core_name_clean("hello world"), "HELLO_WORLD")
+  expect_equal(SEMseeker:::core_name_clean("a.b.c"),       "A_B_C")
+  expect_equal(SEMseeker:::core_name_clean("a-b-c"),       "A_B_C")
+  expect_equal(SEMseeker:::core_name_clean("abc"),         "ABC")
 })
 
-test_that("core_name_cleaning replaces comparison operators", {
-  expect_equal(SEMseeker:::core_name_cleaning("x>=1"),  "X_GTE_1")
-  expect_equal(SEMseeker:::core_name_cleaning("x<=1"),  "X_LTE_1")
-  expect_equal(SEMseeker:::core_name_cleaning("x==1"),  "X_EQ_1")
-  expect_equal(SEMseeker:::core_name_cleaning("x!=1"),  "X_DISEQ_1")
-  expect_equal(SEMseeker:::core_name_cleaning("x>1"),   "X_GT_1")
-  expect_equal(SEMseeker:::core_name_cleaning("x<1"),   "X_LT_1")
+test_that("core_name_clean replaces comparison operators", {
+  expect_equal(SEMseeker:::core_name_clean("x>=1"),  "X_GTE_1")
+  expect_equal(SEMseeker:::core_name_clean("x<=1"),  "X_LTE_1")
+  expect_equal(SEMseeker:::core_name_clean("x==1"),  "X_EQ_1")
+  expect_equal(SEMseeker:::core_name_clean("x!=1"),  "X_DISEQ_1")
+  expect_equal(SEMseeker:::core_name_clean("x>1"),   "X_GT_1")
+  expect_equal(SEMseeker:::core_name_clean("x<1"),   "X_LT_1")
 })
 
-test_that("core_name_cleaning strips leading and trailing underscores", {
-  expect_false(startsWith(SEMseeker:::core_name_cleaning("_abc"), "_"))
-  expect_false(endsWith(SEMseeker:::core_name_cleaning("abc_"),   "_"))
+test_that("core_name_clean strips leading and trailing underscores", {
+  expect_false(startsWith(SEMseeker:::core_name_clean("_abc"), "_"))
+  expect_false(endsWith(SEMseeker:::core_name_clean("abc_"),   "_"))
 })
 
-test_that("core_name_cleaning collapses double underscores", {
-  result <- SEMseeker:::core_name_cleaning("a__b")
+test_that("core_name_clean collapses double underscores", {
+  result <- SEMseeker:::core_name_clean("a__b")
   expect_false(grepl("__", result))
 })
 
-test_that("core_name_cleaning handles empty strings with placeholder", {
-  expect_equal(SEMseeker:::core_name_cleaning("", empty_place_holder = "EMPTY"), "EMPTY")
+test_that("core_name_clean handles empty strings with placeholder", {
+  expect_equal(SEMseeker:::core_name_clean("", empty_place_holder = "EMPTY"), "EMPTY")
 })
 
-test_that("core_name_cleaning handles vectors", {
-  result <- SEMseeker:::core_name_cleaning(c("hello world", "foo.bar"))
+test_that("core_name_clean handles vectors", {
+  result <- SEMseeker:::core_name_clean(c("hello world", "foo.bar"))
   expect_equal(result, c("HELLO_WORLD", "FOO_BAR"))
 })
 

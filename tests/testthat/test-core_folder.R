@@ -19,14 +19,14 @@ user_folder_with_file <- function() {
 
 test_that("start_fresh on a SEMseeker result folder deletes it and recreates the session", {
   result_folder <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder, parallel_strategy = "sequential")
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_init(result_folder, parallel_strategy = "sequential")
+  SEMseeker:::core_env_close()
   stale_file <- file.path(result_folder, "Data", "stale.csv")
   dir.create(dirname(stale_file), recursive = TRUE, showWarnings = FALSE)
   writeLines("old", stale_file)
 
-  SEMseeker:::core_init_env(result_folder, parallel_strategy = "sequential", start_fresh = TRUE)
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  SEMseeker:::core_env_init(result_folder, parallel_strategy = "sequential", start_fresh = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
 
   expect_false(file.exists(stale_file))
   expect_true(file.exists(file.path(result_folder, "Log", "session_info.rds")))
@@ -36,7 +36,7 @@ test_that("start_fresh on a non-empty folder without the marker is refused and t
   user <- user_folder_with_file()
   on.exit(unlink(user$folder, recursive = TRUE), add = TRUE)
 
-  expect_error(SEMseeker:::core_init_env(user$folder, parallel_strategy = "sequential", start_fresh = TRUE),
+  expect_error(SEMseeker:::core_env_init(user$folder, parallel_strategy = "sequential", start_fresh = TRUE),
                "refusing to delete")
   expect_true(file.exists(user$user_file))
   expect_identical(unname(tools::md5sum(user$user_file)), user$md5)

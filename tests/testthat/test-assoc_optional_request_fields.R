@@ -36,8 +36,8 @@ test_that("a request without samples_sql_condition names no condition folder", {
   expect_true(SEMseeker:::util_condition_given("Sample_Group = 'Case'"))
 
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   request <- SEMseeker:::assoc_validate_inference_schema(data.frame(
     independent_variable = "Sample_Group",
@@ -61,15 +61,15 @@ test_that("a request without samples_sql_condition names no condition folder", {
 })
 
 # The same NA was turned into a folder named "NA" by every chart, enrichment
-# and meta-analysis path built with core_name_cleaning() on an optional
-# condition: core_name_cleaning(NA) is NA, and file.path() writes it out.
+# and meta-analysis path built with core_name_clean() on an optional
+# condition: core_name_clean(NA) is NA, and file.path() writes it out.
 test_that("an absent condition adds no folder segment, a given one adds one", {
   expect_identical(SEMseeker:::util_condition_folder(NA), character(0))
   expect_identical(SEMseeker:::util_condition_folder(NULL), character(0))
   expect_identical(SEMseeker:::util_condition_folder(""), character(0))
   expect_identical(SEMseeker:::util_condition_folder(NA_character_), character(0))
   expect_identical(SEMseeker:::util_condition_folder("Sample_Group = 'Case'"),
-                   SEMseeker:::core_name_cleaning("Sample_Group = 'Case'"))
+                   SEMseeker:::core_name_clean("Sample_Group = 'Case'"))
 
   base <- file.path(tempdir(), "condition_folder")
   # The callers build the path from c(): there the empty segment disappears.
@@ -99,8 +99,8 @@ test_that("the enrichment folder of a request without conditions has no NA segme
 # which the analysis never writes, so the reader found no results.
 test_that("a request without the covariate columns names the file the analysis writes", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   written_by_hand <- data.frame(
     independent_variable = "Sample_Group",

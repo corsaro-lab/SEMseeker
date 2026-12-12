@@ -10,7 +10,7 @@
 # TWO PLANES OF PARALLELISM, AND THEY DO NOT COMPOSE
 # -----------------------------------------------------------------------------
 # The PRODUCT parallelises areas inside a model, through foreach %dorng% on a
-# future plan set by core_parallel_session(). It serves the user.
+# future plan set by core_parallel_session_open(). It serves the user.
 #
 # The BENCH parallelises test FILES, through Config/testthat/parallel in
 # DESCRIPTION, one process per file. It serves whoever is waiting.
@@ -203,7 +203,7 @@ iqrTimes <<- 3
 # the change here moves nineteen callers and not sixty.
 #
 # fork() is not among the options at all: it is unsafe with this package's
-# native thread pool on every platform that offers it, and core_parallel_session()
+# native thread pool on every platform that offers it, and core_parallel_session_open()
 # converts any request for it.
 parallel_strategy <<- "sequential"
 
@@ -228,7 +228,7 @@ markers <<- c("MUTATIONS","DELTAQ","DELTARQ","DELTAP","DELTARP","LESIONS")
 
 
 # TODO
-# core_recover session stored
+# core_analysis_recover session stored
 #
 tmp <- normalizePath(tempdir())
 
@@ -249,7 +249,7 @@ tmp <- normalizePath(tempdir())
 # It surfaced as a test asserting that a function had written no plots and
 # finding four, left there by whoever else had been handed the same folder.
 # The function was correct; the fixture was not. Only 72 of the 156
-# core_init_env() calls in the suite pass start_fresh = TRUE, so the other 84
+# core_env_init() calls in the suite pass start_fresh = TRUE, so the other 84
 # inherit whatever the directory already contains.
 #
 # A fresh directory per call removes the sharing rather than managing it. Tests
@@ -261,7 +261,7 @@ tmp <- normalizePath(tempdir())
 # suite fixes the seed in many places, and a name drawn with stringi after the
 # same seed was the same name: two tests were handed one folder. Where the
 # first test's folder could not be removed (on Windows, files still open), the
-# second found it full and core_init_env(start_fresh = TRUE) refused to delete
+# second found it full and core_env_init(start_fresh = TRUE) refused to delete
 # a folder SEMseeker had not created. tempfile() ignores set.seed() and never
 # returns a path that already exists.
 sem_test_folder <- function() {

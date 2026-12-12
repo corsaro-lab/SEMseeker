@@ -10,14 +10,14 @@ enrich_phenotype_phenolyzer <- function(study,
   .enrich_in <- enrich_input_invariant()
 
   # start_fresh <- FALSE
-  # ssEnv <- core_init_env( result_folder =  result_folder, maxResources =  maxResources, parallel_strategy  =  parallel_strategy, start_fresh = start_fresh, ...)
-  ssEnv <- core_get_session_info()
-  pvalue_column <- core_name_cleaning(pvalue_column)
+  # ssEnv <- core_env_init( result_folder =  result_folder, maxResources =  maxResources, parallel_strategy  =  parallel_strategy, start_fresh = start_fresh, ...)
+  ssEnv <- core_env_get()
+  pvalue_column <- core_name_clean(pvalue_column)
 
   # check existence of phenolyzer
   if (!file.exists(phenolyzer_folder_bin))
   {
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " Phenolyzer not found in ",phenolyzer_folder_bin)
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " Phenolyzer not found in ",phenolyzer_folder_bin)
     return()
   }
 
@@ -29,7 +29,7 @@ enrich_phenotype_phenolyzer <- function(study,
 
   if (is.null(nrow(diseases)))
   {
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " No disease found for ",disease_label)
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " No disease found for ",disease_label)
     return()
   }
 
@@ -109,7 +109,7 @@ enrich_phenotype_phenolyzer <- function(study,
     gene_set <- gene_set[order(gene_set[,pvalue_column],decreasing = FALSE),]
     gene_set <- gene_set[!duplicated(gene_set$AREA_OF_TEST),]
 
-    core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Number of genes in the gene set: ",nrow(gene_set), " key: ", keys[i,])
+    core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Number of genes in the gene set: ",nrow(gene_set), " key: ", keys[i,])
 
     file_term <- file.path(tempFolder, paste0("term_",random_string,".txt"))
     file_genes <- file.path(tempFolder, paste0("genes_",random_string,".txt"))
@@ -161,7 +161,7 @@ enrich_phenotype_phenolyzer <- function(study,
     annotated_gene_file <- file.path(tempFolder,"ex8.annotated_gene_list")
     if(!file.exists(annotated_gene_file))
     {
-      core_log_event("INFO:" , format(Sys.time(), "%a %b %d %X %Y"), "No annotated gene file found !")
+      core_log_event_write("INFO:" , format(Sys.time(), "%a %b %d %X %Y"), "No annotated gene file found !")
       next
     }
 

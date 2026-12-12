@@ -54,7 +54,7 @@ trying to be.
 \section{Through 0.99.6 this was `anno_manhattan_plot_marker_per_probe()`}{
 
 That function had a manual page and could not produce a chart. Measured on
-2026-10-04 it called `core_init_env()` from inside a chart and then
+2026-10-04 it called `core_env_init()` from inside a chart and then
 `io_get_pivot_both()`, where the cache path was a variable that function never
 assigned, so the normal branch raised `object not found` after completing all
 of its work. It also scanned every marker to compute five probe statistics,

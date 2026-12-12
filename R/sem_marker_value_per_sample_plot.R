@@ -11,7 +11,7 @@
 #'
 #' @section Through 0.99.6 this was `anno_manhattan_plot_marker_per_probe()`:
 #' That function had a manual page and could not produce a chart. Measured on
-#' 2026-10-04 it called `core_init_env()` from inside a chart and then
+#' 2026-10-04 it called `core_env_init()` from inside a chart and then
 #' `io_get_pivot_both()`, where the cache path was a variable that function never
 #' assigned, so the normal branch raised `object not found` after completing all
 #' of its work. It also scanned every marker to compute five probe statistics,
@@ -74,26 +74,26 @@ sem_marker_value_per_sample_plot <- function(marker, figure, probe,
                                             result_folder = NULL) {
 
   .sem_position_ids_check(probe, "probe")
-  if (core_results_open(result_folder))
-    on.exit(core_close_env(), add = TRUE)
-  ssEnv <- core_get_session_info()
+  if (core_result_folder_open(result_folder))
+    on.exit(core_env_close(), add = TRUE)
+  ssEnv <- core_env_get()
 
   chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
                                           "MARKER_VALUE_PER_SAMPLE")
   filename <- io_file_path_build(
     chart_folder,
-    toupper(c("VALUE_PER_SAMPLE", marker, figure, core_name_cleaning(probe))),
+    toupper(c("VALUE_PER_SAMPLE", marker, figure, core_name_clean(probe))),
     ssEnv$plot_format)
 
   if (file.exists(filename) && !overwrite) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " chart already exists, skipped: ", filename)
     return(invisible(filename))
   }
 
   values <- .sem_probe_row_get(marker, figure, probe, samples_selection)
   if (is.null(values)) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " no ", marker, "/", figure, " values at probe ", probe,
               ": nothing drawn.")
     return(invisible(NULL))

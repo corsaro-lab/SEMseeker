@@ -60,8 +60,8 @@ test_that(".io_make_probe_id strips the chr prefix and joins with START", {
 
 test_that("io_inference_file_name assembles a marker path", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   detail <- list(
     covariates            = "",
@@ -93,8 +93,8 @@ test_that("io_inference_file_name assembles a marker path", {
 # that is what the analysis hands to this function.
 test_that("io_inference_file_name accepts a request without transformation_x", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   request <- SEMseeker:::assoc_validate_inference_schema(data.frame(
     independent_variable = "AGE",

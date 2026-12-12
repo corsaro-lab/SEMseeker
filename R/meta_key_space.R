@@ -24,7 +24,7 @@
 meta_key_sets_read <- function(studies, ...)
 {
   key_sets <- lapply(seq_len(nrow(studies)), function(s) {
-    ssEnv <- core_init_env(result_folder = studies$STUDY_FOLDER[s],
+    ssEnv <- core_env_init(result_folder = studies$STUDY_FOLDER[s],
                            start_fresh = FALSE, ...)
     keys <- ssEnv$keys_areas_subareas_markers_figures
     if (is.null(keys))

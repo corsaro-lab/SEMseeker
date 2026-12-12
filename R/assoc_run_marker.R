@@ -46,7 +46,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     old_results_global <- data.frame()
   }
 
-  ssEnv_local <- core_get_session_info()
+  ssEnv_local <- core_env_get()
   tech_is_longread <- !is.null(ssEnv_local$tech) &&
                        ssEnv_local$tech %in% c("WGBS", "LONGREAD")
 
@@ -91,7 +91,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     pivot_lazy <- io_read_pivot(key$MARKER, key$FIGURE, key$AREA, key$SUBAREA,
                                 aggregation = aggregation, scope = scope)
     if (is.null(pivot_lazy)) {
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
         " Source unavailable for ", key$MARKER, "_", key$FIGURE, " on ",
         key$AREA, "_", key$SUBAREA, " aggregated by ", aggregation,
         "; expected ", pivot_filename, ".")
@@ -114,7 +114,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
       if (nrow(old_results_global) > 0) {
         area_to_remove <- .assoc_resume_done(old_results_global, key)
       }
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " Batch family '", family_test,
                 "': lazy data-engine path. area_to_remove=",
                 length(area_to_remove))
@@ -158,7 +158,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
       next
     }
 
-    core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
       " Starting to read pivot:", pivot_filename, ".")
     tempDataFrame <- as.data.frame(dplyr::collect(pivot_lazy))
 
@@ -180,7 +180,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
       tempDataFrame <- tempDataFrame[!(tempDataFrame$AREA %in% area_to_remove), ]
     }
 
-    core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
       " Read pivot:", pivot_filename, " with ", nrow(tempDataFrame), " rows.")
 
     # The area is found by NAME. A SAMPLE pivot carries AREA as its last
@@ -210,7 +210,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
         tempDataFrame <- tempDataFrame[tempDataFrame$AREA %in% selected_areas_temp, ]
       }
       if (nrow(tempDataFrame) == 0) {
-        core_log_event("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"),
           " No areas selected for the analysis! Skipped.")
       }
     }
@@ -218,7 +218,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     if (is.null(dim(tempDataFrame))) next
     if (plyr::empty(tempDataFrame) | nrow(tempDataFrame) == 0) next
 
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
       " Starting to execute required test for:",
       key$MARKER, key$FIGURE, key$AREA, key$SUBAREA, ".")
 
@@ -229,7 +229,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     # empirical-Bayes interpretation. Force batch families to a single
     # whole-pivot pass instead of the default chunked loop.
     chunk_size <- if (grepl("^(limma|voom)_", family_test)) {
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " Batch family '", family_test,
                 "': bypassing chunking, passing whole pivot (",
                 nrow(tempDataFrame), " areas) to apply_stat_model_batch.")
@@ -244,7 +244,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
       batch_df <- batch_df[, value_cols, drop = FALSE]
       batch_df <- as.data.frame(t(batch_df))
       batch_df$Sample_ID <- rownames(batch_df)
-      core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
         " Transposed pivot:", pivot_filename, " with ", ncol(batch_df) - 1, " columns.")
 
       # Every sample of the request must have its column in the pivot. A
@@ -271,7 +271,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
       if (nrow(batch_df) > 1) {
         batch_df <- merge(x = prep$sample_names, y = batch_df,
                           by.x = "Sample_ID", by.y = "Sample_ID", all.x = TRUE)
-        core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
           " Merged pivot:", pivot_filename, " with ", ncol(batch_df), " columns.")
         batch_df <- as.data.frame(batch_df)
         area_cols <- setdiff(colnames(batch_df), c("Sample_ID", lead_cols))
@@ -279,7 +279,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
         g_start <- length(lead_cols) + 1L
         processed_items <- processed_items + ncol(batch_df) - g_start
         if (any(is.na(batch_df))) {
-          core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+          core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
             " Missing values in the data frame!")
         }
         result_temp_local_batch <- assoc_apply_stat_model(
@@ -349,7 +349,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
          paste(util_aggregation_vocabulary(), collapse = ", "), ".",
          call. = FALSE)
 
-  requested <- core_name_cleaning(as.character(requested)[1])
+  requested <- core_name_clean(as.character(requested)[1])
 
   # One inference_details row spans every key of the marker, and a request is
   # made once for all of them. Where the block is a single position, SUM, MEAN
@@ -359,7 +359,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
   # to believe a reduction took place.
   if (identical(scope, "INSTANCE") && io_area_is_single_position(key$AREA) &&
       !identical(requested, "VALUE")) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " aggregation '", requested, "' on ", key$AREA,
               " is the identity - one position per block - recorded as VALUE.")
     return("VALUE")

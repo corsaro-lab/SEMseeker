@@ -42,9 +42,9 @@
 assoc_analysis_summary <- function(inference_details,destination_folder="", result_folder="", ...)
 {
   if(result_folder!="")
-    ssEnv <- core_init_env( result_folder =  result_folder, start_fresh = FALSE, ...)
+    ssEnv <- core_env_init( result_folder =  result_folder, start_fresh = FALSE, ...)
   else
-    ssEnv <- core_get_session_info()
+    ssEnv <- core_env_get()
   association_data <- assoc_data_extractor(inference_details, destination_folder, result_folder, ...)
 
 

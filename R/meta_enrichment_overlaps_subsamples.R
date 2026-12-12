@@ -17,7 +17,7 @@
 #'   significance.
 #' @param significance Logical; keep only significant terms when `TRUE`.
 #' @param result_folder Path to the folder holding the study results.
-#' @param ... Additional arguments forwarded to [core_init_env()].
+#' @param ... Additional arguments forwarded to [core_env_init()].
 #' @return Invisibly `NULL`; stability tables and plots are written under
 #'   `result_folder`.
 #' @examples
@@ -34,27 +34,27 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
 {
 
   # join all samples_sql_condition
-  samples_sql_folder <- core_name_cleaning(paste0(unique(strsplit(paste0(core_name_cleaning(sort(inference_details$samples_sql_condition)), collapse = "_"),"_")[[1]]),collapse = "_"))
+  samples_sql_folder <- core_name_clean(paste0(unique(strsplit(paste0(core_name_clean(sort(inference_details$samples_sql_condition)), collapse = "_"),"_")[[1]]),collapse = "_"))
 
-  association_pvalue_column <- core_name_cleaning(association_pvalue_column)
+  association_pvalue_column <- core_name_clean(association_pvalue_column)
   if (nrow(inference_details) ==0)
   {
-    core_log_event("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," No inference details found!")
+    core_log_event_write("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," No inference details found!")
     return(NULL)
   }
-  ssEnv <- core_init_env( result_folder =  result_folder, start_fresh = FALSE, ...)
+  ssEnv <- core_env_init( result_folder =  result_folder, start_fresh = FALSE, ...)
 
   count_family <- length(unique(inference_details$family_test))
   if(count_family>1)
   {
-    core_log_event("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," Inference details have different family tests !")
+    core_log_event_write("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," Inference details have different family tests !")
     return(NULL)
   }
 
   family_test <- as.character(inference_details[1,"family_test"])
   independent_variable <- as.character(inference_details[1,"independent_variable"])
 
-  core_log_event("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"), " SEMseeker will perform the pathway analysys for sub samples overlaps.")
+  core_log_event_write("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"), " SEMseeker will perform the pathway analysys for sub samples overlaps.")
 
   color_palette <- ssEnv$color_palette
   localKeys <- unique(ssEnv$keys_for_pathway)
@@ -78,7 +78,7 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
     {
       for (z in seq_along(association_results_sql_conditions))
       {
-        association_results_sql_condition <- core_name_cleaning(association_results_sql_conditions[z])
+        association_results_sql_condition <- core_name_clean(association_results_sql_conditions[z])
         for (a in seq_len(nrow(localKeys)))
         {
           # for each SAMPLES_SQL_CONDITION in inference_details
@@ -100,19 +100,19 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
                 temp_res$FIGURE <- localKeys[a, "FIGURE"]
                 temp_res$AREA <- localKeys[a, "AREA"]
                 temp_res$SUBAREA <- localKeys[a, "SUBAREA"]
-                temp_res$SAMPLES_SQL_CONDITION <- core_name_cleaning(inference_details[i,"samples_sql_condition"])
-                temp_res$association_results_sql_condition <- core_name_cleaning(inference_details[i,"association_results_sql_condition"])
+                temp_res$SAMPLES_SQL_CONDITION <- core_name_clean(inference_details[i,"samples_sql_condition"])
+                temp_res$association_results_sql_condition <- core_name_clean(inference_details[i,"association_results_sql_condition"])
                 ff <- new_label_samples_sql_condition
                 gg <- old_label_samples_sql_condition
                 for (j in seq_along(ff))
                 {
-                  temp_res[core_name_cleaning(temp_res$SAMPLES_SQL_CONDITION)==core_name_cleaning(gg[j]),"SAMPLES_SQL_CONDITION"] <- core_name_cleaning(ff[j])
+                  temp_res[core_name_clean(temp_res$SAMPLES_SQL_CONDITION)==core_name_clean(gg[j]),"SAMPLES_SQL_CONDITION"] <- core_name_clean(ff[j])
                 }
                 ff <- new_label_association_results_sql_condition
                 gg <- old_label_association_results_sql_condition
                 for (j in seq_along(ff))
                 {
-                  temp_res[core_name_cleaning(temp_res$association_results_sql_condition)==core_name_cleaning(gg[j]),"association_results_sql_condition"] <- core_name_cleaning(ff[j])
+                  temp_res[core_name_clean(temp_res$association_results_sql_condition)==core_name_clean(gg[j]),"association_results_sql_condition"] <- core_name_clean(ff[j])
                 }
                 temp_res$SAMPLES_SQL_CONDITION[temp_res$SAMPLES_SQL_CONDITION == ""] <- "ALL"
                 temp_res$association_results_sql_condition[temp_res$association_results_sql_condition == ""] <- "ALL"
@@ -130,7 +130,7 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
         pathway_results$KEY_SELECTOR <- with(pathway_results,
           as.factor(paste0(SAMPLES_SQL_CONDITION,"_",association_results_sql_condition))
         )
-        core_log_event("INFO: ",format(Sys.time(), "%a %b %d %X %Y")," pathway files aggregated!")
+        core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y")," pathway files aggregated!")
 
         keys <- unique(pathway_results[, c("SUBAREA", "AREA", "MARKER", "FIGURE")])
         for (i in seq_len(nrow(keys)))
@@ -157,7 +157,7 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
             next
 
           dest_folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("PATHWAYS_CROSS_SAMPLE_ANALYSIS",association_results_sql_condition,
-            core_name_cleaning(enrichment_package),core_name_cleaning(pathways_sql_selection),core_name_cleaning(samples_sql_folder)))
+            core_name_clean(enrichment_package),core_name_clean(pathways_sql_selection),core_name_clean(samples_sql_folder)))
           filename <-
             paste(
               dest_folder,  "/",
@@ -171,11 +171,11 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
               "_",
               independent_variable,
               "_",
-              core_name_cleaning(column_of_adj_pvalue),
+              core_name_clean(column_of_adj_pvalue),
               "_",
-              core_name_cleaning(ssEnv$alpha),
+              core_name_clean(ssEnv$alpha),
               "_",
-              core_name_cleaning(family_test),
+              core_name_clean(family_test),
               "_UPSET_PLOT.",
               ssEnv$plot_format,
               sep = ""
@@ -208,10 +208,10 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
           # Close the file device to save the plot
           grDevices::dev.off()
 
-          core_log_event("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y"),"  venn diagram completed !")
+          core_log_event_write("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y"),"  venn diagram completed !")
 
           dest_folder <- io_dir_check_and_create(ssEnv$result_folderEnrichment,c("PATHWAYS_CROSS_SAMPLE_ANALYSIS",association_results_sql_condition,
-            core_name_cleaning(enrichment_package),core_name_cleaning(pathways_sql_selection),core_name_cleaning(samples_sql_folder)))
+            core_name_clean(enrichment_package),core_name_clean(pathways_sql_selection),core_name_clean(samples_sql_folder)))
           inference_detail$samples_sql_condition <- ""
           overlaps <- Reduce(intersect, SPLIT)
           if(length(overlaps)>0)
@@ -243,10 +243,10 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
             utils::write.csv2(pivot_table, filename)
           }
 
-          core_log_event("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  job completed !")
+          core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  job completed !")
         }
       }
     }
   }
-  core_close_env()
+  core_env_close()
 }

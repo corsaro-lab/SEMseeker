@@ -18,23 +18,23 @@
 #'
 sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, probe_features, left_out_ids = character(0)) {
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   # #
   start_time <- Sys.time()
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " AnalyzePopulation warmingUP ")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " AnalyzePopulation warmingUP ")
 
   nrow_before <- nrow(signal_data)
   signal_data <- stats::na.omit(signal_data)
   nrow_after <- nrow(signal_data)
   if (nrow_before != nrow_after) {
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " Removed ", nrow_before - nrow_after, " rows with NA values")
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " Removed ", nrow_before - nrow_after, " rows with NA values")
     stop()
   }
 
   ### get signal_values ########################################################
   # idempotent normalisation of both sides - the per-sample subset
   # below is name-based and must not depend on the caller having cleaned them.
-  .normalized <- core_normalize_sample_ids(sample_sheet, signal_data)
+  .normalized <- core_sample_ids_normalize(sample_sheet, signal_data)
   sample_sheet <- .normalized$sample_sheet
   signal_data  <- .normalized$signal_data
   rm(.normalized)
@@ -45,11 +45,11 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
   missed_samples <- setdiff(setdiff(sample_names, existent_samples), "PROBE")
 
   if (length(missed_samples) != 0) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " These samples data are missed: ", paste0(missed_samples, sep = " "))
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " These samples data are missed: ", paste0(missed_samples, sep = " "))
   }
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " WarmedUP AnalyzePopulation")
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Start population analysis")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " WarmedUP AnalyzePopulation")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Start population analysis")
 
   # progress_bar <- progress::progress_bar$new(
   #   format = paste("INFO: Performing population analysis [:bar] :percent eta: :eta"),
@@ -96,7 +96,7 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
     "signal_superior_thresholds","sem_deltar_single_sample","signal_inferior_thresholds","iqr","signal_median_values",
     "bt","bonferroni_threshold", "probe_features", "sem_analyze_single_sample_both", "sem_delta_single_sample", "progress_bar",
     "progression_index", "progression", "progressor_uuid", "owner_session_uuid", "trace","sem_signal_single_sample",
-    "core_get_session_info","io_bed_file_name","signal_thresholds","core_update_session_info","anno_normalize_chr","io_signal_figure",
+    "core_env_get","io_bed_file_name","signal_thresholds","core_env_update","anno_normalize_chr","io_signal_figure",
     "existing_signal_mean","existing_mut_hyper","existing_mut_hypo","existing_deltas_hypo","existing_deltar_hypo",
     "dir_known_signal_mean","dir_known_mut_hyper","dir_known_mut_hypo","dir_known_deltas_hypo","dir_known_deltar_hypo",
     "left_out_ids","sem_thresholds_for_sample")
@@ -105,7 +105,7 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
   for(i in seq_len(nrow(sample_sheet))) {
   # foreach::foreach(i =1:nrow(sample_sheet), .export = variables_to_export) %dorng% {
     local_sample_detail <- sample_sheet[i,]
-    ssEnv <- core_get_session_info()
+    ssEnv <- core_env_get()
     bed_filename <- io_bed_file_name(local_sample_detail$Sample_ID,local_sample_detail$Sample_Group, "SIGNAL", io_signal_figure(), skip_dir_create = dir_known_signal_mean)
     if(!(bed_filename %in% existing_signal_mean)) {
       signal_values <- signal_data[,local_sample_detail$Sample_ID]
@@ -143,7 +143,7 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
                                                       stringsAsFactors = FALSE))
       coverage_n_covered <- dplyr::pull(dplyr::collect(dplyr::count(
         dplyr::inner_join(coverage_sig_lf, coverage_thr_lf, by = c("CHR", "START", "END")))), "n")
-      core_log_event(
+      core_log_event_write(
         "BANNER: ", format(Sys.time(), "%a %b %d %X %Y"),
         " [sem_analyze_population] Coverage -",
         " input_positions=", coverage_n_input,
@@ -180,13 +180,13 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
   ) %dorng% {
     # CRITICAL (E-14): multisession workers are fresh R processes where
     # .pkgglobalenv$ssEnv is empty. All internal helpers (io_bed_file_name,
-    # sem_analyze_single_sample, etc.) call core_get_session_info() which reads from
+    # sem_analyze_single_sample, etc.) call core_env_get() which reads from
     # .pkgglobalenv - NOT from the exported `ssEnv` variable. Without this
-    # call, multisession workers fail with "core_get_session_info called without
+    # call, multisession workers fail with "core_env_get called without
     # result folder". See engineering-decisions.md §1.3.
     # in-memory only; saveRDS would happen N_samples × N_workers
     # times per SEM step otherwise (15 MB per write → catastrophic I/O).
-    core_update_session_info(ssEnv, save_to_disk = FALSE)
+    core_env_update(ssEnv, save_to_disk = FALSE)
 
     local_sample_detail <- sample_sheet[i,]
 
@@ -233,18 +233,18 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
   }
 
   gc()
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Row count result:", nrow(sample_sheet))
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Row count result:", nrow(sample_sheet))
   if (exists("signal_data", envir = environment(), inherits = FALSE))
     rm("signal_data", envir = environment())
 
   # end-of-batch disk snapshot (workers used save_to_disk=FALSE
   # inside the foreach; here we persist the session exactly once).
-  core_update_session_info(ssEnv, save_to_disk = TRUE)
+  core_env_update(ssEnv, save_to_disk = TRUE)
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Completed population analysis ")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Completed population analysis ")
   end_time <- Sys.time()
   time_taken <- difftime(end_time,start_time, units = "mins")
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Completed population with summary - Time taken: ", time_taken, " minutes.")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Completed population with summary - Time taken: ", time_taken, " minutes.")
 
 }
 

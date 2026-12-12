@@ -92,7 +92,7 @@ Asking for \code{"multicore"} is accepted and converted to
 package's native thread pool on every platform that offers it, and
 absent on Windows. The conversion is logged.}
 
-\item{...}{Additional named arguments passed to \code{core_init_env()}.}
+\item{...}{Additional named arguments passed to \code{core_env_init()}.}
 }
 \value{
 Invisibly \code{NULL}. Pathway enrichment results are written to the

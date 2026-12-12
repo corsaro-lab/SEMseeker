@@ -33,8 +33,8 @@
 
 test_that("assoc_quantreg_model returns a data.frame with tau column", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   set.seed(10)
   df  <- data.frame(x = stats::rnorm(40), y = stats::rnorm(40))
@@ -59,8 +59,8 @@ test_that("assoc_quantreg_model returns a data.frame with tau column", {
 
 test_that("assoc_quantreg_model: tau is preserved correctly for 0.25 quantile", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   set.seed(11)
   df  <- data.frame(x = stats::rnorm(40), y = stats::rnorm(40))
@@ -88,8 +88,8 @@ test_that("assoc_quantreg_model: tau is preserved correctly for 0.25 quantile", 
 
 test_that("assoc_mean_permutation returns a data.frame with pvalue", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   set.seed(5)
   df  <- .two_group_cont(n = 15L)
@@ -113,8 +113,8 @@ test_that("assoc_mean_permutation returns a data.frame with pvalue", {
 
 test_that("assoc_mean_permutation: well-separated groups give small p-value", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   # Group 0 = 0, group 1 = 10: delta should be extreme and unique across permutations
   df <- data.frame(
@@ -143,8 +143,8 @@ test_that("assoc_mean_permutation: well-separated groups give small p-value", {
 
 test_that("assoc_test_model_paired wilcoxon.paired returns data.frame with pvalue", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   # 5 patients, pre/post measurements
   df <- data.frame(
@@ -174,8 +174,8 @@ test_that("assoc_test_model_paired wilcoxon.paired returns data.frame with pvalu
 
 test_that("assoc_test_model_paired wilcoxon.paired: pre/post shift gives small p-value", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   # 20 patients, post = pre + 5 (strong systematic shift)
   set.seed(42)
@@ -207,8 +207,8 @@ test_that("assoc_test_model_paired wilcoxon.paired: pre/post shift gives small p
 
 test_that("assoc_test_model_paired: >2 group levels returns NA pvalue early", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df <- data.frame(
     BURDEN     = 1:15,
@@ -239,8 +239,8 @@ test_that("assoc_test_model_paired: >2 group levels returns NA pvalue early", {
 
 test_that("assoc_predictors_prepare: no-op returns list with covariates and study_summary", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   set.seed(7)
   study_summary <- data.frame(
@@ -279,8 +279,8 @@ test_that("assoc_model_polynomial: degree-2 no-covariate returns PL_DEGREE", {
   skip_if_not_installed("caret")
 
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   set.seed(3)
   df  <- data.frame(x = seq_len(40), y = seq_len(40) + stats::rnorm(40))
@@ -306,8 +306,8 @@ test_that("assoc_model_polynomial: with covariate exercises assoc_polynomial_for
   skip_if_not_installed("caret")
 
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   set.seed(9)
   n  <- 40
@@ -344,8 +344,8 @@ test_that("assoc_model_polynomial: the three columns of a term agree on the term
   skip_if_not_installed("caret")
 
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   set.seed(11)
   n  <- 60

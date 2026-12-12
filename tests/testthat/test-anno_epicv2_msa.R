@@ -66,7 +66,7 @@ test_that("a matrix without suffixes is returned unchanged", {
 test_that("the array flag columns cover every technology key, in both spellings", {
   flag_columns <- SEMseeker:::anno_array_flag_columns()
   expect_true(all(c("K27", "K450", "K850", "K935", "MSA", "k935", "msa") %in% flag_columns))
-  expect_true(all(flag_columns %in% SEMseeker:::core_service_columns()))
+  expect_true(all(flag_columns %in% SEMseeker:::core_service_columns_get()))
 })
 
 # ---------------------------------------------------------------------------
@@ -145,8 +145,8 @@ test_that("the EPIC v2 annotation has one row per base id, on hg38", {
   skip_on_cran()
   skip_if_not_installed(.EPICV2_PKG)
   result_folder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
-  SEMseeker:::core_init_env(result_folder = result_folder, parallel_strategy = "sequential", genome_build = "hg38",
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = result_folder, parallel_strategy = "sequential", genome_build = "hg38",
                             tech = "K935", start_fresh = TRUE)
 
   epicv2_annotation <- SEMseeker:::anno_probe_annotation_build("K935")
@@ -166,8 +166,8 @@ test_that("EPIC v2 areas come from the assembly, not from the manufacturer's lab
   skip_if_not_installed(.EPICV2_PKG)
   skip_if_not_installed("TxDb.Hsapiens.UCSC.hg38.knownGene")
   result_folder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
-  SEMseeker:::core_init_env(result_folder = result_folder, parallel_strategy = "sequential", genome_build = "hg38",
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = result_folder, parallel_strategy = "sequential", genome_build = "hg38",
                             tech = "K935", start_fresh = TRUE)
 
   gene_body <- SEMseeker:::anno_probe_features_get("GENE_BODY")
@@ -197,7 +197,7 @@ test_that("semseeker() runs an EPIC v2 matrix with suffixed ids on hg38, one row
   skip_if_not_installed("TxDb.Hsapiens.UCSC.hg38.knownGene")
   utils::data("test_signal_gse228820", "test_samplesheet_gse228820", package = "SEMseeker", envir = environment())
   result_folder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
 
   SEMseeker::semseeker(reference_mode = "all", input = test_signal_gse228820, sample_sheet = test_samplesheet_gse228820,
                        result_folder = result_folder, parallel_strategy = "sequential", areas = c("PROBE", "GENE"),

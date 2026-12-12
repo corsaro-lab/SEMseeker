@@ -12,7 +12,7 @@
 .results_fixture <- function(plot_format = "pdf") {
   folder <- sem_test_folder()
   dir.create(file.path(folder, "Data"), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential", iqrTimes = 3,
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential", iqrTimes = 3,
                             verbosity = 1, plot_format = plot_format)
   write_pivot <- function(marker, figure, area, frame, ...) {
     path <- SEMseeker:::io_pivot_file_name_parquet(marker, figure, area, "WHOLE", ...)
@@ -29,7 +29,7 @@
   SEMseeker:::io_write_frame_parquet(data.frame(CHR = "1", START = 1001L, signal_inferior_thresholds = 0.2, signal_superior_thresholds = 0.8,
                                                 signal_median_values = 0.5, iqr = 0.2, q1 = 0.4, q3 = 0.6),
                                      SEMseeker:::io_file_path_build(file.path(folder, "Data"), "1_signal_thresholds", "parquet"))
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   folder
 }
 
@@ -64,7 +64,7 @@ for (chart_name in names(.results_charts)) {
     skip_on_cran()
     original <- .results_fixture(plot_format = "pdf")
     copy_parent <- sem_test_folder()
-    on.exit({ SEMseeker:::core_close_env(); unlink(c(original, copy_parent), recursive = TRUE) }, add = TRUE)
+    on.exit({ SEMseeker:::core_env_close(); unlink(c(original, copy_parent), recursive = TRUE) }, add = TRUE)
     expect_true(file.copy(original, copy_parent, recursive = TRUE))
     copy <- file.path(copy_parent, basename(original))
 
@@ -75,14 +75,14 @@ for (chart_name in names(.results_charts)) {
     expect_identical(tools::file_ext(written), "pdf")
     expect_length(.chart_files(original), 0L)
     # The session opened for the chart is closed again.
-    expect_error(SEMseeker:::core_get_session_info(), "without result folder")
+    expect_error(SEMseeker:::core_env_get(), "without result folder")
   })
 }
 
 test_that("probe_select: a new session reads the pivots of the folder named", {
   skip_on_cran()
   folder <- .results_fixture()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) }, add = TRUE)
 
   picked <- SEMseeker::sem_probe_select_by_statistic("DELTAS", "BOTH", c("MIN", "MAX"), result_folder = folder)
 
@@ -93,18 +93,18 @@ test_that("probe_select: a new session reads the pivots of the folder named", {
 test_that("the enrichment charts open the folder named and find no report there", {
   skip_on_cran()
   folder <- .results_fixture()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) }, add = TRUE)
 
   expect_length(SEMseeker::enrich_term_lollipop_plot("pathfindR", .results_inference(), result_folder = folder), 0L)
   expect_length(SEMseeker::enrich_circos_plot("pathfindR", .results_inference(), result_folder = folder), 0L)
-  expect_error(SEMseeker:::core_get_session_info(), "without result folder")
+  expect_error(SEMseeker:::core_env_get(), "without result folder")
 })
 
 for (function_name in names(.results_all)) {
   test_that(paste0(function_name, ": a folder SEMseeker did not write is refused, and left as it was"), {
     skip_on_cran()
     not_results <- sem_test_folder()
-    on.exit({ SEMseeker:::core_close_env(); unlink(not_results, recursive = TRUE) }, add = TRUE)
+    on.exit({ SEMseeker:::core_env_close(); unlink(not_results, recursive = TRUE) }, add = TRUE)
     dir.create(not_results, recursive = TRUE, showWarnings = FALSE)
 
     expect_error(.results_all[[function_name]](not_results), "not a SEMseeker result folder")
@@ -115,9 +115,9 @@ for (function_name in names(.results_all)) {
 test_that("without result_folder the open session is used, and naming it does not reopen it", {
   skip_on_cran()
   folder <- .results_fixture(plot_format = "png")
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) }, add = TRUE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential", verbosity = 1)
-  session_id <- SEMseeker:::core_get_session_info()$session_id
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential", verbosity = 1)
+  session_id <- SEMseeker:::core_env_get()$session_id
 
   without_argument <- SEMseeker::sem_marker_value_per_sample_plot("DELTAS", "BOTH", "1_1001", .results_sheet())
   expect_true(startsWith(normalizePath(without_argument), normalizePath(file.path(folder, "Chart"))))
@@ -125,5 +125,5 @@ test_that("without result_folder the open session is used, and naming it does no
 
   SEMseeker::sem_marker_value_per_sample_plot("DELTAS", "BOTH", "1_1001", .results_sheet(), overwrite = TRUE, result_folder = folder)
   # Still the same session, still open.
-  expect_identical(SEMseeker:::core_get_session_info()$session_id, session_id)
+  expect_identical(SEMseeker:::core_env_get()$session_id, session_id)
 })

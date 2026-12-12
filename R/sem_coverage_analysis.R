@@ -12,18 +12,18 @@ sem_coverage_analysis <- function(observed_probes, keys = NULL)
   # probe_features <- PROBES_CHR_CHR
   # area <- c("CHR")
   # probes_prefix <- "PROBES_CHR_"
-  ssEnv <- core_get_session_info()
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Started Coverage analysis.")
+  ssEnv <- core_env_get()
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Started Coverage analysis.")
   if (is.null(keys))
     keys <- ssEnv$keys_areas_subareas
   if (!is.null(keys) && nrow(keys) > 0 && !("COMBINED" %in% colnames(keys)))
     keys$COMBINED <- apply(keys[, c("AREA", "SUBAREA")], 1, function(x)
-      core_name_cleaning(gsub(" ", "", paste0(x[x != ""], collapse = "_"))))
+      core_name_clean(gsub(" ", "", paste0(x[x != ""], collapse = "_"))))
   keys <- keys[keys$AREA != "POSITION",]
   keys <- keys[keys$AREA != "PROBE",]
   if(plyr::empty(keys))
   {
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " No keys found for coverage analysis.")
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " No keys found for coverage analysis.")
     return()
   }
   # local accumulators. The previous exists()-based logic resolved
@@ -44,7 +44,7 @@ sem_coverage_analysis <- function(observed_probes, keys = NULL)
     if(!grepl("_",area_subarea))
       area_subarea <- paste(area_subarea,"_","WHOLE",sep="")
 
-    # core_log_event(area,"\n")
+    # core_log_event_write(area,"\n")
     covered_count <- NULL
 
     probe_features <- anno_probe_features_get(area_subarea)
@@ -223,7 +223,7 @@ sem_coverage_analysis <- function(observed_probes, keys = NULL)
   #   units = c("px"),
   #   dpi = as.numeric(ssEnv$plot_resolution_ppi)
   # )
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Coverage analysis executed." )
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Coverage analysis executed." )
 
   # cov_result <- reshape2::dcast(data = cov_result, AREA + SUBAREA ~ COV_PERC, value.var = "COUNT", sum)
   # number_areas <- rowSums(cov_result[,3:ncol(cov_result)])
@@ -255,7 +255,7 @@ sem_coverage_analysis <- function(observed_probes, keys = NULL)
   # tot_result <- subset(tot_result, SUBAREA!="CHR" & SUBAREA != "WHOLE")
   # # tot_result <- aggregate(tot_result$SUBAREA, list(tot_result$COUNT_TOTAL), FUN=length)
   # tot_result <- reshape2::dcast(data = tot_result, AREA + SUBAREA ~ COUNT_TOTAL, value.var = "COUNT_TOTAL", length)
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Completed Coverage analysis.")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Completed Coverage analysis.")
 
   return(cov_result)
 }

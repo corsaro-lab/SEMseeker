@@ -23,5 +23,5 @@
 io_stat_colname <- function(scope, stat) {
   if (missing(scope) || is.null(scope) || !nzchar(scope))
     stop("io_stat_colname(): 'scope' is required (use io_scope_name()).")
-  core_name_cleaning(paste(scope, stat, sep = "_"))
+  core_name_clean(paste(scope, stat, sep = "_"))
 }

@@ -24,7 +24,7 @@ io_enrichment_folder <- function(inference_detail, label, base = NULL,
                                  skip_dir_create = FALSE)
 {
   if (is.null(base)) {
-    ssEnv <- core_get_session_info()
+    ssEnv <- core_env_get()
     base <- ssEnv$result_folderEnrichment
   }
   parts <- c(as.character(label),

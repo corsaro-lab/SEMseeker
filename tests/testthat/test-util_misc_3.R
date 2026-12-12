@@ -147,8 +147,8 @@ test_that("util_data_frame_add_column preserves existing columns", {
 # ---------------------------------------------------------------------------
 # 5. assoc_filter_sql
 # ---------------------------------------------------------------------------
-# assoc_filter_sql runs the condition in DuckDB and calls core_log_event (requires
-# a session). Tests that reach the query are wrapped with core_init_env / close_env.
+# assoc_filter_sql runs the condition in DuckDB and calls core_log_event_write (requires
+# a session). Tests that reach the query are wrapped with core_env_init / close_env.
 #
 # The table is registered on the engine connection under a name of its own and
 # removed when the query ends, so nothing is written to the caller's frame.
@@ -161,7 +161,7 @@ test_that("assoc_filter_sql returns data unchanged for empty conditions", {
 
 test_that("assoc_filter_sql filters rows by numeric condition", {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   df <- data.frame(x = 1:10)
@@ -169,13 +169,13 @@ test_that("assoc_filter_sql filters rows by numeric condition", {
   expect_true(all(result$x > 5))
   expect_equal(nrow(result), 5)
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
 test_that("assoc_filter_sql filters rows by character condition", {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   df <- data.frame(
@@ -187,13 +187,13 @@ test_that("assoc_filter_sql filters rows by character condition", {
   expect_equal(nrow(result), 2)
   expect_true(all(result$grp == "case"))
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
 test_that("assoc_filter_sql applies multiple conditions sequentially", {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   df <- data.frame(x = 1:10, y = c(rep("A",5), rep("B",5)),
@@ -201,20 +201,20 @@ test_that("assoc_filter_sql applies multiple conditions sequentially", {
   result <- SEMseeker:::assoc_filter_sql(c("x > 3", "x < 8"), df)
   expect_true(all(result$x > 3 & result$x < 8))
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
 test_that("assoc_filter_sql returns empty data.frame when no rows match", {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   df <- data.frame(x = 1:5)
   result <- SEMseeker:::assoc_filter_sql("x > 100", df)
   expect_equal(nrow(result), 0)
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
@@ -231,9 +231,9 @@ test_that("assoc_filter_sql returns empty data.frame when no rows match", {
 
 test_that("assoc_filter_sql leaves an object of the user's alone", {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                             showprogress = showprogress, verbosity = verbosity)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tempFolder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(tempFolder, recursive = TRUE) },
           add = TRUE)
 
   # Under the very name the function used to borrow.
@@ -252,9 +252,9 @@ test_that("assoc_filter_sql leaves an object of the user's alone", {
 
 test_that("assoc_filter_sql writes nothing to the workspace, failing or not", {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                             showprogress = showprogress, verbosity = verbosity)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tempFolder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(tempFolder, recursive = TRUE) },
           add = TRUE)
 
   skip_if(exists("ssdf_tmp", envir = globalenv(), inherits = FALSE),
@@ -274,9 +274,9 @@ test_that("assoc_filter_sql writes nothing to the workspace, failing or not", {
 
 test_that("a condition carrying a sub-statement finds the table", {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                             showprogress = showprogress, verbosity = verbosity)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tempFolder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(tempFolder, recursive = TRUE) },
           add = TRUE)
 
   # TABLE is the placeholder the function documents by refusing anything else. It
@@ -298,9 +298,9 @@ test_that("a condition carrying a sub-statement finds the table", {
 
 filter_sql_session <- function(env = parent.frame()) {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                             showprogress = showprogress, verbosity = verbosity)
-  withr::defer({ SEMseeker:::core_close_env(); unlink(tempFolder, recursive = TRUE) },
+  withr::defer({ SEMseeker:::core_env_close(); unlink(tempFolder, recursive = TRUE) },
                envir = env)
 }
 

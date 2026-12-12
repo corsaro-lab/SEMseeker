@@ -26,7 +26,7 @@
 anno_annotate_position_pivots <- function ()
 {
   start_time <- Sys.time()
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   localKeys <- ssEnv$keys_areas_subareas_markers_figures
 
   # POSITION is the source, not a destination.
@@ -54,12 +54,12 @@ anno_annotate_position_pivots <- function ()
     logical(1)))
 
   if (all_dest_exist) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
       " Annotation skipped: all destination artefacts already exist.")
     return()
   }
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Annotating genomic area.")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Annotating genomic area.")
 
   progress_bar <- ""
   if (ssEnv$showprogress)
@@ -83,7 +83,7 @@ anno_annotate_position_pivots <- function ()
         io_pivot_build(marker, figure, scope = "INSTANCE", area = area,
                        subarea = subarea, aggregations = missing_aggs),
         error = function(e) {
-          core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+          core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
             " Annotation of ", marker, "_", figure, " on ", area, "_", subarea,
             " failed: ", conditionMessage(e))
           character(0)
@@ -102,8 +102,8 @@ anno_annotate_position_pivots <- function ()
   selector <- !((ssEnv$keys_areas_subareas_markers_figures$AREA %in% ssEnv$key_missed_areas_subareas$AREA) & (ssEnv$keys_areas_subareas_markers_figures$SUBAREA %in% ssEnv$key_missed_areas_subareas$SUBAREA))
   ssEnv$keys_areas_subareas_markers_figures  <- ssEnv$keys_areas_subareas_markers_figures[selector,]
 
-  core_update_session_info(ssEnv)
+  core_env_update(ssEnv)
   end_time <- Sys.time()
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Annotation genomic areas file finished in ", difftime(end_time,start_time,units = "mins")," minutes.")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Annotation genomic areas file finished in ", difftime(end_time,start_time,units = "mins")," minutes.")
   gc()
 }

@@ -20,8 +20,8 @@ test_that("a second call merges new samples into the existing position pivot", {
   skip_if_not_installed("nanoparquet")
   temp_folder <- sem_test_folder()
   unlink(temp_folder, recursive = TRUE, force = TRUE)
-  SEMseeker:::core_init_env(temp_folder, parallel_strategy = "sequential", start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(temp_folder, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(temp_folder, parallel_strategy = "sequential", start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(temp_folder, recursive = TRUE) }, add = TRUE)
   keys <- data.frame(MARKER = "MUTATIONS", FIGURE = "HYPER")
 
   .write_sample_bed("S1", "Case", data.frame(CHR = c("chr1", "chr2"), START = c(100, 50), END = c(101, 51), value = c(1, 1)))

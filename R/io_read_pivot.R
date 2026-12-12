@@ -82,7 +82,7 @@ io_pivot_ensure <- function(marker, figure, area = "POSITION", subarea = "WHOLE"
                                                aggregation = aggregation,
                                                scope = scope)
   if (file.exists(pivot_filename)) {
-    core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
               " io_pivot_ensure[", marker, "_", figure,
               "] hit cached parquet: ", basename(pivot_filename))
     return(pivot_filename)
@@ -113,7 +113,7 @@ io_pivot_ensure <- function(marker, figure, area = "POSITION", subarea = "WHOLE"
     # do not drag them into an opportunistic build.
     aggregations <- setdiff(aggregations, setdiff(c("MODELOW", "MODEHIGH"), agg))
 
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " io_pivot_ensure[", marker, "_", figure,
               "] building ", basename(pivot_filename), " on demand, with ",
               length(aggregations), " aggregation(s) in one pass")
@@ -136,25 +136,25 @@ io_pivot_ensure <- function(marker, figure, area = "POSITION", subarea = "WHOLE"
   }
   bed_files <- io_list_bed_files_for_marker_figure(marker, figure)
   if (length(bed_files) > 0) {
-    core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
               " io_pivot_ensure[", marker, "_", figure,
               "] merging ", length(bed_files), " bed/bedgraph files into ",
               basename(pivot_filename))
     dir.create(dirname(pivot_filename), recursive = TRUE, showWarnings = FALSE)
     io_stream_merge_bed(bed_files, marker, figure, pivot_filename)
-    # Sidecar JSON is materialised by core_ensure_sidecars() at pipeline end.
+    # Sidecar JSON is materialised by core_pivot_sidecars_ensure() at pipeline end.
     return(pivot_filename)
   }
 
   # --- Nothing to read -------------------------------------------------------
-  core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
             " io_pivot_ensure[", marker, "_", figure,
             "] no pivot parquet and no bed/bedgraph files found; returning NULL")
   return(NULL)
 }
 
 io_list_bed_files_for_marker_figure <- function(marker, figure) {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   data_root <- ssEnv$result_folderData
   if (is.null(data_root) || !dir.exists(data_root)) return(character(0))
 

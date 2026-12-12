@@ -76,7 +76,7 @@ assoc_test_model <- function (family_test, tempDataFrame, sig.formula,burdenValu
   marker <- as.character(key$MARKER)
   figure <- as.character(key$FIGURE)
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   res <- data.frame(pvalue=NA)
   if(family_test=="chisq.test")
   {

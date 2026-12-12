@@ -79,12 +79,12 @@ test_that("distinct coordinate tuples never compose the same artefact key", {
   # nothing about the format prevents a collision, only the vocabularies do.
   # That is exactly the kind of guarantee that has to be measured.
   tempFolder <- sem_test_folder()
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(tempFolder, recursive = TRUE) }, add = TRUE)
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             areas = "ALL", subareas = "ALL", start_fresh = TRUE,
                             showprogress = FALSE, verbosity = 1)
-  ssEnv <- SEMseeker:::core_get_session_info()
+  ssEnv <- SEMseeker:::core_env_get()
 
   # Taken from the package's own registries, so the test tracks the vocabulary
   # instead of carrying a copy of it that can go stale.
@@ -183,7 +183,7 @@ test_that("no two (region class, aggregation) pairs answer with the same numbers
   # to a single distinct row while every name in it promised something else.
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE) }, add = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE) }, add = TRUE)
 
   syn <- .burden_setup_signal_with_outliers(
     n_samples      = nsamples,
@@ -209,7 +209,7 @@ test_that("no two (region class, aggregation) pairs answer with the same numbers
   # option the reopen leaves out is filled with its default, not with what the run
   # asked for. Before the close emptied the session these reads were answered by
   # the one it had left standing in memory, which is why they named nothing.
-  SEMseeker:::core_init_env(result_folder = tempFolder,
+  SEMseeker:::core_env_init(result_folder = tempFolder,
                             parallel_strategy = "sequential",
                             areas = c("GENE", "PROBE"),
                             subareas = c("WHOLE", "TSS1500"),
@@ -279,10 +279,10 @@ test_that("an enrichment on a folder without gene rows is refused, not answered 
   # where no pathway was significant.
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE) }, add = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE) }, add = TRUE)
 
   # a run whose registry has no GENE class at all: the first of the two refusals
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             areas = c("POSITION"), markers = c("MUTATIONS"),
                             start_fresh = TRUE, showprogress = FALSE, verbosity = 1)
   details <- data.frame(independent_variable = "Phenotest", family_test = "spearman",

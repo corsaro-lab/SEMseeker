@@ -22,8 +22,8 @@
 sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
                                   with_sample_stats = TRUE)
 {
-  ssEnv <- core_get_session_info()
-  # io_file_path_build() uppercases via core_name_cleaning() - the on-disk file is
+  ssEnv <- core_env_get()
+  # io_file_path_build() uppercases via core_name_clean() - the on-disk file is
   # SAMPLE_SHEET_RESULT.csv, written by sem_study_summary_total(). Going through
   # io_file_path_build() here guarantees the same path is resolved on every OS
   # regardless of file-system case sensitivity.
@@ -33,7 +33,7 @@ sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
 
   if(!file.exists(summary_file))
   {
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " No sample sheet found in ", ssEnv$result_folderData)
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " No sample sheet found in ", ssEnv$result_folderData)
     return()
   }
 
@@ -72,7 +72,7 @@ sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
   if (is.null(study_summary) || !("Sample_ID" %in% colnames(study_summary)))
     return(study_summary)
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   keys  <- ssEnv$keys_markers_figures
   if (is.null(keys) || nrow(keys) == 0)
     return(study_summary)
@@ -121,7 +121,7 @@ sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
 
   missing_ids <- setdiff(ids_sheet, ids_stats)
   if (length(missing_ids) > 0)
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " ", length(missing_ids), " sample(s) have no computed statistics: ",
               paste(utils::head(missing_ids, 10), collapse = ", "),
               if (length(missing_ids) > 10) ", ..." else "")
@@ -145,7 +145,7 @@ sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
     io_read_pivot(marker, figure, area = region$area, subarea = region$subarea,
                   aggregation = aggregation, scope = "SAMPLE"),
     error = function(e) {
-      core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " study summary: ", marker, "_", figure, " ", aggregation,
                 " on ", region$name, " unavailable: ", conditionMessage(e))
       NULL
@@ -182,14 +182,14 @@ sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
 #' @noRd
 .sem_regions_resolve <- function(regions = NULL) {
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   if (is.null(regions) || length(regions) == 0)
     regions <- "SAMPLE"
-  regions <- unique(core_name_cleaning(as.character(regions)))
+  regions <- unique(core_name_clean(as.character(regions)))
 
   registry <- ssEnv$keys_areas_subareas
   available <- if (is.null(registry) || !("COMBINED" %in% colnames(registry)))
-    character(0) else core_name_cleaning(as.character(registry$COMBINED))
+    character(0) else core_name_clean(as.character(registry$COMBINED))
 
   out <- list()
   for (name in regions) {

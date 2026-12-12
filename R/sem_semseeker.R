@@ -32,7 +32,7 @@
 #'   \code{"K935"} EPIC v2, \code{"MSA"} Methylation Screening Array,
 #'   \code{"K450"}, \code{"K27"}, \code{"WGBS"}, \code{"LONGREAD"}). If
 #'   \code{NULL} (default) it is auto-detected from the probe ids by
-#'   \code{core_get_meth_tech()}. EPIC v2 ids may come with or without the
+#'   \code{core_meth_tech_get()}. EPIC v2 ids may come with or without the
 #'   replicate suffix (\code{"cg25324105_BC11"}): replicate probes of one locus
 #'   are collapsed onto the base id by their mean, so an EPIC v2 run reports
 #'   the same probe ids as the 450k and EPIC v1.
@@ -70,7 +70,7 @@
 #'   and, for \code{"leave_one_out"}, with \code{bulk_population = FALSE}. A
 #'   result folder keeps the mode of its first run.
 #' @param ... Additional arguments forwarded to \code{\link{sem_core}}
-#'   and \code{core_init_env()} (e.g. \code{parallel_strategy}, \code{alpha},
+#'   and \code{core_env_init()} (e.g. \code{parallel_strategy}, \code{alpha},
 #'   \code{LESIONS_BP}, \code{marker}, \code{areas}). \code{LESIONS_BP}
 #'   (default 2000) is the maximum bp distance between two probes for them to
 #'   be in the same LESIONS enrichment window - replaces the legacy
@@ -138,10 +138,10 @@ semseeker <- function(input,
   # a refused sheet writes nothing.
   reference_mode <- sem_reference_mode_resolve(sample_sheet, reference_mode, list(...)[["bulk_population"]])
 
-  # ---- Step 1: core_init_env FIRST - cleans folder (start_fresh), sets up
+  # ---- Step 1: core_env_init FIRST - cleans folder (start_fresh), sets up
   #      parallel plan, configures session. Must happen before any
   #      data processing or file I/O. -----------------------------------
-  core_init_env(
+  core_env_init(
     result_folder = result_folder,
     tech          = if (is.null(tech)) "" else tech,
     genome_build  = genome_build,
@@ -151,14 +151,14 @@ semseeker <- function(input,
   # Set on every run, never inherited: a session option is kept while it is
   # set, and a mode left by an earlier run in the same process would judge
   # these samples on the other thresholds.
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   ssEnv$reference_mode <- reference_mode
-  core_update_session_info(ssEnv)
+  core_env_update(ssEnv)
   sem_reference_mode_record(ssEnv$result_folderData, reference_mode)
 
   # ---- Step 3: normalise input to SEMseeker signal_data ----------------
   # Values are passed through unchanged. The beta-vs-M-value flag is
-  # detected and stored downstream by core_get_meth_tech() (ssEnv$beta).
+  # detected and stored downstream by core_meth_tech_get() (ssEnv$beta).
   signal_data <- .sem_dispatch_one(input, input_type)
 
   # ---- Step 4: delegate to core pipeline -------------------------------
@@ -232,12 +232,12 @@ semseeker <- function(input,
 #' @param genome_build the assembly the user declared, or \code{NULL}.
 #' @param result_folder the result folder of the run; when it already holds a
 #'   run, its recorded assembly stands for an undeclared one, and
-#'   core_init_env() refuses a different one.
+#'   core_env_init() refuses a different one.
 #' @return The assembly of the run, a single string.
 #' @keywords internal
 .sem_genome_build_resolve <- function(input, input_type, tech, genome_build, result_folder = NULL) {
   if (is.null(genome_build))
-    genome_build <- core_result_folder_genome_build(result_folder)
+    genome_build <- core_result_folder_genome_build_get(result_folder)
   allowed_builds <- .SS_DEFAULTS$genome_build$choices
   if (!is.null(genome_build) && !(length(genome_build) == 1L && genome_build %in% allowed_builds))
     stop("genome_build must be one of ", paste0("'", allowed_builds, "'", collapse = ", "), "; got '",
@@ -291,7 +291,7 @@ semseeker <- function(input,
 #' Refuse region classes SEMseeker does not build
 #'
 #' Checked before any folder exists: an unknown area or subarea used to reach
-#' the end of core_init_env() as an unrecognised argument, after the folder and
+#' the end of core_env_init() as an unrecognised argument, after the folder and
 #' its session had been created.
 #'
 #' @param areas the \code{areas} passed to \code{semseeker()}, or \code{NULL}
@@ -337,7 +337,7 @@ semseeker <- function(input,
   source_type <- if (identical(input_type, "auto")) .sem_detect_input_type(one_input) else input_type
   if (!identical(source_type, "matrix"))
     return("coordinates")
-  # a matrix keyed by CHR_START is coordinate data, as core_get_meth_tech() reads it
+  # a matrix keyed by CHR_START is coordinate data, as core_meth_tech_get() reads it
   # an EPIC v2 id ("cg25324105_BC11") carries an underscore too, so the whole id is matched
   if (anno_ids_are_coordinates(rownames(one_input))) "coordinates" else "illumina"
 }

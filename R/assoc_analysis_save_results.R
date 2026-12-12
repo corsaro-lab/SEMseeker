@@ -3,7 +3,7 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
   if(nrow(results)==0)
     return()
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   # C-06: stamp provenance columns so any downstream CSV stack retains build+tech
   genome_build_val <- if (!is.null(ssEnv$genome_build) && nzchar(ssEnv$genome_build))
@@ -14,11 +14,11 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
   results$TECH         <- tech_val
 
   utils::write.csv2(.assoc_key_first(results), fileNameResults, row.names = FALSE)
-  multiple_test_adj <- core_name_cleaning(ssEnv$multiple_test_adj)
+  multiple_test_adj <- core_name_clean(ssEnv$multiple_test_adj)
   # there is a bug which mantain more family test in the same results file
   # so we need to filter the results
   #
-  colnames(results) <- core_name_cleaning(colnames(results))
+  colnames(results) <- core_name_clean(colnames(results))
   results <- results[which(results$FAMILY_TEST == as.character(family_test)), , drop = FALSE]
 
   # check if results is empty
@@ -55,7 +55,7 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
     {
       for (p in seq_along(pvalue_columns))
       {
-        col_p <- core_name_cleaning(paste0(pvalue_columns[p], "_ADJ_ALL_", multiple_test_adj))
+        col_p <- core_name_clean(paste0(pvalue_columns[p], "_ADJ_ALL_", multiple_test_adj))
         adjusted <- .assoc_adjust_vector(results[, pvalue_columns[p]],
                                          method = ssEnv$multiple_test_adj,
                                          alpha = ssEnv$alpha,
@@ -65,14 +65,14 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
           results[, .assoc_pi0_colname(col_p)] <- attr(adjusted, "pi0")
           .assoc_warn_pi0_fallback(col_p, as.integer(isTRUE(attr(adjusted, "pi0_fallback"))), 1L)
         }
-        colnames(results) <- core_name_cleaning(colnames(results))
+        colnames(results) <- core_name_clean(colnames(results))
       }
 
       # order by the widest level, named outright. It used to be
       # `grepl(multiple_test_adj, colnames)[1]` - the first column whose name
       # merely CONTAINS the method - which with three adjusted levels picks
       # whichever one happens to come first in the frame.
-      pvalue_adj_colname <- core_name_cleaning(paste0("PVALUE_ADJ_ALL_", multiple_test_adj))
+      pvalue_adj_colname <- core_name_clean(paste0("PVALUE_ADJ_ALL_", multiple_test_adj))
 
       if (nrow(results)>0 && pvalue_adj_colname %in% colnames(results))
         results <- results[order(results[,pvalue_adj_colname]),]
@@ -233,7 +233,7 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
     if (length(family_cols) == 0)
       next
 
-    col_name <- core_name_cleaning(paste0("PVALUE_ADJ_", level$name, "_",
+    col_name <- core_name_clean(paste0("PVALUE_ADJ_", level$name, "_",
                                           method_label))
     families <- do.call(paste, c(lapply(family_cols, function(cl)
       as.character(results[[cl]])), list(sep = "\r")))
@@ -299,14 +299,14 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
   if (length(pvalues) == 0)
     return(numeric(0))
 
-  if (identical(core_name_cleaning(method), "Q")) {
+  if (identical(core_name_clean(method), "Q")) {
     estimated <- if (requireNamespace("qvalue", quietly = TRUE))
       try(qvalue::qvalue(pvalues, fdr.level = as.numeric(alpha),
                          pi0.method = "bootstrap", na.rm = TRUE), silent = TRUE)
     else
       structure("qvalue is not installed", class = "try-error")
     if (inherits(estimated, "try-error")) {
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " ", what, ": qvalue could not estimate pi0 on a family of ",
                 sum(!is.na(pvalues)), " p-values (", trimws(as.character(estimated)),
                 "); computed with pi0 = 1 (Benjamini-Hochberg).")
@@ -385,7 +385,7 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
 #' @keywords internal
 #' @noRd
 .assoc_level_columns <- function(results, level, method_label) {
-  infix <- core_name_cleaning(paste0("_ADJ_", level, "_", method_label))
+  infix <- core_name_clean(paste0("_ADJ_", level, "_", method_label))
   colnames(results)[endsWith(colnames(results), infix)]
 }
 

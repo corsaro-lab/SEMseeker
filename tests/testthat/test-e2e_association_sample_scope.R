@@ -16,7 +16,7 @@
 test_that("scope SAMPLE: the statistic uses every sample, the first one included", {
   tempFolder <- sem_test_folder()
   on.exit({
-    try(SEMseeker:::core_close_env(), silent = TRUE)
+    try(SEMseeker:::core_env_close(), silent = TRUE)
     unlink(tempFolder, recursive = TRUE)
   }, add = TRUE)
 

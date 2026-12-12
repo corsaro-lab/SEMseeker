@@ -61,7 +61,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
   }
 
   if (family_test != "binomial_bulk") {
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
               " assoc_glm_model_bulk: unexpected family_test='", family_test,
               "' (only 'binomial_bulk' supported).")
     return(NULL)
@@ -92,7 +92,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
   # The burden columns by name, as io_data_preparation() found and checked them.
   probe_cols <- prepared$burden_columns
   if (length(probe_cols) == 0L) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " assoc_glm_model_bulk: no probes survived io_data_preparation - returning NULL.")
     return(NULL)
   }
@@ -104,7 +104,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
   keep_rows <- stats::complete.cases(tempDataFrame[, use_iv, drop = FALSE])
   td <- tempDataFrame[keep_rows, , drop = FALSE]
   if (nrow(td) < 5L) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " assoc_glm_model_bulk: too few complete samples (", nrow(td), " < 5) - skip.")
     return(NULL)
   }
@@ -115,7 +115,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
   iv_factor <- as.factor(td[, independent_variable])
   iv_factor <- droplevels(iv_factor)
   if (nlevels(iv_factor) < 2L) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " assoc_glm_model_bulk: IV has < 2 levels after droplevels - skip.")
     return(NULL)
   }
@@ -150,7 +150,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
   ncoef <- ncol(design_no_int) + 1L  # +1 = (Intercept)
   coef_names_full <- c("(Intercept)", colnames(design_no_int))
 
-  core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
             " assoc_glm_model_bulk: fitting ", n_probes, "  probes x ",
             ncoef, " coefs via Rfast::glm_logistic (parallel foreach).")
 
@@ -230,7 +230,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
   }
 
   if (is.null(fits) || nrow(fits) == 0L) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " assoc_glm_model_bulk: all fits failed - returning NULL.")
     return(NULL)
   }
@@ -249,7 +249,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
 
   # 6. Build result data.frame in the legacy schema. Coefficient column
   # names are sanitised the same way the per-probe path does it (toupper
-  # + core_name_cleaning), so any downstream selector / FDR machinery sees
+  # + core_name_clean), so any downstream selector / FDR machinery sees
   # the same column shape it would have seen with stats::glm.
   cov_label <- if (length(cov_used) > 0L) paste(cov_used, collapse = " ") else NA
 
@@ -269,8 +269,8 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
 
   for (i in seq_along(coef_names_full)) {
     cn <- coef_names_full[i]
-    pname <- core_name_cleaning(paste0(cn, "_PVALUE"))
-    ename <- core_name_cleaning(paste0(cn, "_ESTIMATE"))
+    pname <- core_name_clean(paste0(cn, "_PVALUE"))
+    ename <- core_name_clean(paste0(cn, "_ESTIMATE"))
     result[[pname]] <- pval_mat[, i]
     result[[ename]] <- est_mat[, i]
   }
@@ -289,7 +289,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
   }
 
   colnames(result) <- toupper(colnames(result))
-  colnames(result) <- core_name_cleaning(colnames(result))
+  colnames(result) <- core_name_clean(colnames(result))
 
   # no adjustment here. This function sees the probes of one batch, and
   # a family made of whatever happened to be in a batch is a memory parameter.
@@ -297,7 +297,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
   # assoc_analysis_save_results(), the one place where every row of a family is
   # together, and each is named after the family it controls.
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " assoc_glm_model_bulk: produced ", nrow(result), " probe-level rows.")
   result
 }

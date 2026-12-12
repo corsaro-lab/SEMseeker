@@ -91,9 +91,9 @@ enrich_term_lollipop_plot <- function(enricher, inference_details,
                                       overwrite = FALSE,
                                       result_folder = NULL) {
 
-  if (core_results_open(result_folder))
-    on.exit(core_close_env(), add = TRUE)
-  ssEnv <- core_get_session_info()
+  if (core_result_folder_open(result_folder))
+    on.exit(core_env_close(), add = TRUE)
+  ssEnv <- core_env_get()
   rules <- .enrich_rules_for(enricher, ssEnv)
 
   keys <- unique(ssEnv$keys_for_pathway)
@@ -131,9 +131,9 @@ enrich_term_lollipop_plot <- function(enricher, inference_details,
 
         chart_path <- io_file_path_build(
           chart_folder,
-          c(analysis_name, core_name_cleaning(category)), ssEnv$plot_format)
+          c(analysis_name, core_name_clean(category)), ssEnv$plot_format)
         if (file.exists(chart_path) && !overwrite) {
-          core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+          core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                     " chart already exists, skipped: ", chart_path)
           written <- c(written, chart_path)
           next

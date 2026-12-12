@@ -28,15 +28,15 @@ amount_bytes <- function(amount_text) {
 
 #' Open a session for these tests, with the engine options under test.
 #'
-#' @param ... session options passed to core_init_env(), memory_limit among them
-#' @return the session list returned by core_init_env()
+#' @param ... session options passed to core_env_init(), memory_limit among them
+#' @return the session list returned by core_env_init()
 engine_session <- function(...) {
-  SEMseeker:::core_init_env(sem_test_folder(), parallel_strategy = "sequential", start_fresh = TRUE, ...)
+  SEMseeker:::core_env_init(sem_test_folder(), parallel_strategy = "sequential", start_fresh = TRUE, ...)
 }
 
 test_that("the memory limit and the threads asked for are the ones in force", {
   ssEnv <- engine_session(memory_limit = "1GiB")
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
   connection <- SEMseeker:::io_engine_connection()
 
   expect_identical(engine_setting(connection, "memory_limit"), "1.0 GiB")
@@ -45,7 +45,7 @@ test_that("the memory limit and the threads asked for are the ones in force", {
 
 test_that("the default limit is half of the physical memory, read by DuckDB on every system", {
   engine_session()
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
   connection <- SEMseeker:::io_engine_connection()
 
   # DuckDB's own default is 80% of the physical memory it detects, so a plain
@@ -77,7 +77,7 @@ test_that("a limit passed to dbConnect(config = ) is not applied, so the check a
 
 test_that("the spill directory lives inside the session temporary folder", {
   ssEnv <- engine_session()
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
   connection <- SEMseeker:::io_engine_connection()
 
   spill_directory <- normalizePath(engine_setting(connection, "temp_directory"), mustWork = FALSE)
@@ -88,7 +88,7 @@ test_that("the spill directory lives inside the session temporary folder", {
 test_that("a data frame written to parquet and read back by a third reader is unchanged", {
   skip_if_not_installed("nanoparquet")
   engine_session()
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
 
   original <- data.frame(
     CHR    = c("1", "2", "X", NA),
@@ -112,7 +112,7 @@ test_that("a data frame written to parquet and read back by a third reader is un
 test_that("a parquet file is scanned lazily and collected unchanged", {
   skip_if_not_installed("nanoparquet")
   engine_session()
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
 
   original <- data.frame(CHR = c("1", "1", "2"), START = c(5L, 9L, 1L), VALUE = c(0.5, NA, 0.25), stringsAsFactors = FALSE)
   parquet_file <- tempfile(fileext = ".parquet")
@@ -128,19 +128,19 @@ test_that("closing twice is not an error, and a closed engine opens again", {
   engine_session()
   first_connection <- SEMseeker:::io_engine_connection()
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   expect_false(DBI::dbIsValid(first_connection))
   expect_silent(SEMseeker:::io_engine_disconnect())
 
   engine_session()
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
   second_connection <- SEMseeker:::io_engine_connection()
   expect_true(DBI::dbIsValid(second_connection))
 })
 
 test_that("another process gets its own connection, with its share of the limit and one thread", {
   ssEnv <- engine_session(memory_limit = "1GiB")
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
   parent_connection <- SEMseeker:::io_engine_connection()
   # Once the cache points at the simulated worker, nothing closes the parent's.
   on.exit(if (DBI::dbIsValid(parent_connection)) DBI::dbDisconnect(parent_connection, shutdown = TRUE), add = TRUE)
@@ -151,7 +151,7 @@ test_that("another process gets its own connection, with its share of the limit 
   # process ids.
   assign("engine_process_id", -1L, envir = SEMseeker:::.pkgglobalenv)
   ssEnv$main_process_id <- -1L
-  SEMseeker:::core_update_session_info(ssEnv)
+  SEMseeker:::core_env_update(ssEnv)
   worker_connection <- SEMseeker:::io_engine_connection()
 
   expect_false(identical(worker_connection, parent_connection))
@@ -164,7 +164,7 @@ test_that("the engine writes nothing in the home directory", {
   dir.create(fake_home)
   withr::local_envvar(HOME = fake_home)
   engine_session()
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
 
   parquet_file <- tempfile(fileext = ".parquet")
   on.exit(unlink(parquet_file), add = TRUE)

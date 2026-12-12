@@ -47,7 +47,7 @@ assoc_filter_sql <- function(sql_conditions, data_frame)
           {
             if (!grepl("FROM TABLE", sql_condition))
             {
-              core_log_event("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," the only allowed table placeholder with sub statement is TABLE!")
+              core_log_event_write("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," the only allowed table placeholder with sub statement is TABLE!")
               stop()
             }
           }
@@ -55,7 +55,7 @@ assoc_filter_sql <- function(sql_conditions, data_frame)
           # drop duplicates columns
           data_frame <- data_frame[, !duplicated(columns), drop = FALSE]
           data_frame <- assoc_filter_sql_run(sql_condition, data_frame)
-          core_log_event("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " Executed sql: " , sql_condition)
+          core_log_event_write("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " Executed sql: " , sql_condition)
         }
   }
   return(data_frame)

@@ -1,7 +1,7 @@
 # =============================================================================
 # TEMPLATE - copy this file, rename it after the R/ file it tests
 # (test-sem_mutations_get.R tests R/sem_mutations_get.R; a second file on the
-# same source adds an aspect, test-core_init_env-validate.R; cross-cutting files
+# same source adds an aspect, test-core_env-validate.R; cross-cutting files
 # are test-truth_*, test-e2e_*, test-pkg_*), delete what you do not need.
 # It is not run: no file called test_template.R matches testthat's
 # ^test-.*\.R$ pattern, so it sits here as a skeleton rather than as a test.
@@ -27,11 +27,11 @@
 test_that("<what is true when this passes>", {
   tempFolder <- sem_test_folder()
   on.exit({
-    SEMseeker:::core_close_env()
+    SEMseeker:::core_env_close()
     unlink(tempFolder, recursive = TRUE)
   }, add = TRUE)
 
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = "sequential")
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = "sequential")
 
   # ... arrange, act, assert ...
   expect_true(TRUE)
@@ -67,8 +67,8 @@ test_that("<what needs the optional package>", {
 
 test_that("<the mechanism happens>", {
   tempFolder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(tempFolder, recursive = TRUE) }, add = TRUE)
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = "multisession")
+  on.exit({ SEMseeker:::core_env_close(); unlink(tempFolder, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = "multisession")
 
   pids <- foreach::foreach(i = seq_len(16L), .combine = c) %dorng% Sys.getpid()
   expect_gt(length(unique(pids)), 1L)
@@ -76,8 +76,8 @@ test_that("<the mechanism happens>", {
 
 test_that("<and the case that must NOT happen, so the check above can fail>", {
   tempFolder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(tempFolder, recursive = TRUE) }, add = TRUE)
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = "sequential")
+  on.exit({ SEMseeker:::core_env_close(); unlink(tempFolder, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = "sequential")
 
   pids <- foreach::foreach(i = seq_len(8L), .combine = c) %dorng% Sys.getpid()
   expect_true(all(pids == Sys.getpid()))

@@ -20,7 +20,7 @@ through `io_normalize_signal_input()`.}
 
 \item{tech}{Character scalar. One of `"K27"`, `"K450"`, `"K850"`,
 `"K935"`, `"MSA"`, `"WGBS"`, `"LONGREAD"`. If `NULL` (default) the function calls
-`core_get_meth_tech()` to detect it.}
+`core_meth_tech_get()` to detect it.}
 
 \item{sex_chromosome_remove}{Logical. If `TRUE` (default), drop probes
 on `CHR == "X"` or `CHR == "Y"` from both `probe_features` and

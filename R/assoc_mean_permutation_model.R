@@ -30,7 +30,7 @@ assoc_compute_mean_delta_permutation_cpu <- function(sig.formula,df, shuffle = F
 
 assoc_compute_mean_delta_permutation_gpu <- function(sig.formula,df, n_permutations, shuffle=FALSE)
 {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   # burden_var <- as.character(all.vars(sig.formula)[1])
   independent_var <- as.character(all.vars(sig.formula)[2])
@@ -50,10 +50,10 @@ assoc_compute_mean_delta_permutation_gpu <- function(sig.formula,df, n_permutati
   {
     independent_var_permutated <- ssEnv$independent_var_permutated
   }
-  # core_log_event("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " Permuted independent_var!")
+  # core_log_event_write("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " Permuted independent_var!")
 
   context <- OpenCL::oclContext(precision = "single", device="gpu")
-  # core_log_event("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " OpenCL Context Created")
+  # core_log_event_write("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " OpenCL Context Created")
 
   compute_permutation_diff_kernel_obj <- OpenCL::oclSimpleKernel(context, "compute_row_means_diff", compute_permutation_diff_kernel, "single")
 
@@ -73,7 +73,7 @@ assoc_compute_mean_delta_permutation_gpu <- function(sig.formula,df, n_permutati
   # system.time(res <- ocl_run(compute_permutation_diff_kernel_obj_ok, n_permutations,burden_permutated_buf, phenotype,n_samples))
   output_diffs_buf <- OpenCL::as.clBuffer(as.single(rep(0,n_permutations)), context, mode = "single")
   res <- ocl_run(compute_permutation_diff_kernel_obj, n_permutations,burden, independent_var_permutated,n_samples)
-  # core_log_event("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " Execution OPENCL done !")
+  # core_log_event_write("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " Execution OPENCL done !")
   # system.time(res_ok <- apply(burden_permutated, 1, function(x) mean(x[phenotype == 0]) - mean(x[phenotype == 1])))
   # all.equal(res, res_ok)
   #
@@ -100,7 +100,7 @@ assoc_mean_permutation <- function(family_test, sig.formula, tempDataFrame, inde
   marker <- as.character(key$MARKER)
   figure <- as.character(key$FIGURE)
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   n_permutations <- NA
   n_permutations_test <- NA
   ci.lower <- NA

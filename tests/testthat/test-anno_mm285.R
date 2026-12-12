@@ -42,10 +42,10 @@ test_that("ISLAND on mm10 is refused, and ALL leaves it out", {
   expect_silent(SEMseeker:::.sem_regions_check(c("GENE", "ISLAND"), NULL, "hg38"))
 
   result_folder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
-  SEMseeker:::core_init_env(result_folder = result_folder, parallel_strategy = "sequential", genome_build = "mm10",
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = result_folder, parallel_strategy = "sequential", genome_build = "mm10",
                             areas = "ALL", start_fresh = TRUE)
-  run_areas <- unique(SEMseeker:::core_get_session_info()$keys_areas_subareas$AREA)
+  run_areas <- unique(SEMseeker:::core_env_get()$keys_areas_subareas$AREA)
   expect_false("ISLAND" %in% run_areas)
   expect_true("GENE" %in% run_areas)
 })
@@ -103,7 +103,7 @@ test_that("semseeker() runs an MM285 matrix on mm10, one row per locus, mouse ge
   skip_if_not_installed("org.Mm.eg.db")
   utils::data("test_signal_gse297193", "test_samplesheet_gse297193", package = "SEMseeker", envir = environment())
   result_folder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
 
   SEMseeker::semseeker(reference_mode = "all", input = test_signal_gse297193, sample_sheet = test_samplesheet_gse297193,
                        result_folder = result_folder, parallel_strategy = "sequential", areas = c("PROBE", "GENE"),

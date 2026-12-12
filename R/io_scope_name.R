@@ -27,7 +27,7 @@
 #' about the ones that are not comparable.
 #'
 #' @param area,subarea the region class; both `NULL` gives `"SAMPLE"`.
-#' @return the scope name, uppercase via [core_name_cleaning()].
+#' @return the scope name, uppercase via [core_name_clean()].
 #' @keywords internal
 #' @noRd
 io_scope_name <- function(area = NULL, subarea = NULL) {
@@ -39,5 +39,5 @@ io_scope_name <- function(area = NULL, subarea = NULL) {
   if (!is.null(subarea) && nzchar(as.character(subarea)))
     parts <- c(parts, as.character(subarea))
 
-  core_name_cleaning(paste(parts, collapse = "_"))
+  core_name_clean(paste(parts, collapse = "_"))
 }

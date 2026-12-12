@@ -29,7 +29,7 @@
 #' @return Invisibly returns the metadata list that was serialised to JSON.
 #' @keywords internal
 core_session_metadata_write <- function(result_folder, sample_n = 0L) {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   genome_build <- if (!is.null(ssEnv$genome_build) && nzchar(ssEnv$genome_build))
     as.character(ssEnv$genome_build) else "hg19"
@@ -47,49 +47,10 @@ core_session_metadata_write <- function(result_folder, sample_n = 0L) {
 
   out_path <- file.path(result_folder, "session_metadata.json")
   writeLines(jsonlite::toJSON(meta, auto_unbox = TRUE, pretty = TRUE), out_path)
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " [session_metadata] Written: ", out_path)
   invisible(meta)
 }
-
-
-#' Write a pivot sidecar metadata file
-#'
-#' Writes a small JSON file alongside a pivot file (parquet or csv.gz) that
-#' records the \code{genome_build}, its organism and the \code{tech} of the session that created
-#' it.  The sidecar path is constructed by appending \code{_meta.json} to the
-#' pivot base name (before the extension).
-#'
-#' @param pivot_path character. Full path of the pivot file
-#'   (e.g. \code{.../Pivots/MUTATIONS/MUTATIONS_HYPER_GENE_TSS1500_hg19.parquet}).
-#'
-#' @return Invisibly \code{NULL}.
-#' @keywords internal
-core_pivot_sidecar_write <- function(pivot_path) {
-  ssEnv <- core_get_session_info()
-
-  genome_build <- if (!is.null(ssEnv$genome_build) && nzchar(ssEnv$genome_build))
-    as.character(ssEnv$genome_build) else "hg19"
-  tech <- if (!is.null(ssEnv$tech) && nzchar(ssEnv$tech))
-    as.character(ssEnv$tech) else ""
-
-  # Build sidecar path: strip last extension, append _meta.json
-  # e.g. foo_hg19.parquet  →  foo_hg19_meta.json
-  base_no_ext <- sub("\\.[^.]+$", "", pivot_path)
-  sidecar_path <- paste0(base_no_ext, "_meta.json")
-
-  meta <- list(
-    genome_build      = genome_build,
-    organism          = anno_organism_get(genome_build)$name,
-    tech              = tech,
-    semseeker_version = as.character(utils::packageVersion("SEMseeker")),
-    pivot_file        = basename(pivot_path),
-    created           = format(Sys.time(), "%Y-%m-%dT%H:%M:%S")
-  )
-  writeLines(jsonlite::toJSON(meta, auto_unbox = TRUE, pretty = TRUE), sidecar_path)
-  invisible(NULL)
-}
-
 
 #' Check compatibility of SEMseeker sessions before meta-analysis
 #'
@@ -123,19 +84,19 @@ core_pivot_sidecar_write <- function(pivot_path) {
 #' writeLines(jsonlite::toJSON(list(genome_build = "hg19", tech = "K450"),
 #'                             auto_unbox = TRUE),
 #'            file.path(d2, "session_metadata.json"))
-#' core_check_session_compatibility(c(d1, d2))
+#' core_session_metadata_compatibility_check(c(d1, d2))
 #' @keywords internal
 #' @noRd
-core_check_session_compatibility <- function(session_list) {
+core_session_metadata_compatibility_check <- function(session_list) {
   if (length(session_list) < 2L) {
-    core_log_event("INFO: [core_check_session_compatibility] Only one session - nothing to compare.")
+    core_log_event_write("INFO: [core_session_metadata_compatibility_check] Only one session - nothing to compare.")
     return(invisible(NULL))
   }
 
   meta_list <- lapply(session_list, function(folder) {
     json_path <- file.path(folder, "session_metadata.json")
     if (!file.exists(json_path)) {
-      core_log_event("WARNING: [core_check_session_compatibility]",
+      core_log_event_write("WARNING: [core_session_metadata_compatibility_check]",
                 " No session_metadata.json in: ", folder,
                 " - provenance cannot be verified.")
       return(data.frame(folder        = folder,
@@ -160,7 +121,7 @@ core_check_session_compatibility <- function(session_list) {
   builds_known <- meta_df$genome_build[!is.na(meta_df$genome_build)]
   if (length(unique(builds_known)) > 1L) {
     stop(
-      "[core_check_session_compatibility] INCOMPATIBLE sessions: genome_build differs.\n",
+      "[core_session_metadata_compatibility_check] INCOMPATIBLE sessions: genome_build differs.\n",
       "  Combining coordinates from different genome assemblies produces wrong results.\n",
       "  Found: ", paste(unique(builds_known), collapse = ", "), "\n",
       "  Sessions:\n",
@@ -173,7 +134,7 @@ core_check_session_compatibility <- function(session_list) {
   techs_known <- meta_df$tech[!is.na(meta_df$tech) & nzchar(meta_df$tech)]
   if (length(unique(techs_known)) > 1L) {
     warning(
-      "[core_check_session_compatibility] Technologies differ across sessions: ",
+      "[core_session_metadata_compatibility_check] Technologies differ across sessions: ",
       paste(unique(techs_known), collapse = ", "), ".\n",
       "  Cross-array meta-analysis is valid on the probe intersection ",
       "but must be intentional.\n",
@@ -182,8 +143,8 @@ core_check_session_compatibility <- function(session_list) {
   }
 
   if (length(builds_known) > 0L)
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
-              " [core_check_session_compatibility] All sessions compatible.",
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+              " [core_session_metadata_compatibility_check] All sessions compatible.",
               " genome_build=", unique(builds_known)[1L],
               " tech=", paste(unique(techs_known), collapse = "+"))
 

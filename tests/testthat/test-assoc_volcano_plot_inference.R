@@ -38,9 +38,9 @@
 .volcano_folder <- function(name) {
   folder <- file.path(tempdir(), name)
   unlink(folder, recursive = TRUE)
-  SEMseeker:::core_init_env(result_folder = folder, start_fresh = TRUE, multiple_test_adj = "BH")
+  SEMseeker:::core_env_init(result_folder = folder, start_fresh = TRUE, multiple_test_adj = "BH")
   result_file <- SEMseeker:::io_inference_file_name(.volcano_request("INSTANCE", "MEAN"), "DELTARP",
-                                                    SEMseeker:::core_get_session_info()$result_folderInference)
+                                                    SEMseeker:::core_env_get()$result_folderInference)
   utils::write.csv2(.volcano_results(), result_file, row.names = FALSE)
   folder
 }
@@ -65,7 +65,7 @@ test_that("a two-group test is drawn on a signed effect that is zero under the n
 test_that("INSTANCE draws one plot per region class and figure, with the session's adjusted column", {
   skip_if_not_installed("ggplot2")
   folder <- .volcano_folder("test_volcano_instance")
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE); unlink(folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE); unlink(folder, recursive = TRUE) }, add = TRUE)
 
   written <- SEMseeker:::assoc_volcano_plot_inference(.volcano_request("INSTANCE", "MEAN"), folder,
                                                       markers = "DELTARP", dpi = 72)
@@ -77,7 +77,7 @@ test_that("INSTANCE draws one plot per region class and figure, with the session
 test_that("SAMPLE draws the burden as one plot whose points are the region classes", {
   skip_if_not_installed("ggplot2")
   folder <- .volcano_folder("test_volcano_burden")
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE); unlink(folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE); unlink(folder, recursive = TRUE) }, add = TRUE)
 
   written <- SEMseeker:::assoc_volcano_plot_inference(.volcano_request("SAMPLE", "SUM"), folder,
                                                       markers = "DELTARP", dpi = 72)
@@ -89,11 +89,11 @@ test_that("called after the session is closed, it opens one and closes it again"
   skip_if_not_installed("ggplot2")
   folder <- .volcano_folder("test_volcano_no_session")
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
 
   written <- SEMseeker:::assoc_volcano_plot_inference(.volcano_request("INSTANCE", "MEAN"), folder,
                                                       markers = "DELTARP", dpi = 72)
   expect_length(written, 2L)
-  session_after <- tryCatch(SEMseeker:::core_get_session_info(), error = function(e) NULL)
+  session_after <- tryCatch(SEMseeker:::core_env_get(), error = function(e) NULL)
   expect_true(is.null(session_after) || length(session_after) == 0L || is.null(session_after$result_folder))
 })

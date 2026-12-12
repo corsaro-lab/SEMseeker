@@ -39,11 +39,11 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
                                     signal_thresholds, probe_features,
                                     left_out_ids = character(0)) {
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   start_time <- Sys.time()
-  core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
             " [apb] FRAME ENTERED mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " [sem_analyze_population_bulk] start (vectorized)")
 
   # ---- Step 1: prepare paths and inputs ------------------------------------
@@ -71,7 +71,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
     }
   }
   if (length(all_destinations) > 0L && all(file.exists(all_destinations))) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " [sem_analyze_population_bulk] ALL ", length(all_destinations),
               " destination pivots already exist - skipping bulk pass entirely.")
     return(invisible(NULL))
@@ -152,7 +152,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
                           ON CAST(signal.CHR AS VARCHAR) = thresholds.CHR AND signal.START = thresholds.START AND signal."END" = thresholds."END"',
                          quote_text(signal_pivot_path), thresholds_view)
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " [sem_analyze_population_bulk] joined SIGNAL with thresholds: ",
             length(sample_cols), " sample columns, ",
             n_thr_positions, " positions")
@@ -161,7 +161,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
   for (figure in c("HYPER", "HYPO")) {
     deltas_path <- io_pivot_file_name_parquet("DELTAS", figure, "POSITION", "WHOLE")
     if (file.exists(deltas_path)) {
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " [bulk] DELTAS_", figure, " pivot already exists, skip")
       next
     }
@@ -173,7 +173,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
       paste(floor_at_zero(difference), "AS", quote_name(sample_name))
     }, character(1))
     write_pivot(paste(c(coordinates_sql, deltas_sql), collapse = ", "), signal_join, deltas_path)
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " [bulk] DELTAS_", figure, " written in ",
               round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1), " sec")
   }
@@ -182,7 +182,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
   for (figure in c("HYPER", "HYPO")) {
     mut_path <- io_pivot_file_name_parquet("MUTATIONS", figure, "POSITION", "WHOLE")
     if (file.exists(mut_path)) {
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " [bulk] MUTATIONS_", figure, " pivot already exists, skip")
       next
     }
@@ -192,7 +192,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
       sprintf("CAST(%1$s > 0 AS INTEGER) AS %1$s", quote_name(sample_name)), character(1))
     write_pivot(paste(c('CHR, START, "END"', mutations_sql), collapse = ", "),
                 sprintf("read_parquet(%s)", quote_text(deltas_path)), mut_path)
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " [bulk] MUTATIONS_", figure, " written in ",
               round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1), " sec")
   }
@@ -201,7 +201,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
   for (figure in c("HYPER", "HYPO")) {
     deltar_path <- io_pivot_file_name_parquet("DELTAR", figure, "POSITION", "WHOLE")
     if (file.exists(deltar_path)) {
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " [bulk] DELTAR_", figure, " pivot already exists, skip")
       next
     }
@@ -218,7 +218,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
     deltar_sql <- vapply(sample_cols, function(sample_name)
       sprintf("signal.%1$s / (%2$s) AS %1$s", quote_name(sample_name), range_sql(threshold_pair(sample_name))), character(1))
     write_pivot(paste(c(coordinates_sql, deltar_sql), collapse = ", "), deltas_join, deltar_path)
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " [bulk] DELTAR_", figure, " written in ",
               round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1), " sec")
   }
@@ -237,7 +237,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
   for (figure in c("HYPER", "HYPO")) {
     lesions_path <- io_pivot_file_name_parquet("LESIONS", figure, "POSITION", "WHOLE")
     if (file.exists(lesions_path)) {
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " [bulk] LESIONS_", figure, " pivot already exists, skip")
       next
     }
@@ -290,7 +290,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
       write_pivot("*", joined, lesions_path)
     }
 
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " [bulk] LESIONS_", figure, " written in ",
               round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 2),
               " min (",  length(sample_chunks), " chunks of ",
@@ -315,7 +315,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
 
   end_time <- Sys.time()
   total_min <- round(as.numeric(difftime(end_time, start_time, units = "mins")), 2)
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " [sem_analyze_population_bulk] completed in ", total_min, " min")
   invisible(NULL)
 }

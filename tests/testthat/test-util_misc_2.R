@@ -11,8 +11,8 @@
 #   util_test_match_order_by_rownames()     same-rowname-order of two frames
 #   enrich_find_unique_gene_sets()          per-group unique set-difference
 #   enrich_wrap_it()                        fixed-width string wrapping
-#   .core_blas_info()                       BLAS flavour introspection
-#   .core_warn_blas_single_thread()         one-shot BLAS warning (no-op log)
+#   .core_blas_info_get()                       BLAS flavour introspection
+#   .core_blas_single_thread_warn()         one-shot BLAS warning (no-op log)
 #   .anno_detect_tech_from_anno()           array detection by probe overlap
 #   .anno_pkg_load_table/_probe_ids/_to_df  Illumina anno-package readers
 
@@ -92,11 +92,11 @@ test_that("enrich_wrap_it wraps long strings and leaves short ones intact", {
 })
 
 # ---------------------------------------------------------------------------
-# .core_blas_info / .core_warn_blas_single_thread
+# .core_blas_info_get / .core_blas_single_thread_warn
 # ---------------------------------------------------------------------------
 
-test_that(".core_blas_info returns a coherent BLAS descriptor", {
-  info <- SEMseeker:::.core_blas_info()
+test_that(".core_blas_info_get returns a coherent BLAS descriptor", {
+  info <- SEMseeker:::.core_blas_info_get()
   expect_named(info, c("path", "multi_threaded", "flavor", "is_reference"),
                ignore.order = TRUE)
   expect_type(info$multi_threaded, "logical")
@@ -110,10 +110,10 @@ test_that(".core_blas_info returns a coherent BLAS descriptor", {
   }
 })
 
-test_that(".core_warn_blas_single_thread returns the BLAS info invisibly", {
-  # core_log_event() no-ops without an initialised session, so this is safe.
-  expect_no_error(res <- SEMseeker:::.core_warn_blas_single_thread())
-  expect_equal(res$flavor, SEMseeker:::.core_blas_info()$flavor)
+test_that(".core_blas_single_thread_warn returns the BLAS info invisibly", {
+  # core_log_event_write() no-ops without an initialised session, so this is safe.
+  expect_no_error(res <- SEMseeker:::.core_blas_single_thread_warn())
+  expect_equal(res$flavor, SEMseeker:::.core_blas_info_get()$flavor)
 })
 
 # ---------------------------------------------------------------------------

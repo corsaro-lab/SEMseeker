@@ -32,7 +32,7 @@
 #' @noRd
 sem_coverage_gate <- function(observed_probes, tech = NULL) {
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   if (is.null(tech)) tech <- ssEnv$tech
   tech <- if (is.null(tech)) "" else as.character(tech)
 
@@ -52,7 +52,7 @@ sem_coverage_gate <- function(observed_probes, tech = NULL) {
   tryCatch(
     sem_coverage_analysis(observed_probes, keys = keys_all),
     error = function(e)
-      core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " Coverage charts could not be generated: ",
                 conditionMessage(e))
   )
@@ -64,7 +64,7 @@ sem_coverage_gate <- function(observed_probes, tech = NULL) {
   verdict <- "skipped"
 
   if (coord_tech) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " Coverage gate not applicable to tech '", tech,
               "': positions carry their own coordinates, overlap is 100% by construction.")
     n_covered <- n_input
@@ -73,7 +73,7 @@ sem_coverage_gate <- function(observed_probes, tech = NULL) {
     reference <- tryCatch(anno_probe_features_get("PROBE"),
                           error = function(e) NULL)
     if (is.null(reference) || nrow(reference) == 0) {
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " Coverage gate could not load the probe annotation for tech '",
                 tech, "' / build '", ssEnv$genome_build,
                 "': the gate is not enforced for this run.")
@@ -94,7 +94,7 @@ sem_coverage_gate <- function(observed_probes, tech = NULL) {
     gate             = verdict
   )
 
-  core_log_event("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"),
             " Coverage - input_positions=", n_input,
             " | covered_by_reference=", n_covered,
             " | coverage=", if (is.na(pct)) "NA" else paste0(round(pct, 2), "%"),
@@ -106,7 +106,7 @@ sem_coverage_gate <- function(observed_probes, tech = NULL) {
     sidecar <- io_file_path_build(ssEnv$result_folderData, "coverage_gate", "json")
     writeLines(jsonlite::toJSON(metrics, auto_unbox = TRUE, pretty = TRUE), sidecar)
   }, error = function(e)
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " Coverage sidecar not written: ", conditionMessage(e)))
 
   # ---- (4) verdict ---------------------------------------------------------
@@ -120,7 +120,7 @@ sem_coverage_gate <- function(observed_probes, tech = NULL) {
       "lower the threshold explicitly with coverage_minimum = <value> if a ",
       "partial overlap is expected (e.g. a deliberate cross-technology run)."
     )
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " ", msg)
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " ", msg)
     stop(msg)
   }
 

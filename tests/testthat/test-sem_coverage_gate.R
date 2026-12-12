@@ -20,9 +20,9 @@
 test_that("coverage gate passes and writes its sidecar when the input matches the annotation", {
   tf <- sem_test_folder()
   unlink(tf, recursive = TRUE)
-  SEMseeker:::core_init_env(result_folder = tf, tech = "K850",
+  SEMseeker:::core_env_init(result_folder = tf, tech = "K850",
                             parallel_strategy = "sequential", start_fresh = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE); unlink(tf, recursive = TRUE) },
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE); unlink(tf, recursive = TRUE) },
           add = TRUE)
 
   # real EPIC probe ids from the bundled fixture
@@ -42,9 +42,9 @@ test_that("coverage gate passes and writes its sidecar when the input matches th
 test_that("coverage gate stops the run below threshold AND still leaves the charts behind", {
   tf <- sem_test_folder()
   unlink(tf, recursive = TRUE)
-  SEMseeker:::core_init_env(result_folder = tf, tech = "K850",
+  SEMseeker:::core_env_init(result_folder = tf, tech = "K850",
                             parallel_strategy = "sequential", start_fresh = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE); unlink(tf, recursive = TRUE) },
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE); unlink(tf, recursive = TRUE) },
           add = TRUE)
 
   # identifiers that exist in no manifest: 0% coverage
@@ -66,10 +66,10 @@ test_that("coverage gate stops the run below threshold AND still leaves the char
 test_that("coverage_minimum lowers the bar explicitly for cross-technology runs", {
   tf <- sem_test_folder()
   unlink(tf, recursive = TRUE)
-  SEMseeker:::core_init_env(result_folder = tf, tech = "K850",
+  SEMseeker:::core_env_init(result_folder = tf, tech = "K850",
                             parallel_strategy = "sequential", start_fresh = TRUE,
                             coverage_minimum = 0)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE); unlink(tf, recursive = TRUE) },
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE); unlink(tf, recursive = TRUE) },
           add = TRUE)
 
   observed <- paste0("not_a_probe_", seq_len(300))
@@ -82,10 +82,10 @@ test_that("coverage_minimum lowers the bar explicitly for cross-technology runs"
 test_that("coverage gate is not enforced on coordinate-based technologies", {
   tf <- sem_test_folder()
   unlink(tf, recursive = TRUE)
-  SEMseeker:::core_init_env(result_folder = tf, tech = "LONGREAD",
+  SEMseeker:::core_env_init(result_folder = tf, tech = "LONGREAD",
                             genome_build = "hg38",
                             parallel_strategy = "sequential", start_fresh = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE); unlink(tf, recursive = TRUE) },
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE); unlink(tf, recursive = TRUE) },
           add = TRUE)
 
   observed <- c("1:1000-1001", "1:2000-2001", "2:3000-3001")

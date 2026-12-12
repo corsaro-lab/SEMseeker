@@ -1,18 +1,18 @@
 ## High-line-ROI coverage for previously 0%-covered files.
 ##
 ## Covered:
-##   .core_bulk_model_memory_gate()   pure memory-budget decision (no deps)
+##   .core_bulk_model_memory_check()   pure memory-budget decision (no deps)
 ##   io_plot_file_name()              plot-path assembly (session)
 ##   assoc_results_save()             write inference CSV to canonical path
 ##   util_exploratory_analysis()      end-to-end exploratory report (215 lines)
 ##
 
 # ---------------------------------------------------------------------------
-# .core_bulk_model_memory_gate  (pure)
+# .core_bulk_model_memory_check  (pure)
 # ---------------------------------------------------------------------------
 
-test_that(".core_bulk_model_memory_gate returns a coherent decision + breakdown", {
-  g <- SEMseeker:::.core_bulk_model_memory_gate(n_probes = 1000, n_samples = 10, n_coef = 2)
+test_that(".core_bulk_model_memory_check returns a coherent decision + breakdown", {
+  g <- SEMseeker:::.core_bulk_model_memory_check(n_probes = 1000, n_samples = 10, n_coef = 2)
 
   expect_type(g, "list")
   expect_true(all(c("decision", "y_mat_GB", "lmfit_GB", "mono_peak_GB",
@@ -28,8 +28,8 @@ test_that(".core_bulk_model_memory_gate returns a coherent decision + breakdown"
   expect_equal(g$decision, "monolithic")
 })
 
-test_that(".core_bulk_model_memory_gate escalates away from monolithic when huge", {
-  h <- SEMseeker:::.core_bulk_model_memory_gate(n_probes = 1e8, n_samples = 1000, n_coef = 2)
+test_that(".core_bulk_model_memory_check escalates away from monolithic when huge", {
+  h <- SEMseeker:::.core_bulk_model_memory_check(n_probes = 1e8, n_samples = 1000, n_coef = 2)
   # only assert the escalation when system RAM was actually detected
   if (!is.na(h$total_RAM_GB))
     expect_true(h$decision %in% c("chunked", "abort"))
@@ -42,8 +42,8 @@ test_that(".core_bulk_model_memory_gate escalates away from monolithic when huge
 
 test_that("io_plot_file_name builds a marker/figure plot path", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   detail <- list(
     family_test          = "gaussian",
@@ -68,8 +68,8 @@ test_that("io_plot_file_name builds a marker/figure plot path", {
 
 test_that("assoc_results_save writes a readable inference CSV at the canonical path", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   detail <- list(
     covariates            = "",
@@ -98,7 +98,7 @@ test_that("assoc_results_save writes a readable inference CSV at the canonical p
 
 test_that("util_exploratory_analysis runs end-to-end and writes an exploratory report", {
   tf <- sem_test_folder()
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE); unlink(tf, recursive = TRUE) },
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE); unlink(tf, recursive = TRUE) },
           add = TRUE)
 
   expect_no_error(

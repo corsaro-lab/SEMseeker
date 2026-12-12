@@ -13,7 +13,7 @@
 #   locs <- as.data.frame(get("Locations", envir = env), stringsAsFactors = FALSE)
 
 # The tables of the arrays (.ANNO_PKGS, .ANNO_BUILD, .ANNO_AREAS_FROM_ASSEMBLY)
-# are defined in core_init_env.R, with the assemblies the run accepts.
+# are defined in core_env_init.R, with the assemblies the run accepts.
 
 # Suffix the EPIC v2 manifest appends to every probe id: two letters for the
 # design (T/B top or bottom strand, C/O converted or opposite) and a replicate
@@ -290,7 +290,7 @@ anno_probe_collapse_keys <- function(tech) {
 #' cached, the detection goes on with the human manifests, unless the run
 #' declares mm10 or its ids carry the replicate suffix of the MM285 and EPIC v2
 #' while no human manifest holds half of them: such a matrix may well be
-#' mouse, and the shape heuristic of core_get_meth_tech() would call it EPIC
+#' mouse, and the shape heuristic of core_meth_tech_get() would call it EPIC
 #' v2, so the run stops and names the resource to cache.
 #'
 #' A tie between manifests of the same assembly goes to the first in

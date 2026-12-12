@@ -8,13 +8,13 @@
 .circos_session <- function() {
   folder <- sem_test_folder()
   dir.create(file.path(folder, "Data"), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential",
                             iqrTimes = 3, verbosity = 1)
   folder
 }
 
 .pathfindr_rules <- function() {
-  formats <- as.data.frame(SEMseeker:::core_get_session_info()$key_enrichment_format)
+  formats <- as.data.frame(SEMseeker:::core_env_get()$key_enrichment_format)
   formats[formats$label == "pathfindR", ]
 }
 
@@ -39,10 +39,10 @@
 test_that("the format table says where each enricher keeps its genes", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
-  formats <- as.data.frame(SEMseeker:::core_get_session_info()$key_enrichment_format)
+  formats <- as.data.frame(SEMseeker:::core_env_get()$key_enrichment_format)
   expect_true("column_of_genes" %in% colnames(formats))
   # pathfindR splits its genes across two columns, which is why the field is
   # a list and not a single name.
@@ -56,9 +56,9 @@ test_that("the format table says where each enricher keeps its genes", {
 test_that("an unknown enricher and an undeclared one are both refused, by name", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
-  session <- SEMseeker:::core_get_session_info()
+  session <- SEMseeker:::core_env_get()
 
   expect_error(SEMseeker:::.enrich_rules_for("not_an_enricher", session),
                "unknown enricher")
@@ -96,7 +96,7 @@ test_that("an unknown enricher and an undeclared one are both refused, by name",
 test_that("the gene columns of a report become one row per gene and term", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   pairs <- SEMseeker:::.enrich_circos_pairs_build(.pathfindr_report(),
@@ -114,7 +114,7 @@ test_that("the gene columns of a report become one row per gene and term", {
 test_that("a term selection keeps only what it names, and nothing is NULL", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   one <- SEMseeker:::.enrich_circos_pairs_build(
@@ -129,7 +129,7 @@ test_that("a term selection keeps only what it names, and nothing is NULL", {
 test_that("a declared column absent from the report is a refusal, named", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   report <- .pathfindr_report()
@@ -146,7 +146,7 @@ test_that("a declared column absent from the report is a refusal, named", {
 test_that("each term gets an equal slice and the last one ends at the sector", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   pairs <- SEMseeker:::.enrich_circos_pairs_build(.pathfindr_report(),
@@ -166,7 +166,7 @@ test_that("each term gets an equal slice and the last one ends at the sector", {
 test_that("the terms are laid out in the order of the report, not of a merge", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   pairs <- SEMseeker:::.enrich_circos_pairs_build(.pathfindr_report(),
@@ -185,7 +185,7 @@ test_that("the terms are laid out in the order of the report, not of a merge", {
 test_that("a link joins a gene to its own term, through two merges", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   pairs <- SEMseeker:::.enrich_circos_pairs_build(.pathfindr_report(),
@@ -206,7 +206,7 @@ test_that("a link joins a gene to its own term, through two merges", {
 test_that("a gene with no coordinates loses its link and is counted", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   pairs <- SEMseeker:::.enrich_circos_pairs_build(.pathfindr_report(),
@@ -229,7 +229,7 @@ test_that("a gene with no coordinates loses its link and is counted", {
 test_that("the labels carry both the genes and the terms", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   pairs <- SEMseeker:::.enrich_circos_pairs_build(.pathfindr_report(),
@@ -251,7 +251,7 @@ test_that("the circos is drawn, and the genome build is the one asked for", {
   skip_on_cran()
   skip_if_not_installed("circlize")
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   pairs <- SEMseeker:::.enrich_circos_pairs_build(.pathfindr_report(),
@@ -277,7 +277,7 @@ test_that("the drawing works with no links at all", {
   skip_on_cran()
   skip_if_not_installed("circlize")
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   labels <- data.frame(CHR = "chr1", START = 1e6, END = 1.1e6, LABEL = "BRCA1",
@@ -319,7 +319,7 @@ test_that("the drawing refuses a malformed request before opening a device", {
 test_that("the door writes nothing when no report of that enricher exists", {
   skip_on_cran()
   folder <- .circos_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   inference_details <- data.frame(

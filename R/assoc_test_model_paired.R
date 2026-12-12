@@ -1,6 +1,6 @@
 assoc_test_model_paired <- function (family_test, tempDataFrame, sig.formula,burdenValue,independent_variable , transformation_y, plot , samples_sql_condition="", key)
 {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   res <- data.frame(pvalue=NA)
 
   tempDataFrameOriginal <- tempDataFrame
@@ -12,7 +12,7 @@ assoc_test_model_paired <- function (family_test, tempDataFrame, sig.formula,bur
   pairing_category <- unique(tempDataFrame[,independent_variable])
   if(length(pairing_category)!=2)
   {
-    core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " I skip this test because the pairing variable has more than 2 levels." )
+    core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " I skip this test because the pairing variable has more than 2 levels." )
     return(res)
   }
   first_category <- as.character(pairing_category[1])
@@ -32,7 +32,7 @@ assoc_test_model_paired <- function (family_test, tempDataFrame, sig.formula,bur
   # check ifthere are enough pairs
   if(nrow(tempDataFrame)<2)
   {
-    core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " I skip this test because there are not enough pairs." )
+    core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " I skip this test because there are not enough pairs." )
     return(res)
   }
 

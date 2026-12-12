@@ -6,14 +6,14 @@ assoc_model_polynomial <- function (family_test, tempDataFrame, sig.formula , tr
   marker <- as.character(key$MARKER)
   figure <- as.character(key$FIGURE)
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   # polynomial_degree_partition-partition_percentage
   polynomial_params <- unlist(strsplit(as.character(family_test),"_"))
 
   if(length(polynomial_params)!=3)
   {
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " The polynomial model must have 3 parameters: polynomial followed by degree and partition percentage eg: polynomial_2_1 " )
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " The polynomial model must have 3 parameters: polynomial followed by degree and partition percentage eg: polynomial_2_1 " )
   }
 
   degree <- as.numeric(polynomial_params[2])
@@ -98,7 +98,7 @@ assoc_model_polynomial <- function (family_test, tempDataFrame, sig.formula , tr
   coefficient_columns <- c(ESTIMATE = 1L, STD_ERROR = 2L, PVALUE = 4L)
 
   for (i in seq_len(nrow(coefficients))) {
-    term_name <- core_name_cleaning(rownames(coefficients)[i])
+    term_name <- core_name_clean(rownames(coefficients)[i])
 
     for (what in names(coefficient_columns)) {
       value <- data.frame(coefficients[i, coefficient_columns[[what]]])

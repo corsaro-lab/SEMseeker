@@ -34,21 +34,21 @@ assoc_results_get <- function (inference_detail, marker,
          "The two are different quantities and no default can pick between ",
          "them.", call. = FALSE)
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   resultFolder <- ssEnv$result_folderInference
 
   inferenceFile <- io_inference_file_name(inference_detail, marker, ssEnv$result_folderInference)
 
   if(!file.exists(inferenceFile))
   {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),  " Inference file does not exist: ", inferenceFile)
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),  " Inference file does not exist: ", inferenceFile)
     return(data.frame())
   }
 
 
   results_inference <- utils::read.csv2(inferenceFile, row.names = NULL, header = TRUE, stringsAsFactors = FALSE)
-  colnames(results_inference) <- core_name_cleaning(colnames(results_inference))
-  pvalue_column <- core_name_cleaning(pvalue_column)
+  colnames(results_inference) <- core_name_clean(colnames(results_inference))
+  pvalue_column <- core_name_clean(pvalue_column)
 
   # pvalue_columns in the user setup is a single vector applied to
   # every (inference_detail × marker) combination, but inference CSVs are
@@ -61,7 +61,7 @@ assoc_results_get <- function (inference_detail, marker,
   # enrichment_analysis() just skips this combination and keeps going.
   if((!pvalue_column %in% colnames(results_inference)))
   {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " ", pvalue_column,
               " column does not exist in inference file (skipping): ",
               inferenceFile)
@@ -75,7 +75,7 @@ assoc_results_get <- function (inference_detail, marker,
   # out in full, so the call did nothing - but what it used to do is the reason
   # it does not belong on a read path: it wrote a metrics registry to disk while
   # a consumer was reading. A reader reads.
-  multiple_test_adj <- core_name_cleaning(ssEnv$multiple_test_adj)
+  multiple_test_adj <- core_name_clean(ssEnv$multiple_test_adj)
   # this reader is free - it returns the artefacts the caller asks for.
   # It replaces `subset(DEPTH == 3)`, which said "per instance" through a number
   # whose meaning had to be remembered, with the coordinates that say it.
@@ -155,6 +155,6 @@ assoc_results_get <- function (inference_detail, marker,
 
   results_inference <- assoc_filter_sql(inference_detail$association_results_sql_condition, results_inference)
 
-  core_log_event("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y")," inference file loaded:", inferenceFile)
+  core_log_event_write("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y")," inference file loaded:", inferenceFile)
   return(results_inference)
 }

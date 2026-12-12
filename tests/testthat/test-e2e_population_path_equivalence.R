@@ -81,7 +81,7 @@ test_that("the bulk and the per-sample population paths write the same values", 
   folder_bulk   <- sem_test_folder()
   folder_legacy <- sem_test_folder()
   on.exit({
-    try(SEMseeker:::core_close_env(), silent = TRUE)
+    try(SEMseeker:::core_env_close(), silent = TRUE)
     unlink(c(folder_bulk, folder_legacy), recursive = TRUE)
   }, add = TRUE)
 

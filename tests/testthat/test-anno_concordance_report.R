@@ -23,18 +23,18 @@
 
 # -------------------------------------------------------------------------
 # Per-test setup/teardown: anno_probe_annotation_build() requires an initialised
-# session (ssEnv). Wrap each call in a temp core_init_env()/core_close_env() scope.
+# session (ssEnv). Wrap each call in a temp core_env_init()/core_env_close() scope.
 # -------------------------------------------------------------------------
 .with_session <- function(expr, envir = parent.frame()) {
   tempFolder <- tempfile(pattern = "semseeker_concordance_")
-  SEMseeker:::core_init_env(
+  SEMseeker:::core_env_init(
     result_folder     = tempFolder,
     parallel_strategy = "sequential",
     showprogress      = FALSE,
     verbosity         = 0
   )
   withr::defer({
-    try(SEMseeker:::core_close_env(), silent = TRUE)
+    try(SEMseeker:::core_env_close(), silent = TRUE)
     unlink(tempFolder, recursive = TRUE)
   }, envir = envir)
   force(expr)

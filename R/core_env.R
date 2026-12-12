@@ -1,14 +1,14 @@
 # ---------------------------------------------------------------------------
-# Module-private helpers and tables used by core_init_env()
+# Module-private helpers and tables used by core_env_init()
 #
 # Refactor history:
 # - 2026-05-31 phase 1: collapsed 5 repeated patterns (defaults table,
-#   folders table, .core_log_info, Filter, .core_pop_arg). 223 -> 159 LOC.
+#   folders table, .core_log_info_write, Filter, .core_env_arg_pop). 223 -> 159 LOC.
 # - 2026-05-31 phase 2: extracted 7 setup phases as .init_env_*() helpers.
 #   159 -> ~40 LOC orchestrator; every helper is under the 50-LOC threshold.
 #
 # Behaviour is preserved end-to-end; only the shape changes. Existing
-# tests in test-core_init_env.R, test-core_set_env_variable.R, test-core_log_event.R
+# tests in test-core_env.R, test-core_env-variable.R, test-core_log.R
 # pass without modification.
 # ---------------------------------------------------------------------------
 
@@ -78,7 +78,7 @@
 # subarea. Their order is the order of the composed key (COMBINED).
 .REGION_CLASS_COLS <- c("MARKER", "FIGURE", "AREA", "SUBAREA")
 
-# Per-option defaults applied by .core_apply_defaults().
+# Per-option defaults applied by .core_env_defaults_apply().
 .SS_DEFAULTS <- list(
   verbosity              = list(value = 1),
   q_b_param              = list(value = data.frame("DELTAP_B"=4,"DELTARP_B"=4,"DELTAQ_Q"=4,"DELTARQ_Q"=4)),
@@ -102,7 +102,7 @@
   openai_api_key         = list(value = ""),
   multiple_test_adj      = list(value = "q", choices = c("BY","fdr","BH","bonferroni","q")),
   coverage_minimum       = list(value = 80),      # minimum % of input positions that must be present in the reference annotation; below it sem_coverage_gate() stops the run.
-  bulk_population        = list(value = TRUE),   # vectorized population is the default (no per-sample bed dump). Set FALSE only to core_recover the legacy per-sample loop.
+  bulk_population        = list(value = TRUE),   # vectorized population is the default (no per-sample bed dump). Set FALSE only to core_analysis_recover the legacy per-sample loop.
   memory_limit           = list(value = "50%")   # memory limit of the data engine (DuckDB syntax: "50%", "8GB", "500MiB"). A percentage is of the physical memory, detected by DuckDB on every system; half and not DuckDB's 80% because DuckDB exceeds its limit by up to 130%.
 )
 
@@ -122,28 +122,24 @@
                    "sem_analyze_single_sample_both", "anno_sort_by_chr_and_start",
                    "util_test_match_order", "sem_lesions_get", "sem_mutations_get")
 
-.core_apply_defaults <- function(arguments, defaults) {
+.core_env_defaults_apply <- function(arguments, defaults) {
   for (key in names(defaults)) {
     d <- defaults[[key]]
     if (is.null(d$choices))
-      arguments <- core_set_env_variable(arguments, key, d$value)
+      arguments <- core_env_variable_set(arguments, key, d$value)
     else
-      arguments <- core_set_env_variable(arguments, key, d$value, d$choices)
+      arguments <- core_env_variable_set(arguments, key, d$value, d$choices)
   }
   arguments
 }
 
-.core_log_info <- function(...) {
-  core_log_event("INFO:", format(Sys.time(), "%a %b %d %X %Y"), ...)
-}
-
-.core_pop_arg <- function(args, name, default) {
+.core_env_arg_pop <- function(args, name, default) {
   val <- if (!is.null(args[[name]])) args[[name]] else default
   args[[name]] <- NULL
   list(value = val, args = args)
 }
 
-.core_init_env_silence_warnings <- function() {
+.core_env_init_warnings_silence <- function() {
   PKGs <- c("future","doRNG","doParallel","progressr","data.table","ggplot2","dplyr",
             "readr","readxl","stringr","tidyr","tibble","purrr","ggpubr","ggrepel","ggsci",
             "foreach","VennDiagram")
@@ -151,7 +147,7 @@
   invisible(lapply(PKGs, suppressPackageStartupMessages))
 }
 
-.core_init_env_clean_args <- function(arguments) {
+.core_env_init_args_clean <- function(arguments) {
   if (length(arguments) > 0) {
     arguments <- lapply(arguments, function(x) if (is.character(x)) gsub(" ", "", x) else x)
     arguments <- lapply(arguments, function(x) if (is.character(x)) x[x != ""] else x)
@@ -162,23 +158,6 @@
   arguments
 }
 
-#' Assembly recorded by a result folder
-#'
-#' A result folder works on one assembly for its whole life: the first run
-#' records it in the session, and every position written there is a coordinate
-#' of that assembly.
-#'
-#' @param result_folder a folder that may hold the results of a previous run.
-#' @return The recorded assembly, or \code{NULL} when the folder holds no
-#'   session or the session records none.
-#' @keywords internal
-core_result_folder_genome_build <- function(result_folder) {
-  if (is.null(result_folder) || !core_result_folder_is_own(result_folder))
-    return(NULL)
-  recorded <- readRDS(file.path(result_folder, "Log", "session_info.rds"))$genome_build
-  if (is.null(recorded) || !nzchar(recorded)) NULL else as.character(recorded)
-}
-
 #' Refuse to change the assembly of a result folder
 #'
 #' Runs before the session is opened, so before start_fresh deletes anything:
@@ -186,48 +165,48 @@ core_result_folder_genome_build <- function(result_folder) {
 #' another; another assembly takes another folder.
 #'
 #' @param result_folder the folder the session is opened on.
-#' @param declared_build the genome_build passed to core_init_env(), or
+#' @param declared_build the genome_build passed to core_env_init(), or
 #'   \code{NULL} when none was passed (the recorded one is then kept).
 #' @return Invisibly \code{NULL}; stops on a mismatch.
 #' @keywords internal
-.core_init_env_check_build <- function(result_folder, declared_build) {
-  recorded_build <- core_result_folder_genome_build(result_folder)
+.core_env_init_build_check <- function(result_folder, declared_build) {
+  recorded_build <- core_result_folder_genome_build_get(result_folder)
   if (!is.null(recorded_build) && !is.null(declared_build) && !identical(as.character(declared_build), recorded_build))
     stop("'", result_folder, "' holds results on ", recorded_build, " and keeps that assembly for good; genome_build = '",
          declared_build, "' is refused, start_fresh included. Use a new result folder for ", declared_build, ".", call. = FALSE)
   invisible(NULL)
 }
 
-.core_init_env_bootstrap_session <- function(result_folder, start_fresh) {
+.core_env_init_session_bootstrap <- function(result_folder, start_fresh) {
   if (start_fresh) {
     core_folder_delete(result_folder)
     ssEnv <- list()
   } else if (dir.exists(result_folder)) {
-    ssEnv <- core_get_session_info(result_folder)
+    ssEnv <- core_env_get(result_folder)
   } else {
     ssEnv <- list()
   }
   ssEnv$session_id <- if (is.null(ssEnv$session_id)) 0 else ssEnv$session_id + 1
   ssEnv$session_folder <- io_dir_check_and_create(result_folder, c("Log"))
   ssEnv$seed <- 7658776
-  core_update_session_info(ssEnv)
+  core_env_update(ssEnv)
   ssEnv
 }
 
-.core_init_env_apply_computed_defaults <- function(arguments) {
+.core_env_init_computed_defaults_apply <- function(arguments) {
   original_colors <- c('#b9e192', '#b3c7f7', '#f8b8d0','#f194b8', '#ffefb6', '#cfebb6','#b9ef92')
   original_colors <- rep(original_colors, 2)
-  arguments <- core_set_env_variable(arguments, "color_palette", original_colors)
+  arguments <- core_env_variable_set(arguments, "color_palette", original_colors)
   darker_colors <- grDevices::adjustcolor(original_colors, alpha.f = 0.5)
   darker_colors <- c("blue","red","purple","green","yellow","orange","brown")
-  arguments <- core_set_env_variable(arguments, "color_palette_darker", darker_colors)
-  arguments <- core_set_env_variable(arguments, "cluster_workers", NULL)
+  arguments <- core_env_variable_set(arguments, "color_palette_darker", darker_colors)
+  arguments <- core_env_variable_set(arguments, "cluster_workers", NULL)
   model_metrics <- toupper(as.vector(SEMseeker::metrics_properties$Metric))
-  arguments <- core_set_env_variable(arguments, "model_metrics", model_metrics)
+  arguments <- core_env_variable_set(arguments, "model_metrics", model_metrics)
   arguments
 }
 
-.core_init_env_setup_paths <- function(ssEnv, result_folder) {
+.core_env_init_paths_setup <- function(ssEnv, result_folder) {
   tmp <- tempdir()
   ssEnv$temp_folder   <- paste(tmp, "/semseeker/",
                                stringi::stri_rand_strings(1, 7, pattern = "[A-Za-z0-9]"),
@@ -247,8 +226,8 @@ core_result_folder_genome_build <- function(result_folder) {
 # its own: after a run the caller's output kept going to the log of a finished
 # analysis, and the log file stayed open (R CMD check stops on a connection an
 # example leaves open). The session now stacks its sink on top of any other,
-# remembers that it opened it, and core_close_env() removes exactly that one.
-.core_init_env_setup_log_sink <- function(session_folder) {
+# remembers that it opened it, and core_env_close() removes exactly that one.
+.core_env_init_log_sink_setup <- function(session_folder) {
   if (identical(Sys.getenv("SEMSEEKER_CHILD"), "1")) return(invisible())
   # A nested open moves the log to the new session folder: its own sink is
   # replaced, nobody else's.
@@ -259,28 +238,7 @@ core_result_folder_genome_build <- function(result_folder) {
   invisible()
 }
 
-#' Remove the sink the session opened, and only that one
-#'
-#' The session records the depth of the sink stack right after opening its
-#' sink. It removes its sink only when it is still the top of the stack: a sink
-#' opened afterwards by someone else would otherwise be the one removed, and
-#' their output would go to the session log. Called by
-#' .core_init_env_setup_log_sink() before opening a new one and by
-#' core_close_env().
-#'
-#' @return Invisibly, TRUE when the session's sink was removed.
-#' @keywords internal
-#' @noRd
-.core_log_sink_close <- function() {
-  own_depth <- .pkgglobalenv$log_sink_depth
-  assign("log_sink_depth", NULL, envir = .pkgglobalenv)
-  if (is.null(own_depth) || sink.number() != own_depth)
-    return(invisible(FALSE))
-  sink()
-  invisible(TRUE)
-}
-
-.core_init_env_setup_progress <- function(showprogress) {
+.core_env_init_progress_setup <- function(showprogress) {
   if (!showprogress) return(invisible())
   if (exists("cli", mode = "function", inherits = TRUE)) return(invisible())
   if (testthat::is_testing()) return(invisible())
@@ -292,7 +250,7 @@ core_result_folder_genome_build <- function(result_folder) {
   invisible()
 }
 
-.core_init_env_validate_args <- function(arguments) {
+.core_env_init_args_validate <- function(arguments) {
   arguments <- Filter(function(x) !is.null(x) && !identical(x, character(0)), arguments)
   if (length(arguments) == 0) {
     return(invisible())
@@ -321,7 +279,7 @@ core_result_folder_genome_build <- function(result_folder) {
     parent <- tryCatch(sys.call(-depth), error = function(e) NULL)
     if (is.null(parent)) break
     fn <- tryCatch(deparse(parent[[1]])[1], error = function(e) "")
-    if (!grepl("^(\\.init_env|core_init_env|eval|tryCatch|do\\.call|withCallingHandlers|sys\\.call|local|source|withVisible)", fn)) {
+    if (!grepl("^(\\.init_env|core_env_init|eval|tryCatch|do\\.call|withCallingHandlers|sys\\.call|local|source|withVisible)", fn)) {
       caller <- fn
       break
     }
@@ -335,31 +293,31 @@ core_result_folder_genome_build <- function(result_folder) {
            "newer SEMseeker version."),
     caller, paste(pairs, collapse = "\n  ")
   )
-  .core_log_info(msg)
+  .core_log_info_write(msg)
   stop(msg, call. = FALSE)
 }
 
-.core_init_env_handle_dry_run <- function(ssEnv) {
+.core_env_init_dry_run_handle <- function(ssEnv) {
   knitr::kable(as.data.frame(ssEnv$keys_areas_subareas_markers_figures),
                format = "pipe", caption = "Selection:")
   message(ssEnv$keys_areas_subareas_markers_figures)
   stop("INFO: Dry run is requested. Exiting now.")
 }
 
-.core_init_env_check_kwargs <- function(args) {
+.core_env_init_kwargs_check <- function(args) {
   tryCatch(
     { test_it <- args },
     error = function(cond) {
-      core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " Function's arguments must be passed explicitily !")
-      core_log_event(cond)
+      core_log_event_write(cond)
       stop("Function's arguments must be passed explicitily !")
     }
   )
 }
 
-.core_init_env_log_focus <- function(ssEnv) {
-  .core_log_info(" I will focus on:",
+.core_env_init_focus_log <- function(ssEnv) {
+  .core_log_info_write(" I will focus on:",
             paste(unique(ssEnv$keys_markers_figures$MARKER), collapse = " ", sep = " "),
             " due to ",
             paste(unique(ssEnv$keys_markers_figures$FIGURE), collapse = " ", sep = " "),
@@ -390,7 +348,7 @@ core_result_folder_genome_build <- function(result_folder) {
 #'       \code{"WGBS"}, \code{"LONGREAD"}.
 #'       Required for long-read data because LONGREAD cannot be distinguished from
 #'       WGBS by probe-ID pattern alone.  Example:
-#'       \code{core_init_env(folder, tech = "LONGREAD", genome_build = "hg38")}}
+#'       \code{core_env_init(folder, tech = "LONGREAD", genome_build = "hg38")}}
 #'     \item{\code{memory_limit}}{memory limit of the data engine, in DuckDB
 #'       syntax: \code{"50\%"} (default, half of the physical memory),
 #'       \code{"8GB"}, \code{"500MiB"}. DuckDB can exceed it by up to 130\%,
@@ -399,64 +357,233 @@ core_result_folder_genome_build <- function(result_folder) {
 #'   }
 #'
 #' @return the working ssEnvonment
-core_init_env <- function(result_folder, maxResources = 90, ...) {
+core_env_init <- function(result_folder, maxResources = 90, ...) {
 
-  # First, before anything can attach a package: core_close_env() restores it.
+  # First, before anything can attach a package: core_env_close() restores it.
   .core_search_path_record()
   gc()
-  .core_init_env_check_kwargs(list(...))
+  .core_env_init_kwargs_check(list(...))
   withr::local_options(list(digits = 22))
-  .core_init_env_silence_warnings()
+  .core_env_init_warnings_silence()
 
-  arguments <- .core_init_env_clean_args(list(...))
-  popped       <- .core_pop_arg(arguments, "start_fresh", FALSE)
+  arguments <- .core_env_init_args_clean(list(...))
+  popped       <- .core_env_arg_pop(arguments, "start_fresh", FALSE)
   start_fresh  <- popped$value
   arguments    <- popped$args
-  .core_init_env_check_build(result_folder, arguments[["genome_build"]])
-  ssEnv        <- .core_init_env_bootstrap_session(result_folder, start_fresh)
+  .core_env_init_build_check(result_folder, arguments[["genome_build"]])
+  ssEnv        <- .core_env_init_session_bootstrap(result_folder, start_fresh)
 
-  arguments <- .core_apply_defaults(arguments, .SS_DEFAULTS)
+  arguments <- .core_env_defaults_apply(arguments, .SS_DEFAULTS)
   if (!is.null(ssEnv$openai_api_key) && nzchar(ssEnv$openai_api_key))
     message("SEMseeker: set OPENAI_API_KEY in your environment to enable OpenAI features.")
-  arguments <- .core_init_env_apply_computed_defaults(arguments)
+  arguments <- .core_env_init_computed_defaults_apply(arguments)
 
-  ssEnv     <- core_get_session_info()
-  popped    <- .core_pop_arg(arguments, "dry_run", FALSE)
+  ssEnv     <- core_env_get()
+  popped    <- .core_env_arg_pop(arguments, "dry_run", FALSE)
   dry_run   <- popped$value
   arguments <- popped$args
   if (dry_run) ssEnv$verbosity <- 4
 
-  .core_log_info(" data will saved in this folder:", result_folder)
-  ssEnv <- .core_init_env_setup_paths(ssEnv, result_folder)
-  .core_init_env_setup_log_sink(ssEnv$session_folder)
+  .core_log_info_write(" data will saved in this folder:", result_folder)
+  ssEnv <- .core_env_init_paths_setup(ssEnv, result_folder)
+  .core_env_init_log_sink_setup(ssEnv$session_folder)
 
   arguments <- util_keys_create(ssEnv, arguments)
-  ssEnv     <- core_get_session_info()
+  ssEnv     <- core_env_get()
   ssEnv$functionToExport <- .SS_FN_EXPORT
-  .core_init_env_setup_progress(ssEnv$showprogress)
+  .core_env_init_progress_setup(ssEnv$showprogress)
 
-  arguments <- core_set_env_variable(arguments, "maxResources", maxResources)
-  arguments <- core_set_env_variable(arguments, "parallel_strategy", "sequential")
+  arguments <- core_env_variable_set(arguments, "maxResources", maxResources)
+  arguments <- core_env_variable_set(arguments, "parallel_strategy", "sequential")
 
-  # Flush BEFORE the workers exist, not after. core_set_env_variable() no longer
+  # Flush BEFORE the workers exist, not after. core_env_variable_set() no longer
   # writes to disk on every option (it used to, and that was most of the cost of
   # this function), so the session file is stale at this point; multisession
-  # workers rebuild ssEnv by reading it, and core_parallel_session() is where
+  # workers rebuild ssEnv by reading it, and core_parallel_session_open() is where
   # they are spawned. The final flush at the end of this function is too late
   # for them.
-  core_update_session_info(core_get_session_info())
+  core_env_update(core_env_get())
 
-  core_parallel_session()
-  ssEnv <- core_get_session_info()
+  core_parallel_session_open()
+  ssEnv <- core_env_get()
 
-  .core_init_env_log_focus(ssEnv)
-  .core_init_env_validate_args(arguments)
+  .core_env_init_focus_log(ssEnv)
+  .core_env_init_args_validate(arguments)
   # one-line WARNING when R is linked against a single-thread BLAS.
   # Hot for the batch families (limma_/voom_) - solve()/crossprod()
   # inside lmFit scale ~linearly with cores on Accelerate/OpenBLAS/MKL.
-  .core_warn_blas_single_thread()
-  if (dry_run) .core_init_env_handle_dry_run(ssEnv)
+  .core_blas_single_thread_warn()
+  if (dry_run) .core_env_init_dry_run_handle(ssEnv)
 
-  core_update_session_info(ssEnv)
+  core_env_update(ssEnv)
   return(ssEnv)
+}
+
+core_env_close <- function()
+{
+
+  ssEnv <- tryCatch(core_env_get(), error = function(e) NULL)
+
+  # Closing what is not open is not an error. Once a close empties the session
+  # this becomes reachable, and it is reached often: these tests close in the
+  # body and again from on.exit(), and a caller is entitled to close defensively.
+  if (is.null(ssEnv) || length(ssEnv) == 0L) {
+    .core_search_path_restore()
+    .core_log_sink_close()
+    return(invisible(NULL))
+  }
+
+  if (ssEnv$showprogress)
+    progressr::handlers()
+
+  # build all the folder tree in result_folder
+
+  core_folder_empty_remove(ssEnv$result_folder)
+
+  future::plan( future::sequential)
+  # The packages the parallel loops attached to the caller's session go, now
+  # that no loop can need them, and while the log can still say if one stays.
+  .core_search_path_restore()
+  # Before the temporary folder goes: the data engine spills inside it.
+  io_engine_disconnect()
+  unlink(ssEnv$temp_folder,recursive=TRUE)
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Job Completed !")
+  core_log_event_write("DEBUG: --------------------------------------------------------------")
+  # After the last log line: the sink copies the console to the session log,
+  # and the caller's console must be theirs again once the run is over.
+  .core_log_sink_close()
+
+  # A close that leaves the session in memory closes nothing. The session is what
+  # identifies an analysis, so the next read without a folder would be answered
+  # with this one, and a caller that forgot to initialise would receive a stale
+  # session instead of a failure. Emptied to the same value .onLoad() leaves.
+  #
+  # Last, and not earlier: the two log events above resolve their file through the
+  # session, and core_log_event_write() swallows that lookup error, so emptying before
+  # them would not fail. It would silently stop writing the log.
+  assign("ssEnv", list(), envir = .pkgglobalenv)
+
+  invisible(NULL)
+}
+
+core_env_get <- function(result_folder=NULL)
+{
+
+  # try from environment
+  ssEnv <- .pkgglobalenv$ssEnv
+
+  # When a folder is named, the folder identifies the session. An in-memory
+  # session belonging to a DIFFERENT folder is not a recovery of this one: it is
+  # the previous analysis still standing, and its options would be inherited by
+  # an analysis that never asked for them. That is silent: no message, and the
+  # second analysis runs with the first one's parameters.
+  #
+  # Resuming still works, because resuming means the same folder and the folders
+  # then match. A session whose result_folder is not set yet is left alone: that
+  # is the window inside core_env_init() before the paths are assigned.
+  if (!is.null(result_folder) && !is.null(ssEnv) && length(ssEnv) > 0 &&
+      !is.null(ssEnv$result_folder) &&
+      !.core_folder_is_same(ssEnv$result_folder, result_folder))
+    ssEnv <- NULL
+
+  session_folder <- file.path(result_folder,"/Log/session_info.rds")
+  # try from file
+  # `&&` and not `&`: with no folder named, file.path(NULL, ...) is character(0)
+  # and so is file.exists() of it, so the non-short-circuiting form evaluated to
+  # logical(0) and `if` raised "argument is of length zero" instead of the message
+  # below. That branch was unreachable while a session was always left in memory;
+  # emptying the session on close makes it the ordinary path.
+  if (is.null(ssEnv) | length(ssEnv)==0)
+    if(!is.null(result_folder) && file.exists(session_folder))
+      ssEnv <- readRDS( file.path(session_folder))
+
+  # try from doFuture
+  # if (is.null(ssEnv) | length(ssEnv)==0)
+  #   ssEnv <- getOption("ssEnv")
+
+  if (is.null(ssEnv) | length(ssEnv)==0) {
+    if (!is.null(result_folder))
+      return(list())
+    stop("core_env_get called without result folder!")
+  }
+
+  return(ssEnv)
+
+}
+
+#' Persist the session environment
+#'
+#' Stores ssEnv into `.pkgglobalenv` (in-memory cache, always) and optionally
+#' onto disk as `session_info.rds` and `<YYYY-MM-DD>_session_info.rds` inside
+#' `ssEnv$session_folder`.
+#'
+#' **Hot-path callers (inside foreach loops) MUST pass `save_to_disk = FALSE`**
+#' to avoid hammering the disk with one 15 MB rds write per gene per worker.
+#' The on-disk persistence is meant for end-of-job snapshots, not per-iteration
+#' state syncs: the split exists because per-iteration writes were a
+#' measured performance regression.
+#'
+#' @param ssEnv list. Session environment.
+#' @param save_to_disk logical. If TRUE (default, backward-compatible) writes
+#'   the session to disk as well as in-memory. If FALSE, only updates the
+#'   in-memory cache - fast path for worker bodies inside `foreach \%dorng\%`.
+#'
+#' @return ssEnv, invisibly.
+#' @keywords internal
+core_env_update <- function(ssEnv, save_to_disk = TRUE)
+{
+  if (is.null(ssEnv) | length(ssEnv)==0)
+    stop("DEBUG: I'm STOPPING HERE! You called update session info without ssEnv!")
+
+  # save to environment (always; this is what core_env_get() reads first)
+  assign("ssEnv", ssEnv, envir=.pkgglobalenv)
+
+  if (save_to_disk) {
+    saveRDS(ssEnv, file.path(ssEnv$session_folder,"session_info.rds"))
+    today <- Sys.Date()
+    saveRDS(ssEnv, file.path(ssEnv$session_folder,paste0(today, "_session_info.rds", sep="")))
+  }
+
+  return(ssEnv)
+}
+
+core_env_variable_set <- function(arguments, var_name, var_default_value, check_values=NULL)
+{
+
+
+  ssEnv <- core_env_get()
+  if(is.null(ssEnv[[var_name]]))
+    ssEnv[[var_name]]  <- var_default_value
+
+  if(!is.null(arguments[[var_name]]))
+  {
+    if(any(arguments[[var_name]]=="DEFAULT"))
+      ssEnv[[var_name]]  <- var_default_value
+    else
+      ssEnv[[var_name]]  <- arguments[[var_name]]
+  }
+  # In memory only. This runs once per option, about twenty times per
+  # core_env_init(), and core_env_update() writes the WHOLE session
+  # twice per call. That was ~40 writes of the entire ssEnv per initialisation,
+  # and it is what made core_env_init() take 287 s once the probe annotation had
+  # been built, against 0.8 s before it. The annotation no longer lives in ssEnv,
+  # so the file is small again, but writing it per option was never the right
+  # shape: the caller flushes once, when it is done setting options.
+  core_env_update(ssEnv, save_to_disk = FALSE)
+  core_log_event_write("INFO:",format(Sys.time(), "%a %b %d %X %Y"), " " , var_name ," ",  ssEnv[[var_name]])
+
+  if(!is.null(check_values))
+  {
+    values <- arguments[[var_name]]
+    unknown_options <- values[!values %in% check_values]
+  }
+  else
+  {
+    unknown_options <- NULL
+  }
+
+  # remove from arguments var_name
+  arguments[[var_name]] <- unknown_options
+
+  return(arguments)
 }

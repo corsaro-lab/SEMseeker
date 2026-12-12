@@ -1,9 +1,9 @@
 test_that("sem_analyze_single_sample", {
 
   tempFolder <- sem_test_folder()
-  ssEnv <- SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy, inpute = "mean")
+  ssEnv <- SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy, inpute = "mean")
 
-  tt <- SEMseeker:::core_get_meth_tech(signal_data)
+  tt <- SEMseeker:::core_meth_tech_get(signal_data)
 
   if (!exists("signal_thresholds")) {
     signal_data <- SEMseeker:::sem_inpute_missing_values(signal_data)
@@ -68,6 +68,6 @@ test_that("sem_analyze_single_sample", {
     SEMseeker:::sem_analyze_single_sample_both(sample_detail, "MUTATIONS")
   )
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })

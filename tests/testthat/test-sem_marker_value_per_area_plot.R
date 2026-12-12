@@ -69,8 +69,8 @@ test_that("negative values are drawn where they are, not at zero", {
 
 test_that("the file name carries the coordinates, so two markers cannot collide", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   orig <- SEMseeker:::io_pivot_to_long_format
   unlockBinding("io_pivot_to_long_format", asNamespace("SEMseeker"))
@@ -92,8 +92,8 @@ test_that("the file name carries the coordinates, so two markers cannot collide"
 
 test_that("nothing to draw is a warning and a NULL, not an empty chart", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   orig <- SEMseeker:::io_pivot_to_long_format
   unlockBinding("io_pivot_to_long_format", asNamespace("SEMseeker"))
@@ -120,9 +120,9 @@ test_that("the chart is drawn from a real pivot on disk", {
 
   folder <- sem_test_folder()
   dir.create(file.path(folder, "Data"), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential",
                             iqrTimes = 3, verbosity = 1)
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   pivot_path <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS", "HYPER",

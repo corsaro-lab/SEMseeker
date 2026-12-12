@@ -2,11 +2,11 @@ test_that(" SEMseeker:::sem_sample_group_check", {
 
 
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy, iqrTimes = iqrTimes, inpute="median")
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy, iqrTimes = iqrTimes, inpute="median")
 
   ####################################################################################
 
-  SEMseeker:::core_get_meth_tech(signal_data)
+  SEMseeker:::core_meth_tech_get(signal_data)
 
   ####################################################################################
 
@@ -47,7 +47,7 @@ test_that(" SEMseeker:::sem_sample_group_check", {
 
   # doParallel::stopImplicitCluster()
   # parallel::stopCluster(computationCluster)
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder,recursive = TRUE)
 })
 

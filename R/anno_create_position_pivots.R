@@ -27,7 +27,7 @@
 #' @noRd
 anno_create_position_pivots <- function(population, keys) {
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   # Restrict to base markers - derived markers (DELTAP/DELTARP/DELTAQ/DELTARQ)
   # are built by sem_deltaX_get() post-SEM, not here. LESIONS is treated as a
@@ -89,7 +89,7 @@ anno_create_position_pivots <- function(population, keys) {
 
     } else {
 
-      core_log_event("INFO: ", Sys.time(),
+      core_log_event_write("INFO: ", Sys.time(),
                 " anno_create_position_pivots[", marker, "_", figure,
                 "] stream-merging ", length(bed_paths), " bed file(s)")
 
@@ -122,7 +122,7 @@ anno_create_position_pivots <- function(population, keys) {
 
     file.rename(tmp_filename, pivot_filename)
     if (length(bed_paths) > 0L) unlink(merged_filename)
-    # Sidecar JSON is now materialised by core_ensure_sidecars() at the end of the
+    # Sidecar JSON is now materialised by core_pivot_sidecars_ensure() at the end of the
     # pipeline (single point of responsibility).
     gc(verbose = FALSE)
   }

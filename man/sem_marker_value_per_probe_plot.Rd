@@ -48,7 +48,7 @@ hyper-methylation event, a hypo-methylation event or neither for this sample.
 That function was exported, documented, and could not run. Measured on
 2026-10-04:
 
-* it called `core_init_env()` from inside a chart, asking the session for a
+* it called `core_env_init()` from inside a chart, asking the session for a
   figure named `BOTH`, which the figure vocabulary refuses: the call ended in
   `Unrecognised argument(s) ... figures = BOTH` before anything was read. A
   chart does not re-initialise the session, and this one takes the session as

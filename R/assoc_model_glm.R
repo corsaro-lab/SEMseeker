@@ -17,7 +17,7 @@ assoc_glm_model <- function(family_test, tempDataFrame, sig.formula, transformat
 
   # The plotting branches below read ssEnv$color_palette. The lookup was
   # missing, so every plot = TRUE call died on an unbound ssEnv.
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   area <- as.character(key$AREA)
   subarea <- as.character(key$SUBAREA)
@@ -45,12 +45,12 @@ assoc_glm_model <- function(family_test, tempDataFrame, sig.formula, transformat
     # i <- 1
     p_value <- coefficients[i,4]
     row_name <- rownames(coefficients)[i]
-    pval_name <- core_name_cleaning(paste0(row_name,"_PVALUE",sep=""))
+    pval_name <- core_name_clean(paste0(row_name,"_PVALUE",sep=""))
     p_value <- data.frame(p_value)
     colnames(p_value) <- pval_name
 
     coef_estimate <- data.frame(coef_estimate = coefficients[i,1])
-    colnames(coef_estimate) <- core_name_cleaning(paste0(row_name,"_ESTIMATE",sep=""))
+    colnames(coef_estimate) <- core_name_clean(paste0(row_name,"_ESTIMATE",sep=""))
 
     res <- cbind(res, p_value, coef_estimate)
   }

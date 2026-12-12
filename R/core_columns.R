@@ -1,4 +1,4 @@
-#--- core_service_columns ---------------------------------------------------------
+#--- core_service_columns_get ---------------------------------------------------------
 # The one list of columns that are not data.
 #
 # A pivot or a sample table carries, next to its values, columns that locate or
@@ -15,7 +15,7 @@
 #
 # @return character vector of service column names.
 # @keywords internal
-core_service_columns <- function() {
+core_service_columns_get <- function() {
   c(
     # genomic coordinates
     "CHR", "START", "END",
@@ -35,9 +35,9 @@ core_service_columns <- function() {
 #   covariates of a model, for instance).
 # @return character vector of column names, in the table's order.
 # @keywords internal
-core_data_columns <- function(x, also = character(0)) {
+core_data_columns_get <- function(x, also = character(0)) {
   # colnames(), not names(): names() of a lazy table lists the fields of the
   # query object, not the columns of the table.
   nm <- if (is.character(x)) x else colnames(x)
-  setdiff(nm, c(core_service_columns(), also))
+  setdiff(nm, c(core_service_columns_get(), also))
 }

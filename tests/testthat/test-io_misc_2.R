@@ -152,10 +152,10 @@ test_that("io_signal_figure reports the scale, not an aggregation", {
 test_that("the pivot name carries the aggregation, and the scale for SIGNAL", {
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(tempFolder, recursive = TRUE) }, add = TRUE)
 
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             areas = c("POSITION"), markers = c("MUTATIONS"),
                             start_fresh = TRUE, showprogress = FALSE, verbosity = 1)
 
@@ -198,15 +198,15 @@ test_that("the pivot name carries the aggregation, and the scale for SIGNAL", {
 test_that("the artefact key is injective over the closed vocabularies", {
   tempFolder <- file.path(tempdir(), "test_key_injective")
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(tempFolder, recursive = TRUE) }, add = TRUE)
 
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             start_fresh = TRUE, showprogress = FALSE, verbosity = 1)
 
   # The key is the identity of a row, so two different coordinate tuples must
   # never compose to the same string. It is not obvious that they cannot:
-  # core_name_cleaning() maps every separator to "_", and two vocabularies carry
+  # core_name_clean() maps every separator to "_", and two vocabularies carry
   # an underscore inside their values (N_SHORE and S_SHELF read as two tokens
   # for one coordinate). This is the test that fails loudly the day
   # someone adds a subarea called LOW or a marker called MODE.
@@ -232,10 +232,10 @@ test_that("the artefact key is injective over the closed vocabularies", {
 test_that("every coordinate of the key is required", {
   tempFolder <- file.path(tempdir(), "test_key_required")
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(tempFolder, recursive = TRUE) }, add = TRUE)
 
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             start_fresh = TRUE, showprogress = FALSE, verbosity = 1)
 
   expect_error(
@@ -342,10 +342,10 @@ test_that("a possible request passes silently", {
 test_that("two aggregations of the same artefact are two different numbers", {
   tempFolder <- file.path(tempdir(), "test_two_aggregations")
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(tempFolder, recursive = TRUE) }, add = TRUE)
 
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             start_fresh = TRUE, showprogress = FALSE, verbosity = 1)
 
   # Chosen so mean and median differ, and so neither coincides with the other
@@ -549,10 +549,10 @@ test_that("one estimator serves the three levels, and q falls back to pi0 = 1", 
 test_that("VALUE carries the per-position values, unreduced", {
   tempFolder <- file.path(tempdir(), "test_value_endtoend")
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(tempFolder, recursive = TRUE) }, add = TRUE)
 
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             start_fresh = TRUE, showprogress = FALSE, verbosity = 1)
 
   s1 <- c(0.10, 0.90, 0.50)

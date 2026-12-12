@@ -87,9 +87,9 @@
 # is a derivative of an immutable external resource, identified by technology
 # and genome build, and it is 226 MB.
 #
-# Keeping it in ssEnv made every option set during core_init_env() serialise it
-# again: core_set_env_variable() calls core_update_session_info() per option and
-# that writes the whole session TWICE. Measured: core_init_env() cost 287 s once
+# Keeping it in ssEnv made every option set during core_env_init() serialise it
+# again: core_env_variable_set() calls core_env_update() per option and
+# that writes the whole session TWICE. Measured: core_env_init() cost 287 s once
 # the annotation was built, against 0.8 s before, while a Wilcoxon over the
 # entire fixture costs 1.1 s. Across the 53 test files that call it, that single
 # misplacement was most of the CI's runtime.
@@ -110,7 +110,7 @@
 # ---------------------------------------------------------------------------
 
 .anno_probe_cache_key <- function(tech) {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   build <- if (is.null(ssEnv$genome_build) || !nzchar(ssEnv$genome_build))
     "hg19" else as.character(ssEnv$genome_build)
   paste0(tech, "_", build)
@@ -164,7 +164,7 @@
   payload <- tryCatch(readRDS(f), error = function(e) {
     # A truncated or unreadable cache must not take the run down with it: the
     # annotation can always be rebuilt, it just costs a minute.
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " cached probe annotation at ", f, " could not be read (",
               conditionMessage(e), "); rebuilding.")
     NULL
@@ -178,7 +178,7 @@
   # file with no schema in it was written before the schema was recorded.
   if (!is.list(payload) || is.null(payload$schema) ||
       !identical(payload$schema, schema)) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " cached probe annotation at ", f, " was written for a different ",
               "set of columns; rebuilding.")
     return(NULL)
@@ -203,7 +203,7 @@
     saveRDS(list(schema = schema, data = data), tmp)
     file.rename(tmp, f)
   }, error = function(e)
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " could not cache the probe annotation to ", f, " (",
               conditionMessage(e), "); it will be rebuilt next time."))
   invisible(data)
@@ -242,7 +242,7 @@ anno_probe_annotation_build <- function(tech, force = FALSE) {
     stop("Annotation package '", pkg, "' is required but not installed.\n",
          "Install with: BiocManager::install('", pkg, "')")
 
-  core_log_event("INFO: building probe annotation from '", pkg, "'...")
+  core_log_event_write("INFO: building probe annotation from '", pkg, "'...")
 
   # ---- Read the manifest ----
   # only the coordinates where the areas come from the assembly; the whole
@@ -284,7 +284,7 @@ anno_probe_annotation_build <- function(tech, force = FALSE) {
   # ---- Cache and return ----
   .anno_probe_cache_put(key, anno_df, keep)
 
-  core_log_event("INFO: probe annotation built - ", nrow(anno_df),
+  core_log_event_write("INFO: probe annotation built - ", nrow(anno_df),
             " probes, tech = ", tech, ", cached as ", key)
   return(anno_df)
 }

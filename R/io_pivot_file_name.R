@@ -61,7 +61,7 @@ io_pivot_file_name_parquet <- function(marker, figure, area, subarea,
 #' @noRd
 .io_aggregation_resolve <- function(aggregation, scope, area) {
   if (!is.null(aggregation) && nzchar(as.character(aggregation)[1]))
-    return(core_name_cleaning(as.character(aggregation)[1]))
+    return(core_name_clean(as.character(aggregation)[1]))
 
   if (identical(scope, "INSTANCE") && io_area_is_single_position(area))
     return("VALUE")
@@ -77,7 +77,7 @@ io_pivot_file_name_parquet <- function(marker, figure, area, subarea,
 .io_pivot_path <- function(marker, figure, area, subarea, aggregation, scope,
                            extension, add_gz)
 {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   scope <- io_scope_validate(scope)
 
   # No normalisation of an empty subarea. There is nothing to normalise: the

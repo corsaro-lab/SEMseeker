@@ -69,7 +69,7 @@ util_level_order <- function(values, declared_order = NULL) {
   # request still names, and the request should not have to be edited per subset.
   unobserved <- setdiff(declared, observed)
   if (length(unobserved))
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " independent_variable_order names ", paste(unobserved, collapse = ", "),
               ", absent from this subset: dropped from the order, the rest keeps its sequence.")
 
