@@ -15,9 +15,9 @@ enrich_WebGestalt <- function(study,
   ssEnv <- core_env_get()
   pvalue_column <- core_name_clean(pvalue_column)
   keys <- unique(ssEnv$keys_for_pathway)
-  path <- io_enrichment_folder(inference_detail, "WebGestalt")
+  path <- io_folder_enrichment_get(inference_detail, "WebGestalt")
   tmp <- tempdir()
-  tempFolder <- io_dir_check_and_create(tmp,c("/semseeker/",stringi::stri_rand_strings(1, 7, pattern = "[A-Za-z0-9]")))
+  tempFolder <- io_folder_create(tmp,c("/semseeker/",stringi::stri_rand_strings(1, 7, pattern = "[A-Za-z0-9]")))
 
 
   #check if optional package is installed

@@ -35,9 +35,9 @@ enrich_taxonomies_armonyser <- function(inference_details, result_folder, pvalue
         # id <- 2
         inference_detail <- inference_details[id,]
         if(key_enrichment_format[pt,"type"]=="Pathway")
-          path <- io_enrichment_folder(inference_detail, key_enrichment_format[pt,"label"])
+          path <- io_folder_enrichment_get(inference_detail, key_enrichment_format[pt,"label"])
         else
-          path <- io_enrichment_folder(inference_detail, key_enrichment_format[pt,"label"], base = ssEnv$result_folderPhenotype)
+          path <- io_folder_enrichment_get(inference_detail, key_enrichment_format[pt,"label"], base = ssEnv$result_folderPhenotype)
         family_test <- inference_detail$family_test
         transformation_y <- as.character(inference_detail$transformation_y)
         independent_variable <- inference_detail$independent_variable

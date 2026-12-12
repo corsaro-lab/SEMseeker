@@ -41,8 +41,8 @@ test_that("sem_analyze_population_bulk - synthetic 10x5 produces correct pivots"
 
   # The FIGURE of SIGNAL is the scale of the session, resolved by the same
   # function sem_analyze_population_bulk() uses to look this pivot up.
-  signal_path <- SEMseeker:::io_pivot_file_name_parquet("SIGNAL",
-                                                    SEMseeker:::io_signal_figure(),
+  signal_path <- SEMseeker:::io_file_name_pivot_parquet_compose("SIGNAL",
+                                                    SEMseeker:::io_signal_figure_get(),
                                                     "POSITION", "WHOLE")
   dir.create(dirname(signal_path), recursive = TRUE, showWarnings = FALSE)
   nanoparquet::write_parquet(probe_df, signal_path)
@@ -85,7 +85,7 @@ test_that("sem_analyze_population_bulk - synthetic 10x5 produces correct pivots"
   }
 
   # ---- Verify DELTAS_HYPER ------------------------------------------------
-  deltas_hyper_path <- SEMseeker:::io_pivot_file_name_parquet("DELTAS", "HYPER",
+  deltas_hyper_path <- SEMseeker:::io_file_name_pivot_parquet_compose("DELTAS", "HYPER",
                                                           "POSITION", "WHOLE")
   testthat::expect_true(file.exists(deltas_hyper_path))
 
@@ -100,7 +100,7 @@ test_that("sem_analyze_population_bulk - synthetic 10x5 produces correct pivots"
                          tolerance = 1e-10, ignore_attr = TRUE)
 
   # ---- Verify DELTAS_HYPO ------------------------------------------------
-  deltas_hypo_path <- SEMseeker:::io_pivot_file_name_parquet("DELTAS", "HYPO",
+  deltas_hypo_path <- SEMseeker:::io_file_name_pivot_parquet_compose("DELTAS", "HYPO",
                                                          "POSITION", "WHOLE")
   testthat::expect_true(file.exists(deltas_hypo_path))
 
@@ -111,7 +111,7 @@ test_that("sem_analyze_population_bulk - synthetic 10x5 produces correct pivots"
                          tolerance = 1e-10, ignore_attr = TRUE)
 
   # ---- Verify MUTATIONS_HYPER --------------------------------------------
-  mut_hyper_path <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS", "HYPER",
+  mut_hyper_path <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS", "HYPER",
                                                        "POSITION", "WHOLE")
   testthat::expect_true(file.exists(mut_hyper_path))
 
@@ -121,7 +121,7 @@ test_that("sem_analyze_population_bulk - synthetic 10x5 produces correct pivots"
   testthat::expect_equal(actual_mut, expected_mut, ignore_attr = TRUE)
 
   # ---- Verify DELTAR_HYPER -----------------------------------------------
-  deltar_hyper_path <- SEMseeker:::io_pivot_file_name_parquet("DELTAR", "HYPER",
+  deltar_hyper_path <- SEMseeker:::io_file_name_pivot_parquet_compose("DELTAR", "HYPER",
                                                           "POSITION", "WHOLE")
   testthat::expect_true(file.exists(deltar_hyper_path))
 
@@ -132,7 +132,7 @@ test_that("sem_analyze_population_bulk - synthetic 10x5 produces correct pivots"
                          tolerance = 1e-9, ignore_attr = TRUE)
 
   # ---- Verify LESIONS_HYPER existence + shape ----------------------------
-  les_hyper_path <- SEMseeker:::io_pivot_file_name_parquet("LESIONS", "HYPER",
+  les_hyper_path <- SEMseeker:::io_file_name_pivot_parquet_compose("LESIONS", "HYPER",
                                                        "POSITION", "WHOLE")
   testthat::expect_true(file.exists(les_hyper_path))
 

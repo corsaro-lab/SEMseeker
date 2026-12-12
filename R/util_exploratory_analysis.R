@@ -50,7 +50,7 @@ util_exploratory_analysis_run <- function(categorical_variables,numerical_variab
 
   ssEnv <- core_env_get()
   core_log_event_write("BANNER:", format(Sys.time(), "%a %b %d %X %Y"), " SEMseeker will explore your data for project \n in ", ssEnv$result_folderData)
-  folder_path <- io_dir_check_and_create(ssEnv$result_folderData,paste0("Exploratory_", exploration_phase))
+  folder_path <- io_folder_create(ssEnv$result_folderData,paste0("Exploratory_", exploration_phase))
 
   # remove Sample_Group and unique
   sample_sheet <- io_source_data_get(sample_sheet)
@@ -159,7 +159,7 @@ util_exploratory_analysis_run <- function(categorical_variables,numerical_variab
   file_path <- io_file_path_build(folder_path,c(step,"sample_sheet_report"),"csv")
   sample_sheet_report[sample_sheet_report=="0 (0%)"] <- " "
   write.csv2(sample_sheet_report, file_path, row.names = FALSE)
-  io_save_latex_table(sample_sheet_report, file_path, paste0("Descriptive statistics of the sample sheet ", collapse = " "))
+  io_latex_table_save(sample_sheet_report, file_path, paste0("Descriptive statistics of the sample sheet ", collapse = " "))
 
   # remove columns with all NA
   sample_sheet[, colSums(!is.na(sample_sheet)) > max_missed_sample_sheet * nrow(sample_sheet)]
@@ -281,7 +281,7 @@ util_exploratory_analysis_run <- function(categorical_variables,numerical_variab
       # replace 0 (0%) with null string
       pivot_rel_freq[pivot_rel_freq=="0 (0%)"] <- " "
       write.csv2(pivot_rel_freq, file_path, row.names = FALSE)
-      io_save_latex_table(pivot_rel_freq, file_path, paste0("Descriptive statistics for ",variable,sep=" ", collapse = " "))
+      io_latex_table_save(pivot_rel_freq, file_path, paste0("Descriptive statistics for ",variable,sep=" ", collapse = " "))
     }
 
   if(length(numerical_variables)>0)
@@ -318,7 +318,7 @@ util_exploratory_analysis_run <- function(categorical_variables,numerical_variab
     file_path <- io_file_path_build(folder_path,c(step, "numeric_variable_pivot"),"csv")
     num_res_data[num_res_data=="0 (0%)"] <- " "
     write.csv2(num_res_data, file_path, row.names = FALSE)
-    io_save_latex_table(num_res_data, file_path, "Descriptive statistics for numerioc variables" )
+    io_latex_table_save(num_res_data, file_path, "Descriptive statistics for numerioc variables" )
   }
 
   signal_data <- io_source_data_get(signal_data, TRUE)
@@ -372,7 +372,7 @@ util_exploratory_analysis_run <- function(categorical_variables,numerical_variab
   file_path <- io_file_path_build(folder_path, c(step,"signal_data_report"),"csv")
   signal_data_report[signal_data_report=="0 (0%)"] <- " "
   write.csv2(signal_data_report, file_path, row.names = FALSE)
-  io_save_latex_table(signal_data_report, file_path, "Signal data summary" )
+  io_latex_table_save(signal_data_report, file_path, "Signal data summary" )
 
   step <- step + 1
   rm(signal_data)
@@ -394,7 +394,7 @@ util_exploratory_analysis_run <- function(categorical_variables,numerical_variab
   signal_data <- signal_data[,c("PROBE",colnames(signal_data)[seq_len(ncol(signal_data)-1)])]
   # save cleaned signal data
   file_path <- io_file_path_build(folder_path, c(step,"cleaned_signal_data"),"parquet")
-  io_write_frame_parquet(as.data.frame(signal_data), file_path)
+  io_engine_frame_parquet_write(as.data.frame(signal_data), file_path)
 
   # save cleaned sample_sheet
   sample_sheet <- sample_sheet[sample_sheet[,sample_id_column] %in% colnames(signal_data),]

@@ -102,7 +102,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
   ssEnv <- core_env_get(result_folder)
 
   core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y")," inference files aggregated!")
-  # filename <- io_inference_file_name( inference_detail, "AGGREGATED",ssEnv$result_folderInference,file_extension = "csv",suffix = "", prefix = "")
+  # filename <- io_file_name_inference_compose( inference_detail, "AGGREGATED",ssEnv$result_folderInference,file_extension = "csv",suffix = "", prefix = "")
   # write.csv2(aggregated_study_results, filename, row.names = F)
   # create a file with max of pvalue column for the cross study and mean of statistic parameter
   if(nrow(aggregated_study_results)>0)
@@ -148,8 +148,8 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
       }
       # rename pvalue_column to the original name
       colnames(tt)[colnames(tt) == "alpha"] <- pvalue_column
-      dest_folder <- io_dir_check_and_create(ssEnv$result_folderInference,util_condition_folder_get(inference_detail$areas_sql_condition))
-      filename <- io_inference_file_name(inference_detail, m, dest_folder ,prefix="" )
+      dest_folder <- io_folder_create(ssEnv$result_folderInference,util_condition_folder_get(inference_detail$areas_sql_condition))
+      filename <- io_file_name_inference_compose(inference_detail, m, dest_folder ,prefix="" )
 
       if(file.exists(filename))
       {
@@ -236,12 +236,12 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
     # for (i in seq_along(markers))
     # {
     #   marker <- markers[i]
-    #   filename <- io_inference_file_name(inference_detail, marker,ssEnv$result_folderInference,file_extension = "csv",suffix = "", prefix = "")
+    #   filename <- io_file_name_inference_compose(inference_detail, marker,ssEnv$result_folderInference,file_extension = "csv",suffix = "", prefix = "")
     #   aggregated_study_results_table_marker <- subset(aggregated_study_results_table, MARKER == marker)
     #   aggregated_study_results_table_marker$DEPTH <- 3
     #   write.csv2(aggregated_study_results_table_marker, filename, row.names = F)
     # }
-    filename <- io_inference_file_name(inference_detail, paste0(markers, collapse = "_") ,ssEnv$result_folderInference,file_extension = "csv",suffix = "AGGREGATED", prefix = ifelse(signif,"SIGNIFICANT","NOT_SIGNIFICANT"))
+    filename <- io_file_name_inference_compose(inference_detail, paste0(markers, collapse = "_") ,ssEnv$result_folderInference,file_extension = "csv",suffix = "AGGREGATED", prefix = ifelse(signif,"SIGNIFICANT","NOT_SIGNIFICANT"))
     utils::write.csv2(aggregated_study_results_table, filename, row.names = FALSE)
     core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  aggregated files saved!")
     # for( j in 2:length(studies_to_comb))
@@ -278,7 +278,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
             next
           # 2026-06-09: use shared `util_label_format()` helper.
           categories <- util_label_format(categories)
-          folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("OVERLAPS",util_condition_folder_get(inference_detail$areas_sql_condition)))
+          folder <- io_folder_create(ssEnv$result_folderChart,c("OVERLAPS",util_condition_folder_get(inference_detail$areas_sql_condition)))
           filename <-
             paste(
               folder,  "/",
@@ -373,7 +373,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
           overlaps <- Reduce(intersect, SPLIT)
           if(length(overlaps)>0)
           {
-            filename <- io_inference_file_name(inference_detail, paste(keys[i, ]$AREA, keys[i, ]$SUBAREA, keys[i, ]$MARKER, keys[i, ]$FIGURE , sep="_"),ssEnv$result_folderInference,file_extension = "csv",suffix = "OVERLAPS", prefix = ifelse(signif,"SIGNIFICANT","NOT_SIGNIFICANT"))
+            filename <- io_file_name_inference_compose(inference_detail, paste(keys[i, ]$AREA, keys[i, ]$SUBAREA, keys[i, ]$MARKER, keys[i, ]$FIGURE , sep="_"),ssEnv$result_folderInference,file_extension = "csv",suffix = "OVERLAPS", prefix = ifelse(signif,"SIGNIFICANT","NOT_SIGNIFICANT"))
             overlaps <- data.frame("AREA_OF_TEST" = overlaps)
             utils::write.csv2(overlaps, filename, append = TRUE)
           }

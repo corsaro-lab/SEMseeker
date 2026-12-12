@@ -37,7 +37,7 @@ assoc_results_get <- function (inference_detail, marker,
   ssEnv <- core_env_get()
   resultFolder <- ssEnv$result_folderInference
 
-  inferenceFile <- io_inference_file_name(inference_detail, marker, ssEnv$result_folderInference)
+  inferenceFile <- io_file_name_inference_compose(inference_detail, marker, ssEnv$result_folderInference)
 
   if(!file.exists(inferenceFile))
   {

@@ -108,7 +108,7 @@ Supported \code{input} forms:
     \code{.bedmethyl}) - parsed via \code{\link{io_bedmethyl_read}}.
   \item Data frame with \code{CHR}/\code{START}[\code{/END}] columns
     (WGBS / long-read coordinate format) - normalised via
-    \code{\link{io_normalize_signal_input}}.
+    \code{\link{io_signal_input_normalize}}.
   \item Matrix or data frame with probe-ID rownames (Illumina array) -
     passed through unchanged.
   \item List of any of the above, one element per batch.

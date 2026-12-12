@@ -1,25 +1,25 @@
 # 2026-06-09: contract-level E2E tests for the WGBS / LONGREAD
 # code path. The bulk of SEMseeker's runtime testing has been against
 # Illumina (K27/K450/K850); long-reads exercise a different set of
-# helpers (io_coord_probe_features, tech-aware AREA skip, chunked
+# helpers (io_coord_probe_features_build, tech-aware AREA skip, chunked
 # per-chr lmFit). These tests build SYNTHETIC long-read data and assert
 # the contracts that those helpers must satisfy.
 #
 # Synthetic probe-ID format: "{CHR}_{START}", with CHR carrying NO "chr"
-# prefix (per io_probe_id_to_coord in R/coord_input.R). E.g. "1_10000",
+# prefix (per io_coord_probe_id_parse in R/coord_input.R). E.g. "1_10000",
 # "X_5000".
 
-# ---- io_coord_probe_features round-trip ----------------------------------
+# ---- io_coord_probe_features_build round-trip ----------------------------------
 
-test_that("io_probe_id_to_coord parses synthetic IDs round-trip with io_coord_probe_features", {
+test_that("io_coord_probe_id_parse parses synthetic IDs round-trip with io_coord_probe_features_build", {
   probe_ids <- c("1_10000", "1_20000", "2_30000", "X_5000", "Y_99999")
 
-  coords <- SEMseeker:::io_probe_id_to_coord(probe_ids)
+  coords <- SEMseeker:::io_coord_probe_id_parse(probe_ids)
   expect_equal(coords$CHR,   c("1", "1", "2", "X", "Y"))
   expect_equal(coords$START, c(10000L, 20000L, 30000L, 5000L, 99999L))
   expect_equal(coords$END,   coords$START + 1L)
 
-  pf <- SEMseeker:::io_coord_probe_features(probe_ids)
+  pf <- SEMseeker:::io_coord_probe_features_build(probe_ids)
   expect_equal(pf$PROBE, probe_ids)
   expect_equal(pf$CHR,   coords$CHR)
   expect_equal(pf$START, coords$START)
@@ -101,7 +101,7 @@ test_that("long-read chunking finds every chromosome from the AREA prefix and fi
   design <- cbind(`(Intercept)` = 1, IV_1 = seq_along(sample_names))
 
   fit <- SEMseeker:::assoc_lmfit_chunked_by_chr(
-    SEMseeker:::io_register_frame(pivot_df), sample_names, design, "limma",
+    SEMseeker:::io_engine_frame_register(pivot_df), sample_names, design, "limma",
     key = list(MARKER = "TEST", FIGURE = "MEAN", AREA = "POSITION", SUBAREA = "WHOLE"),
     family_test = "limma_1", probe_features = NULL, tech_is_longread = TRUE)
 

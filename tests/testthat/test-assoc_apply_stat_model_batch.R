@@ -60,15 +60,15 @@
              stringsAsFactors = FALSE)
 }
 
-# Stub io_data_preparation if it's only available inside SEMseeker namespace —
+# Stub io_data_prepare if it's only available inside SEMseeker namespace —
 # we call assoc_apply_stat_model_batch directly with already-prepared input,
-# bypassing io_data_preparation entirely by patching with a pass-through.
+# bypassing io_data_prepare entirely by patching with a pass-through.
 .with_passthrough_data_prep <- function(code) {
-  if (!"io_data_preparation" %in% ls(asNamespace("SEMseeker"))) {
+  if (!"io_data_prepare" %in% ls(asNamespace("SEMseeker"))) {
     return(code)
   }
-  orig <- SEMseeker:::io_data_preparation
-  # io_data_preparation() lost dototal and depth_analysis with the TOTAL
+  orig <- SEMseeker:::io_data_prepare
+  # io_data_prepare() lost dototal and depth_analysis with the TOTAL
   # synthesis they governed.
   # The stub takes ... on purpose. Its job is to hand the frame back untouched,
   # so every argument past that is incidental to it, and spelling them out meant
@@ -84,11 +84,11 @@
          burden_columns = SEMseeker:::core_data_columns_get(
            tempDataFrame, also = c(independent_variable, covariates)))
   }
-  unlockBinding("io_data_preparation", asNamespace("SEMseeker"))
-  assign("io_data_preparation", passthrough, envir = asNamespace("SEMseeker"))
+  unlockBinding("io_data_prepare", asNamespace("SEMseeker"))
+  assign("io_data_prepare", passthrough, envir = asNamespace("SEMseeker"))
   on.exit({
-    assign("io_data_preparation", orig, envir = asNamespace("SEMseeker"))
-    lockBinding("io_data_preparation", asNamespace("SEMseeker"))
+    assign("io_data_prepare", orig, envir = asNamespace("SEMseeker"))
+    lockBinding("io_data_prepare", asNamespace("SEMseeker"))
   }, add = TRUE)
   force(code)
 }

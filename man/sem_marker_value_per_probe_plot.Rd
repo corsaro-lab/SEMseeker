@@ -53,7 +53,7 @@ That function was exported, documented, and could not run. Measured on
   `Unrecognised argument(s) ... figures = BOTH` before anything was read. A
   chart does not re-initialise the session, and this one takes the session as
   it finds it, which removes the failure rather than working around it.
-* past that it read pivots through `io_pivot_file_name()`, the `.csv` variant.
+* past that it read pivots through `io_file_name_pivot_compose()`, the `.csv` variant.
   Nothing in the package has written a CSV pivot since the move to parquet, so
   `file.exists()` was false for every marker, every marker was dropped, and
   the function would have returned having drawn nothing and said nothing.

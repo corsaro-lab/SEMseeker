@@ -6,7 +6,7 @@
 #' samples in \code{population}.
 #'
 #' The new samples are merged from their bed files by
-#' \code{\link{io_stream_merge_bed}}. When the pivot already exists with a
+#' \code{\link{io_bed_stream_merge}}. When the pivot already exists with a
 #' subset of the samples, the new columns join it in one full outer join on
 #' \code{(CHR, START, END)}, so a position found only by the new samples or
 #' only by the old ones keeps its coordinates. Everything runs in the data
@@ -54,11 +54,11 @@ anno_create_position_pivots <- function(population, keys) {
 
     area    <- "POSITION"
     subarea <- "WHOLE"
-    pivot_filename <- io_pivot_file_name_parquet(marker, figure,
+    pivot_filename <- io_file_name_pivot_parquet_compose(marker, figure,
                                                          area, subarea)
 
     # Figure out which samples are still missing from the existing pivot.
-    connection <- io_engine_connection()
+    connection <- io_engine_connection_get()
     pivot_source <- sprintf("read_parquet(%s)", DBI::dbQuoteString(connection, pivot_filename))
     existing_samples <- character(0)
     if (file.exists(pivot_filename))
@@ -70,7 +70,7 @@ anno_create_position_pivots <- function(population, keys) {
     # those that actually exist (some samples have no signal for a given
     # marker/figure → no bedgraph was emitted).
     bed_paths <- vapply(seq_len(nrow(missing_pop)), function(i) {
-      io_bed_file_name(missing_pop$Sample_ID[i],
+      io_file_name_bed_compose(missing_pop$Sample_ID[i],
                                 missing_pop$Sample_Group[i],
                                 marker, figure)
     }, character(1))
@@ -94,7 +94,7 @@ anno_create_position_pivots <- function(population, keys) {
                 "] stream-merging ", length(bed_paths), " bed file(s)")
 
       merged_filename <- tempfile("merged_pivot_", fileext = ".parquet")
-      io_stream_merge_bed(bed_paths, marker, figure, merged_filename)
+      io_bed_stream_merge(bed_paths, marker, figure, merged_filename)
       merged_source <- sprintf("read_parquet(%s)", DBI::dbQuoteString(connection, merged_filename))
       merged_columns <- DBI::dbGetQuery(connection, paste("DESCRIBE SELECT * FROM", merged_source))$column_name
 

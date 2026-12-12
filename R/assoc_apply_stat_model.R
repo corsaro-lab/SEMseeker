@@ -85,7 +85,7 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
   g_end <- ncol(tempDataFrame)
   transformation_x_local <- if (!is.null(inference_detail$transformation_x)) as.character(inference_detail$transformation_x) else "none"
   level_order_local <- if (!is.null(inference_detail$independent_variable_order)) as.character(inference_detail$independent_variable_order) else NULL
-  prepared_data <- io_data_preparation(family_test,transformation_y,tempDataFrame, independent_variable, g_start, g_end, covariates, key, transformation_x = transformation_x_local,
+  prepared_data <- io_data_prepare(family_test,transformation_y,tempDataFrame, independent_variable, g_start, g_end, covariates, key, transformation_x = transformation_x_local,
                                        independent_variable_order = level_order_local)
   # if(ncol(prepared_data$tempDataFrame) != ncol(tempDataFrame))
   #   return(NULL)
@@ -122,7 +122,7 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
   colnames(tempDataFrame) <- safe_cols
 
   cols <- colnames(tempDataFrame)
-  # The burden columns by name, as io_data_preparation() found and checked them,
+  # The burden columns by name, as io_data_prepare() found and checked them,
   # carried over to their R-safe form.
   burden_cols <- unname(safe_cols[match(prepared_data$burden_columns, real_cols)])
   n_burden <- length(burden_cols)
@@ -146,7 +146,7 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
   to_export <- c("cols", "family_test", "covariates", "independent_variable", "tempDataFrame",
     "independent_variable1stLevel", "independent_variable2ndLevel",
     "key", "transformation_y","assoc_exact_pvalue","g_end",
-    "io_data_preparation","apply_stat_model_sig.formula","assoc_quantreg_permutation_model",
+    "io_data_prepare","apply_stat_model_sig.formula","assoc_quantreg_permutation_model",
     "assoc_apply_stat_model_sig_formula", "data_distribution_info", "assoc_glm_model", "assoc_test_model", "assoc_test_model_paired", "Breusch_Pagan_pvalue",
     "progress_bar","progression_index", "progression", "progressor_uuid", "owner_session_uuid", "trace","signal_values","ssEnv","g_start",
     "assoc_execute_model", "assoc_is_family_dicotomic", "core_log_event_write","mediate","mediation","core_env_get","core_env_update", "samples_sql_condition",

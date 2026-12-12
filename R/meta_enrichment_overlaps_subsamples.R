@@ -86,7 +86,7 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
           {
             inference_detail <- inference_details[i,]
             enrich_phenotype_analysis_name <- enrich_phenotype_analysis_name(inference_detail, localKeys[a,],prefix ="", suffix= signal_suffixes[s] , association_pvalue_column, ssEnv$alpha, significance)
-            path <- io_dir_check_and_create(ssEnv$result_folderEnrichment,c(enrichment_package, util_condition_folder_get(inference_detail$areas_sql_condition), util_condition_folder_get(inference_detail$samples_sql_condition), util_condition_folder_get(association_results_sql_condition)))
+            path <- io_folder_create(ssEnv$result_folderEnrichment,c(enrichment_package, util_condition_folder_get(inference_detail$areas_sql_condition), util_condition_folder_get(inference_detail$samples_sql_condition), util_condition_folder_get(association_results_sql_condition)))
             pathway_report_path <- io_file_path_build(path,enrich_phenotype_analysis_name,"csv")
             if(file.exists(pathway_report_path))
             {
@@ -156,7 +156,7 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
           if(length(categories)<2)
             next
 
-          dest_folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("PATHWAYS_CROSS_SAMPLE_ANALYSIS",association_results_sql_condition,
+          dest_folder <- io_folder_create(ssEnv$result_folderChart,c("PATHWAYS_CROSS_SAMPLE_ANALYSIS",association_results_sql_condition,
             core_name_clean(enrichment_package),core_name_clean(pathways_sql_selection),core_name_clean(samples_sql_folder)))
           filename <-
             paste(
@@ -210,13 +210,13 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
 
           core_log_event_write("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y"),"  venn diagram completed !")
 
-          dest_folder <- io_dir_check_and_create(ssEnv$result_folderEnrichment,c("PATHWAYS_CROSS_SAMPLE_ANALYSIS",association_results_sql_condition,
+          dest_folder <- io_folder_create(ssEnv$result_folderEnrichment,c("PATHWAYS_CROSS_SAMPLE_ANALYSIS",association_results_sql_condition,
             core_name_clean(enrichment_package),core_name_clean(pathways_sql_selection),core_name_clean(samples_sql_folder)))
           inference_detail$samples_sql_condition <- ""
           overlaps <- Reduce(intersect, SPLIT)
           if(length(overlaps)>0)
           {
-            filename <- io_inference_file_name(inference_detail, paste(keys[i, ]$AREA, keys[i, ]$SUBAREA, keys[i, ]$MARKER, keys[i, ]$FIGURE , sep="_"),dest_folder,file_extension = "csv",suffix = "OVERLAPS", prefix = "")
+            filename <- io_file_name_inference_compose(inference_detail, paste(keys[i, ]$AREA, keys[i, ]$SUBAREA, keys[i, ]$MARKER, keys[i, ]$FIGURE , sep="_"),dest_folder,file_extension = "csv",suffix = "OVERLAPS", prefix = "")
             overlaps <- data.frame(overlaps)
             colnames(overlaps) <- column_of_id
             overlaps <- merge(overlaps, pathway_results, by = column_of_id)
@@ -226,7 +226,7 @@ meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_s
           # create a pivot table
           if (length(categories) > 1)
           {
-            filename <- io_inference_file_name(inference_detail, paste(keys[i, ]$AREA, keys[i, ]$SUBAREA, keys[i, ]$MARKER, keys[i, ]$FIGURE , sep="_"),dest_folder,file_extension = "csv",suffix = "PIVOT", prefix = "")
+            filename <- io_file_name_inference_compose(inference_detail, paste(keys[i, ]$AREA, keys[i, ]$SUBAREA, keys[i, ]$MARKER, keys[i, ]$FIGURE , sep="_"),dest_folder,file_extension = "csv",suffix = "PIVOT", prefix = "")
             # Create a simple pivot table
             # Columns named as strings: the count column dplyr::count() adds is
             # "n", and naming it here rather than reading a bare n keeps the

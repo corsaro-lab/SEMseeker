@@ -56,7 +56,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
   # 2026-06-09: EARLY-RETURN if every destination pivot already
   # exists. The per-figure skip checks further down inside this function
   # do guard the actual compute, but the SETUP between [start] and the
-  # first per-figure block - io_read_pivot SIGNAL + collect_schema(4014
+  # first per-figure block - io_pivot_read SIGNAL + collect_schema(4014
   # cols) + with_columns(cast Categorical→String) + lazy join - still
   # runs every call. On ewas-scale (367k × 4013) that setup alone
   # peaked ~30 GB R+Polars even in pure-resume mode (v25/v26/v27/v28
@@ -67,7 +67,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
   for (marker in c("DELTAS", "DELTAR", "MUTATIONS", "LESIONS")) {
     for (figure in c("HYPER", "HYPO")) {
       all_destinations <- c(all_destinations,
-        io_pivot_file_name_parquet(marker, figure, "POSITION", "WHOLE"))
+        io_file_name_pivot_parquet_compose(marker, figure, "POSITION", "WHOLE"))
     }
   }
   if (length(all_destinations) > 0L && all(file.exists(all_destinations))) {
@@ -77,7 +77,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
     return(invisible(NULL))
   }
 
-  signal_pivot_path <- io_pivot_file_name_parquet("SIGNAL", io_signal_figure(), "POSITION", "WHOLE")
+  signal_pivot_path <- io_file_name_pivot_parquet_compose("SIGNAL", io_signal_figure_get(), "POSITION", "WHOLE")
   if (!file.exists(signal_pivot_path)) {
     stop("[sem_analyze_population_bulk] SIGNAL POSITION pivot mancante: ",
          signal_pivot_path,
@@ -86,7 +86,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
 
   # The thresholds join the signal on the coordinates, as a view of the data
   # engine. CHR as text and START/END as integers, the types of the pivot.
-  connection <- io_engine_connection()
+  connection <- io_engine_connection_get()
   thresholds_view <- paste0("thresholds_", gsub("[^A-Za-z0-9]", "", basename(tempfile(""))))
   # The common thresholds are .HIGH and .LOW; a left-out sample has its own
   # pair, .HIGH_<i> and .LOW_<i>, i its position in left_out_ids. Each sample
@@ -159,7 +159,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
 
   # ---- Step 2: DELTAS_HYPER, DELTAS_HYPO bulk -----------------------------
   for (figure in c("HYPER", "HYPO")) {
-    deltas_path <- io_pivot_file_name_parquet("DELTAS", figure, "POSITION", "WHOLE")
+    deltas_path <- io_file_name_pivot_parquet_compose("DELTAS", figure, "POSITION", "WHOLE")
     if (file.exists(deltas_path)) {
       core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " [bulk] DELTAS_", figure, " pivot already exists, skip")
@@ -180,14 +180,14 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
 
   # ---- Step 3: MUTATIONS_{HYPER,HYPO} bulk = (DELTAS > 0) as INTEGER -----
   for (figure in c("HYPER", "HYPO")) {
-    mut_path <- io_pivot_file_name_parquet("MUTATIONS", figure, "POSITION", "WHOLE")
+    mut_path <- io_file_name_pivot_parquet_compose("MUTATIONS", figure, "POSITION", "WHOLE")
     if (file.exists(mut_path)) {
       core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " [bulk] MUTATIONS_", figure, " pivot already exists, skip")
       next
     }
     t0 <- Sys.time()
-    deltas_path <- io_pivot_file_name_parquet("DELTAS", figure, "POSITION", "WHOLE")
+    deltas_path <- io_file_name_pivot_parquet_compose("DELTAS", figure, "POSITION", "WHOLE")
     mutations_sql <- vapply(sample_cols, function(sample_name)
       sprintf("CAST(%1$s > 0 AS INTEGER) AS %1$s", quote_name(sample_name)), character(1))
     write_pivot(paste(c('CHR, START, "END"', mutations_sql), collapse = ", "),
@@ -199,14 +199,14 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
 
   # ---- Step 4: DELTAR_{HYPER,HYPO} bulk = DELTAS / (high - low) ----------
   for (figure in c("HYPER", "HYPO")) {
-    deltar_path <- io_pivot_file_name_parquet("DELTAR", figure, "POSITION", "WHOLE")
+    deltar_path <- io_file_name_pivot_parquet_compose("DELTAR", figure, "POSITION", "WHOLE")
     if (file.exists(deltar_path)) {
       core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " [bulk] DELTAR_", figure, " pivot already exists, skip")
       next
     }
     t0 <- Sys.time()
-    deltas_path <- io_pivot_file_name_parquet("DELTAS", figure, "POSITION", "WHOLE")
+    deltas_path <- io_file_name_pivot_parquet_compose("DELTAS", figure, "POSITION", "WHOLE")
     deltas_join <- sprintf('read_parquet(%s) AS signal JOIN %s AS thresholds
                             ON CAST(signal.CHR AS VARCHAR) = thresholds.CHR AND signal.START = thresholds.START AND signal."END" = thresholds."END"',
                            quote_text(deltas_path), thresholds_view)
@@ -235,14 +235,14 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
   CHUNK_SAMPLES  <- 200L  # gruppi di sample per limitare RAM
 
   for (figure in c("HYPER", "HYPO")) {
-    lesions_path <- io_pivot_file_name_parquet("LESIONS", figure, "POSITION", "WHOLE")
+    lesions_path <- io_file_name_pivot_parquet_compose("LESIONS", figure, "POSITION", "WHOLE")
     if (file.exists(lesions_path)) {
       core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " [bulk] LESIONS_", figure, " pivot already exists, skip")
       next
     }
     t0 <- Sys.time()
-    mut_path <- io_pivot_file_name_parquet("MUTATIONS", figure, "POSITION", "WHOLE")
+    mut_path <- io_file_name_pivot_parquet_compose("MUTATIONS", figure, "POSITION", "WHOLE")
 
     sample_chunks <- split(sample_cols,
                           ceiling(seq_along(sample_cols) / CHUNK_SAMPLES))
@@ -274,7 +274,7 @@ sem_analyze_population_bulk <- function(signal_data, sample_sheet,
         stringsAsFactors = FALSE
       )
       chunk_file <- file.path(tmp_dir, sprintf("%03d.parquet", ci))
-      io_write_frame_parquet(les_df, chunk_file)
+      io_engine_frame_parquet_write(les_df, chunk_file)
       rm(mut_df, les_mat, les_df); invisible(gc(verbose = FALSE))
     }
 

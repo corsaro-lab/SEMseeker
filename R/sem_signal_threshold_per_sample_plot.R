@@ -69,7 +69,7 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
     on.exit(core_env_close(), add = TRUE)
   ssEnv <- core_env_get()
 
-  chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
+  chart_folder <- io_folder_create(ssEnv$result_folderChart,
                                           "SIGNAL_THRESHOLD_PER_SAMPLE")
   filename <- io_file_path_build(
     chart_folder,
@@ -82,7 +82,7 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
     return(invisible(filename))
   }
 
-  signal <- .sem_probe_row_get("SIGNAL", io_signal_figure(), probe,
+  signal <- .sem_probe_row_get("SIGNAL", io_signal_figure_get(), probe,
                                samples_selection)
   if (is.null(signal)) {
     core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
@@ -126,7 +126,7 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
 
   thresholds <- thresholds_read$thresholds
   # The thresholds are indexed by coordinates, like every other result.
-  position <- io_probe_id_to_coord(probe)
+  position <- io_coord_probe_id_parse(probe)
   row_index <- which(as.character(thresholds$CHR) == position$CHR & as.integer(thresholds$START) == position$START)
   if (length(row_index) == 0L)
     return(NULL)

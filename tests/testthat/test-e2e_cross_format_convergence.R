@@ -150,7 +150,7 @@ test_that("array, WGBS bedmethyl and LONGREAD bedmethyl produce convergent SEM c
   ## Quantization-tolerant convergence: WGBS and LONGREAD row counts must be
   ## within ±50 % of the array baseline (depth=30 → ~3 % beta quantization).
   pivot_rows <- function(path) {
-    tryCatch(nrow(SEMseeker:::io_read_parquet_frame(path)), error = function(e) 0L)
+    tryCatch(nrow(SEMseeker:::io_engine_parquet_read(path)), error = function(e) 0L)
   }
   n_array <- pivot_rows(file.path(out_array, mut_pivot_rel))
   n_wgbs  <- pivot_rows(file.path(out_wgbs,  mut_pivot_rel))

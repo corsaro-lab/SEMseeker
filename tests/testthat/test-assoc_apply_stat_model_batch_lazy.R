@@ -33,7 +33,7 @@ test_that("area_to_remove drops the areas already done and keeps the others in o
   fixture <- batch_lazy_fixture()
   area_to_remove <- c("A1BG", "B2M")
   result <- SEMseeker:::assoc_apply_stat_model_batch_lazy(
-    pivot_lazy = SEMseeker:::io_register_frame(fixture$pivot), sample_sheet = fixture$sample_sheet,
+    pivot_lazy = SEMseeker:::io_engine_frame_register(fixture$pivot), sample_sheet = fixture$sample_sheet,
     family_test = "limma_1", key = batch_lazy_key, transformation_y = "none",
     independent_variable = "AGE", area_to_remove = area_to_remove)
   expect_equal(result$AREA_OF_TEST, setdiff(rownames(fixture$values), area_to_remove))
@@ -43,7 +43,7 @@ test_that("the batch fit equals limma on the same matrix", {
   skip_if_not_installed("limma")
   fixture <- batch_lazy_fixture()
   result <- SEMseeker:::assoc_apply_stat_model_batch_lazy(
-    pivot_lazy = SEMseeker:::io_register_frame(fixture$pivot), sample_sheet = fixture$sample_sheet,
+    pivot_lazy = SEMseeker:::io_engine_frame_register(fixture$pivot), sample_sheet = fixture$sample_sheet,
     family_test = "limma_1", key = batch_lazy_key, transformation_y = "none",
     independent_variable = "AGE")
   design <- cbind(`(Intercept)` = 1, AGE = fixture$sample_sheet$AGE)
@@ -56,7 +56,7 @@ test_that("nothing left after the resume filter returns NULL", {
   skip_if_not_installed("limma")
   fixture <- batch_lazy_fixture()
   result <- SEMseeker:::assoc_apply_stat_model_batch_lazy(
-    pivot_lazy = SEMseeker:::io_register_frame(fixture$pivot), sample_sheet = fixture$sample_sheet,
+    pivot_lazy = SEMseeker:::io_engine_frame_register(fixture$pivot), sample_sheet = fixture$sample_sheet,
     family_test = "limma_1", key = batch_lazy_key, transformation_y = "none",
     independent_variable = "AGE", area_to_remove = rownames(fixture$values))
   expect_null(result)

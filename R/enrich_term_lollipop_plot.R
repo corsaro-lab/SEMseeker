@@ -110,7 +110,7 @@ enrich_term_lollipop_plot <- function(enricher, inference_details,
         pvalue_column, ssEnv$alpha, significance)
 
       report_path <- io_file_path_build(
-        io_enrichment_folder(inference_detail, enricher), analysis_name, "csv")
+        io_folder_enrichment_get(inference_detail, enricher), analysis_name, "csv")
       if (!file.exists(report_path))
         next
 
@@ -120,7 +120,7 @@ enrich_term_lollipop_plot <- function(enricher, inference_details,
       if (is.null(canonical))
         next
 
-      chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
+      chart_folder <- io_folder_create(ssEnv$result_folderChart,
                                               c("TERM_LOLLIPOP", enricher))
 
       for (category in unique(as.character(canonical$SS_CATEGORY))) {

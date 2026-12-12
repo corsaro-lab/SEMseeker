@@ -190,7 +190,7 @@ test_that("the collapsed burden is restricted to its own region class", {
   # measurement that was wrong, it returned the whole array for every class,
   # and it is deterministic, so it can be asserted strictly.
   mask_size <- function(area, subarea) {
-    m <- SEMseeker:::.io_pivot_masked_lazy("MUTATIONS", "HYPER", "SAMPLE", area, subarea)
+    m <- SEMseeker:::.io_pivot_masked_lazy_build("MUTATIONS", "HYPER", "SAMPLE", area, subarea)
     if (is.null(m)) return(NA_integer_)
     nrow(as.data.frame(dplyr::collect(m$lazy)))
   }
@@ -205,7 +205,7 @@ test_that("the collapsed burden is restricted to its own region class", {
 
   # and the burdens that follow from those masks, per sample
   burden <- function(area, subarea) {
-    p <- SEMseeker:::io_read_pivot("MUTATIONS", "HYPER", area, subarea,
+    p <- SEMseeker:::io_pivot_read("MUTATIONS", "HYPER", area, subarea,
                                    aggregation = "SUM", scope = "SAMPLE")
     skip_if(is.null(p), paste("collapsed artefact missing for", area, subarea))
     df <- as.data.frame(dplyr::collect(p))

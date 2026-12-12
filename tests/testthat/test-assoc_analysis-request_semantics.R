@@ -69,7 +69,7 @@ test_that("a retired column is named as retired, not guessed at as a typo", {
 # ---------------------------------------------------------------------------
 
 test_that("distinct coordinate tuples never compose the same artefact key", {
-  # io_artefact_key() is the ONLY compositor of the six-coordinate name, and the
+  # io_artefact_key_compose() is the ONLY compositor of the six-coordinate name, and the
   # name is what a pivot file is called. If two distinct tuples composed the
   # same string, one artefact would silently overwrite the other and the second
   # analysis would read the first one's numbers.
@@ -94,7 +94,7 @@ test_that("distinct coordinate tuples never compose the same artefact key", {
   expect_gt(nrow(mf), 1)
 
   grid <- expand.grid(row_r = seq_len(nrow(regions)), row_m = seq_len(nrow(mf)),
-                      SCOPE = SEMseeker:::io_scope_vocabulary(),
+                      SCOPE = SEMseeker:::io_scope_vocabulary_get(),
                       AGGREGATION = SEMseeker:::util_aggregation_vocabulary_get(),
                       stringsAsFactors = FALSE)
   tuples <- data.frame(
@@ -107,7 +107,7 @@ test_that("distinct coordinate tuples never compose the same artefact key", {
     stringsAsFactors = FALSE)
 
   keys <- vapply(seq_len(nrow(tuples)), function(i)
-    SEMseeker:::io_artefact_key(tuples$MARKER[i], tuples$FIGURE[i], tuples$SCOPE[i],
+    SEMseeker:::io_artefact_key_compose(tuples$MARKER[i], tuples$FIGURE[i], tuples$SCOPE[i],
                                 tuples$AREA[i], tuples$SUBAREA[i], tuples$AGGREGATION[i]),
     character(1))
 
@@ -123,14 +123,14 @@ test_that("every coordinate is load-bearing: dropping one changes the key", {
   # artefact that omits a different one.
   base <- list(marker = "MUTATIONS", figure = "HYPER", scope = "SAMPLE",
                area = "GENE", subarea = "TSS1500", aggregation = "SUM")
-  ref  <- do.call(SEMseeker:::io_artefact_key, base)
+  ref  <- do.call(SEMseeker:::io_artefact_key_compose, base)
 
   alt <- list(marker = "LESIONS", figure = "HYPO", scope = "INSTANCE",
               area = "ISLAND", subarea = "WHOLE", aggregation = "MEAN")
   for (coord in names(base)) {
     changed <- base
     changed[[coord]] <- alt[[coord]]
-    expect_false(identical(ref, do.call(SEMseeker:::io_artefact_key, changed)),
+    expect_false(identical(ref, do.call(SEMseeker:::io_artefact_key_compose, changed)),
                  info = paste("changing", coord, "left the key unchanged"))
   }
 })
@@ -225,7 +225,7 @@ test_that("no two (region class, aggregation) pairs answer with the same numbers
   answers <- list()
   labels  <- character(0)
   for (cl in classes) for (ag in aggs) {
-    p <- SEMseeker:::io_read_pivot("MUTATIONS", "HYPER", cl[1], cl[2],
+    p <- SEMseeker:::io_pivot_read("MUTATIONS", "HYPER", cl[1], cl[2],
                                    aggregation = ag, scope = "SAMPLE")
     skip_if(is.null(p), paste("artefact unavailable:", cl[1], cl[2], ag))
     df <- as.data.frame(dplyr::collect(p))

@@ -14,7 +14,7 @@ sem_cluster_analysis <- function(cluster_variables,ellipsis=TRUE, sql_sample_sel
 
   if(start_fresh)
     core_folder_delete(ssEnv$result_folderInference, result_folder = result_folder)
-  io_dir_check_and_create(ssEnv$result_folderInference,c())
+  io_folder_create(ssEnv$result_folderInference,c())
   localKeys <- ssEnv$keys_areas_subareas_markers_figures
 
   localKeys <- localKeys[localKeys$AREA != "POSITION", ]
@@ -44,7 +44,7 @@ sem_cluster_analysis <- function(cluster_variables,ellipsis=TRUE, sql_sample_sel
     for ( k in seq_len(nrow(localKeys)))
     {
       key <- localKeys[k,]
-      chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart, c("CLUSTER_ANALYSIS", core_name_clean(sql_sample_selection)))
+      chart_folder <- io_folder_create(ssEnv$result_folderChart, c("CLUSTER_ANALYSIS", core_name_clean(sql_sample_selection)))
       plot_filename <- io_file_path_build(baseFolder = chart_folder,
         detailsFilename = c(key$MARKER, key$FIGURE, key$AREA, key$SUBAREA, cluster_variable_name), extension = ssEnv$plot_format )
 
@@ -52,7 +52,7 @@ sem_cluster_analysis <- function(cluster_variables,ellipsis=TRUE, sql_sample_sel
         next
 
       # read via unified dispatcher.
-      pivot_lazy <- io_read_pivot(key$MARKER, key$FIGURE, key$AREA, key$SUBAREA)
+      pivot_lazy <- io_pivot_read(key$MARKER, key$FIGURE, key$AREA, key$SUBAREA)
       if (is.null(pivot_lazy))
         next
       pivot_data <- as.data.frame(dplyr::collect(pivot_lazy))

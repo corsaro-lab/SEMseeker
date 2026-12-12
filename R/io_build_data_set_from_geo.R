@@ -55,7 +55,7 @@ io_build_data_set_from_geo <-  function(GEOgse, downloadFiles = 0,result_folder,
     )
 
 
-    io_dir_check_and_create(result_folder,"/")
+    io_folder_create(result_folder,"/")
     if(downloadFiles==0)
       downloadFiles <- nrow(samplesheet)
 

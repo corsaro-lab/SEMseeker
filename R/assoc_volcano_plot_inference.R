@@ -1,6 +1,6 @@
 # The marker an inference file name begins with.
 #
-# io_inference_file_name() composes the name as the marker, then the independent
+# io_file_name_inference_compose() composes the name as the marker, then the independent
 # variable, the transformation and the family, so the marker is the leading token.
 #
 # This was read as the part before "_DEPTH_" until the taxonomy stopped saying the
@@ -186,7 +186,7 @@ assoc_volcano_plot_inference <- function(inference_detail,
   covariates_dummy <- covariates_dummy[!is.na(covariates_dummy)]
 
   inference_folder <- file.path(result_folder, "Inference")
-  chart_folder     <- io_dir_check_and_create(file.path(result_folder, "Chart"),
+  chart_folder     <- io_folder_create(file.path(result_folder, "Chart"),
                                             c("VOLCANO"))
 
   # If markers not supplied, scan Inference/ for CSVs that match the
@@ -217,11 +217,11 @@ assoc_volcano_plot_inference <- function(inference_detail,
     # mirrors what `association_analysis()` wrote (handles covariates_dummy
     # split-by-"+", dummy/pca tokens, samples_sql_condition subfolder).
     csv_path <- tryCatch(
-      io_inference_file_name(inference_detail, marker, inference_folder,
+      io_file_name_inference_compose(inference_detail, marker, inference_folder,
                           file_extension = "csv"),
       error = function(e) {
         core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
-                  " assoc_volcano_plot_inference: io_inference_file_name failed for ",
+                  " assoc_volcano_plot_inference: io_file_name_inference_compose failed for ",
                   marker, ": ", conditionMessage(e),
                   " - falling back to manual list.files() scan.")
         NULL

@@ -46,7 +46,7 @@ meta_association_replication <- function(inference_details_origin, inference_det
 
     marker <- markers[a]
 
-    inference_filename <- io_inference_file_name(inference_detail = inference_details, folder = ssEnv$result_folderInference, marker = marker, file_extension = "csv")
+    inference_filename <- io_file_name_inference_compose(inference_detail = inference_details, folder = ssEnv$result_folderInference, marker = marker, file_extension = "csv")
 
     if(file.exists(inference_filename))
       next
@@ -86,7 +86,7 @@ meta_association_replication <- function(inference_details_origin, inference_det
 
 
 
-    inference_filename_origin <- io_inference_file_name(inference_detail = inference_details_origin, folder = ssEnv$result_folderInference, marker = marker, file_extension = "csv")
+    inference_filename_origin <- io_file_name_inference_compose(inference_detail = inference_details_origin, folder = ssEnv$result_folderInference, marker = marker, file_extension = "csv")
     data_origin <- utils::read.csv2(inference_filename_origin)
     data <- utils::read.csv2(inference_filename)
 
