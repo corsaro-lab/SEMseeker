@@ -102,7 +102,7 @@ io_data_preparation_lazy <- function(pivot_lazy,
             "' is NOT supported by the lazy batch path. ",
             "Continuing with transformation_y='none'.", explain_alt,
             call. = FALSE)
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " io_data_preparation_lazy", fam_str, key_str,
               ": unsupported transformation_y='", trans_y,
               "' on lazy batch path - continuing as 'none'.")
@@ -124,7 +124,7 @@ io_data_preparation_lazy <- function(pivot_lazy,
   connection <- dbplyr::remote_con(pivot_lazy)
   quoted_cols <- vapply(sample_cols, function(column_name) as.character(DBI::dbQuoteIdentifier(connection, column_name)), character(1))
   if (trans_y != "none") {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " io_data_preparation_lazy", fam_str, key_str,
               ": applying transformation_y='", trans_y,
               "' to ", length(sample_cols), " sample columns.")

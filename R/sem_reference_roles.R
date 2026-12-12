@@ -61,7 +61,7 @@ sem_reference_mode_resolve <- function(sample_sheet, reference_mode = NULL, bulk
   for (sheet in sheets) {
     if (is.character(sheet))
       sheet <- io_source_data_get(sheet)
-    sheet <- core_normalize_sample_ids(as.data.frame(sheet))$sample_sheet
+    sheet <- core_sample_ids_normalize(as.data.frame(sheet))$sample_sheet
     is_reference <- sheet$Sample_Group == "Reference"
 
     repeated_reference <- unique(sheet$Sample_ID[is_reference][duplicated(sheet$Sample_ID[is_reference])])
@@ -192,6 +192,6 @@ sem_reference_bias_report <- function(reference_matrix, two_role_ids, reference_
              "thresholds it helped build can never be called: Q3 interpolates its value and the distance ",
              "to it never exceeds ", iqr_times, " IQR.") else "")
   message(report)
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " ", report)
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " ", report)
   invisible(counts)
 }

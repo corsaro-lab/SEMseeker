@@ -20,7 +20,7 @@
 #'   inside \code{result_folder}) first (default \code{FALSE}). The deletion
 #'   is refused, and the run stops, when \code{result_folder} is not a folder
 #'   SEMseeker created (it holds no \code{Log/session_info.rds}).
-#' @param ... Additional named arguments passed to \code{core_init_env()}.
+#' @param ... Additional named arguments passed to \code{core_env_init()}.
 #' @return Invisibly \code{NULL}. Results are written to the inference
 #'   sub-folder of \code{result_folder}.
 #' @examples
@@ -38,7 +38,7 @@ meta_association_replication <- function(inference_details_origin, inference_det
   maxResources = 90, parallel_strategy  = "multisession",start_fresh = FALSE, ...)
 {
 
-  ssEnv <- core_init_env( result_folder =  result_folder, maxResources =  maxResources, parallel_strategy  =  parallel_strategy, start_fresh = FALSE, ...)
+  ssEnv <- core_env_init( result_folder =  result_folder, maxResources =  maxResources, parallel_strategy  =  parallel_strategy, start_fresh = FALSE, ...)
   localKeys <- ssEnv$keys_markers_figures
   markers <- unique(localKeys$MARKER)
   for (a in seq_along(markers))
@@ -71,7 +71,7 @@ meta_association_replication <- function(inference_details_origin, inference_det
           "  Run liftover (C-07) before combining sessions from different assemblies."
         )
     } else if (nrow(inference_source) > 0L) {
-      core_log_event("WARNING: [cross_study_association] Origin inference results",
+      core_log_event_write("WARNING: [cross_study_association] Origin inference results",
                 " have no GENOME_BUILD column - legacy run without provenance.",
                 " Proceeding but cross-build safety cannot be guaranteed.")
     }

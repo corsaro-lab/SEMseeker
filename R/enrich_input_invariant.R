@@ -55,12 +55,12 @@ enrich_input_invariant <- function() list(scope = "INSTANCE", area = "GENE")
 #' @noRd
 enrich_input_assert <- function(inference_details, ssEnv = NULL) {
 
-  if (is.null(ssEnv)) ssEnv <- core_get_session_info()
+  if (is.null(ssEnv)) ssEnv <- core_env_get()
   want <- enrich_input_invariant()
 
   registry <- ssEnv$keys_areas_subareas
   areas <- if (is.null(registry)) character(0) else
-    core_name_cleaning(as.character(registry$AREA))
+    core_name_clean(as.character(registry$AREA))
   if (!(want$area %in% areas))
     stop("this run declares no ", want$area, " region class, so there is ",
          "nothing a pathway analysis could be about: a pathway is a set of ",

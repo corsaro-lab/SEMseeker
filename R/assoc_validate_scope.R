@@ -53,7 +53,7 @@ assoc_validate_scope <- function(inference_details) {
 
     # io_scope_validate() owns the vocabulary and the message for a value that
     # is not in it; prefixing the row number is all this adds.
-    scope <- tryCatch(io_scope_validate(core_name_cleaning(as.character(requested)[1])),
+    scope <- tryCatch(io_scope_validate(core_name_clean(as.character(requested)[1])),
                       error = function(e)
                         stop("inference_details row ", z, ": ",
                              conditionMessage(e), call. = FALSE))

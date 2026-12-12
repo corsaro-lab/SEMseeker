@@ -51,25 +51,25 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
   old_label = NULL, new_label = NULL, run_prefix = "",
   result_folder, ...)
 {
-  pvalue_column <- core_name_cleaning(pvalue_column)
+  pvalue_column <- core_name_clean(pvalue_column)
   if (nrow(inference_details) ==0)
   {
-    core_log_event("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," No inference details found!")
+    core_log_event_write("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," No inference details found!")
     return(NULL)
   }
-  ssEnv <- core_init_env( result_folder =  result_folder, start_fresh = FALSE, ...)
+  ssEnv <- core_env_init( result_folder =  result_folder, start_fresh = FALSE, ...)
 
   count_family <- length(unique(inference_details$family_test))
   if(count_family>1)
   {
-    core_log_event("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," Inference details have different family tests !")
+    core_log_event_write("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," Inference details have different family tests !")
     return(NULL)
   }
 
   family_test <- as.character(inference_details[1,"family_test"])
   independent_variable <- as.character(inference_details[1,"independent_variable"])
 
-  core_log_event("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"), " SEMseeker will perform the inference detail association analysys for sub samples overlaps.")
+  core_log_event_write("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"), " SEMseeker will perform the inference detail association analysys for sub samples overlaps.")
 
   color_palette <- ssEnv$color_palette
   localKeys <- unique(ssEnv$keys_areas_subareas_markers_figures[,c("MARKER","AREA")])
@@ -89,7 +89,7 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
         adjustment_method = adjustment_method, significance = NULL)
       if(nrow(temp_res) != 0)
       {
-        temp_res$SAMPLES_SQL_CONDITION <- core_name_cleaning(inference_details[i,"samples_sql_condition"])
+        temp_res$SAMPLES_SQL_CONDITION <- core_name_clean(inference_details[i,"samples_sql_condition"])
         aggregated_results <- plyr::rbind.fill(aggregated_results, temp_res)
       }
     }
@@ -100,7 +100,7 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
 
   aggregated_results <- assoc_filter_sql(inference_details$association_results_sql_condition, aggregated_results)
 
-  core_log_event("INFO: ",format(Sys.time(), "%a %b %d %X %Y")," inference files aggregated!")
+  core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y")," inference files aggregated!")
 
   # create a file with max of pvalue column for the inference detail and mean of statistic parameter
   if(nrow(aggregated_results)>0)
@@ -147,7 +147,7 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
       # rename pvalue_column to the original name
       colnames(tt)[colnames(tt) == "alpha"] <- pvalue_column
 
-      dest_folder <- io_dir_check_and_create(ssEnv$result_folderInference,c("ASSOCIATION_CROSS_SAMPLE_ANALYSIS",core_name_cleaning(unique(inference_details$association_results_sql_condition),"ALL"), core_name_cleaning(paste(family_test, pvalue_column, run_prefix))))
+      dest_folder <- io_dir_check_and_create(ssEnv$result_folderInference,c("ASSOCIATION_CROSS_SAMPLE_ANALYSIS",core_name_clean(unique(inference_details$association_results_sql_condition),"ALL"), core_name_clean(paste(family_test, pvalue_column, run_prefix))))
       inference_detail <- inference_details[1,]
       inference_detail$samples_sql_condition <- ""
       filename <- io_inference_file_name(inference_detail, marker, dest_folder ,prefix="" )
@@ -171,7 +171,7 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
           pvalue_column= pvalue_column,
           adjustment_method = adjustment_method, significance = signif)
         if(nrow(temp_res) != 0)
-          temp_res$SAMPLES_SQL_CONDITION <- core_name_cleaning(inference_details[i,"samples_sql_condition"])
+          temp_res$SAMPLES_SQL_CONDITION <- core_name_clean(inference_details[i,"samples_sql_condition"])
         aggregated_results <- plyr::rbind.fill(aggregated_results, temp_res)
       }
     }
@@ -226,7 +226,7 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
     filename <- io_inference_file_name(inference_detail, paste0(markers, collapse = "_") ,dest_folder,file_extension = "csv",
       suffix = "AGGREGATED", prefix = ifelse(signif,"SIGNIFICANT","NOT_SIGNIFICANT"))
     write.csv2(aggregated_results_table, filename, row.names = FALSE)
-    core_log_event("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  aggregated files saved!")
+    core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  aggregated files saved!")
     # for( j in 2:length(studies_to_comb))
     {
       # studies_comb <- combinat::combn(studies_to_comb, j)
@@ -256,26 +256,26 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
             next
           # replace samples_sql_condition with alternative names
           area_set$SAMPLES_SQL_CONDITION <- as.character(area_set$SAMPLES_SQL_CONDITION)
-          area_set$SAMPLES_SQL_CONDITION <- core_name_cleaning(area_set$SAMPLES_SQL_CONDITION)
+          area_set$SAMPLES_SQL_CONDITION <- core_name_clean(area_set$SAMPLES_SQL_CONDITION)
           inference_details$samples_sql_condition <- as.character(inference_details$samples_sql_condition)
           area_set$SAMPLES_SQL_CONDITION <- as.character(area_set$SAMPLES_SQL_CONDITION)
           for (j in seq_along(new_label))
           {
-            area_set[core_name_cleaning(area_set$SAMPLES_SQL_CONDITION)==core_name_cleaning(old_label[j]),"SAMPLES_SQL_CONDITION"] <- core_name_cleaning(new_label[j])
-            inference_details[core_name_cleaning(inference_details$samples_sql_condition)==core_name_cleaning(old_label[j]),"samples_sql_condition"] <- core_name_cleaning(new_label[j])
+            area_set[core_name_clean(area_set$SAMPLES_SQL_CONDITION)==core_name_clean(old_label[j]),"SAMPLES_SQL_CONDITION"] <- core_name_clean(new_label[j])
+            inference_details[core_name_clean(inference_details$samples_sql_condition)==core_name_clean(old_label[j]),"samples_sql_condition"] <- core_name_clean(new_label[j])
           }
           # table(is.na(results_inference_comb))
           area_set <- na.omit(area_set)
           SPLIT <- split(area_set$AREA_OF_TEST, area_set$SAMPLES_SQL_CONDITION)
 
-          categories <- core_name_cleaning(unique(inference_details$samples_sql_condition))
+          categories <- core_name_clean(unique(inference_details$samples_sql_condition))
           # put ALL where categories==""
           categories <- ifelse(categories == "", "ALL", categories)
           if(length(categories)<2)
             next
           # 2026-06-09: use shared `util_pretty_label()` helper.
           categories <- util_pretty_label(categories)
-          dest_folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("ASSOCIATION_CROSS_SAMPLE_ANALYSIS",core_name_cleaning(unique(inference_details$association_results_sql_condition),"ALL"), core_name_cleaning(paste(family_test, pvalue_column, run_prefix))))
+          dest_folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("ASSOCIATION_CROSS_SAMPLE_ANALYSIS",core_name_clean(unique(inference_details$association_results_sql_condition),"ALL"), core_name_clean(paste(family_test, pvalue_column, run_prefix))))
           filename <-
             paste(
               dest_folder,  "/",
@@ -289,13 +289,13 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
               "_",
               independent_variable,
               "_",
-              core_name_cleaning(pvalue_column),
+              core_name_clean(pvalue_column),
               "_",
               ifelse(signif,"SIGNIFICANT","NOT_SIGNIFICANT"),
               "_",
               alpha,
               "_",
-              core_name_cleaning(family_test),
+              core_name_clean(family_test),
               "_UPSET_PLOT.",
               ssEnv$plot_format,
               sep = ""
@@ -398,7 +398,7 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
           #   )
           # )
 
-          core_log_event("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y"),"  venn diagram completed !")
+          core_log_event_write("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y"),"  venn diagram completed !")
 
           overlaps <- Reduce(intersect, SPLIT)
           if(length(overlaps)>0)
@@ -411,7 +411,7 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
       }
     }
 
-    core_log_event("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  job completed !")
+    core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  job completed !")
     # unlink(dest_folder, recursive = TRUE)
     # remove all files ending with .log
     # files <- list.files(ssEnv$result_folderInference, pattern = ".log")
@@ -421,5 +421,5 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
     #   file.remove(paste(ssEnv$result_folderInference, "/", file, sep = ""))
     # }
   }
-  core_close_env()
+  core_env_close()
 }

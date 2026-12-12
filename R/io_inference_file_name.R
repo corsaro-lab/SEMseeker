@@ -1,7 +1,7 @@
 io_inference_file_name <- function(inference_detail, marker, folder,file_extension="csv", prefix = "", suffix="",
                                   skip_dir_create = FALSE)
 {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   # util_split_and_clean() returns "" for a column the request does not have,
   # and that "" counted as one dummy covariate and added "_dummy" to the name:
@@ -48,9 +48,9 @@ io_inference_file_name <- function(inference_detail, marker, folder,file_extensi
   if(util_condition_given(inference_detail$samples_sql_condition))
   {
     if (skip_dir_create)
-      folder <- file.path(folder, core_name_cleaning(inference_detail$samples_sql_condition))
+      folder <- file.path(folder, core_name_clean(inference_detail$samples_sql_condition))
     else
-      folder <- io_dir_check_and_create(folder,core_name_cleaning(inference_detail$samples_sql_condition))
+      folder <- io_dir_check_and_create(folder,core_name_clean(inference_detail$samples_sql_condition))
   }
 
 

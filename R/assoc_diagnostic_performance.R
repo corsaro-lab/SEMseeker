@@ -16,7 +16,7 @@
 #'   \code{"multisession"}: it means fork(), which is unsafe with this
 #'   package's native thread pool on every platform that offers it, and
 #'   absent on Windows. The conversion is logged.
-#' @param ... Additional arguments passed to \code{core_init_env()}.
+#' @param ... Additional arguments passed to \code{core_env_init()}.
 #'
 #' @return Invisibly \code{NULL}. Sensitivity / specificity tables are written
 #'   to the \code{Euristic/} sub-folder of \code{result_folder}.
@@ -39,7 +39,7 @@ diagnostic_performance <-
     k <- 0
     z <- 0
     arguments <- list(...)
-    ssEnv <- core_init_env(result_folder =  result_folder, maxResources =  maxResources, parallel_strategy  =  parallel_strategy, start_fresh = FALSE, ...)
+    ssEnv <- core_env_init(result_folder =  result_folder, maxResources =  maxResources, parallel_strategy  =  parallel_strategy, start_fresh = FALSE, ...)
 
 
     arguments <- list(...)
@@ -106,7 +106,7 @@ diagnostic_performance <-
                                               scope = "INSTANCE")
           if (file.exists(fname))
           {
-            core_log_event("INFO: ",
+            core_log_event_write("INFO: ",
               format(Sys.time(), "%a %b %d %X %Y"),
               " Starting to read pivot:",
               fname,
@@ -134,7 +134,7 @@ diagnostic_performance <-
             tempDataFrame <- t(tempDataFrame)
             tempDataFrame <- as.data.frame(tempDataFrame)
 
-            core_log_event(
+            core_log_event_write(
               "INFO: ",
               format(Sys.time(), "%a %b %d %X %Y"),
               " Read pivot:",
@@ -199,7 +199,7 @@ diagnostic_performance <-
               results_temp <- foreach::foreach(c  =  2:ncol(tempDataFrameComb), .combine  =  rbind, .export  =  var_to_export) %dorng%
               {
                 # workers must NOT saveRDS on every iteration.
-                core_update_session_info(ssEnv, save_to_disk = FALSE)
+                core_env_update(ssEnv, save_to_disk = FALSE)
                 area_of_test <- names(tempDataFrameComb)[c]
                 if(ssEnv$showprogress)
                 {
@@ -289,7 +289,7 @@ diagnostic_performance <-
               }
 
               # post-foreach end-of-batch snapshot (matches pattern).
-              core_update_session_info(ssEnv, save_to_disk = TRUE)
+              core_env_update(ssEnv, save_to_disk = TRUE)
 
               results_temp <- as.data.frame(results_temp)
               colnames(results_temp) <- result_colnames
@@ -342,5 +342,5 @@ diagnostic_performance <-
         file.remove(fileNameResultsTemp)
 
     }
-    core_close_env()
+    core_env_close()
   }

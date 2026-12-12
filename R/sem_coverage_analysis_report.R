@@ -17,7 +17,7 @@
 #'   \code{"multisession"}: it means fork(), which is unsafe with this
 #'   package's native thread pool on every platform that offers it, and
 #'   absent on Windows. The conversion is logged.
-#' @param ... Additional named arguments passed to \code{core_init_env()}.
+#' @param ... Additional named arguments passed to \code{core_env_init()}.
 #' @return Invisibly \code{NULL}. Coverage tables and charts are written to
 #'   the result folder.
 #' @examples
@@ -35,22 +35,22 @@
 sem_coverage_analysis_report <- function (signal_data, result_folder, maxResources = 90, parallel_strategy  = "multisession", ...)
 {
 
-  ssEnv <- core_init_env( result_folder =  result_folder, maxResources =  maxResources, ...)
+  ssEnv <- core_env_init( result_folder =  result_folder, maxResources =  maxResources, ...)
   # signal_data_path <- io_pivot_file_name_parquet("SIGNAL", io_signal_figure(),"PROBE","WHOLE")
   # if (!file.exists(signal_data_path))
   # {
-  #   core_log_event("ERROR:  ", format(Sys.time(), "%a %b %d %X %Y"), " Signal data is missing")
-  #   core_close_env()
+  #   core_log_event_write("ERROR:  ", format(Sys.time(), "%a %b %d %X %Y"), " Signal data is missing")
+  #   core_env_close()
   #   stop()
   # }
   signal_data <- io_source_data_get(signal_data)
-  ssEnv <- core_get_meth_tech(signal_data)
+  ssEnv <- core_meth_tech_get(signal_data)
   if (ssEnv$tech=="WGBS")
   {
-    core_log_event("ERROR:  ", format(Sys.time(), "%a %b %d %X %Y"), " WGBS data is not supported for coverage analysis")
-    core_close_env()
+    core_log_event_write("ERROR:  ", format(Sys.time(), "%a %b %d %X %Y"), " WGBS data is not supported for coverage analysis")
+    core_env_close()
     stop()
   }
   sem_coverage_analysis(signal_data$AREA)
-  core_close_env()
+  core_env_close()
 }

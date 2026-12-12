@@ -20,11 +20,11 @@ test_that("a package attached while the session is open is detached when it clos
   on.exit(unlink(tf, recursive = TRUE), add = TRUE)
   before <- search()
 
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE,
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE,
                             parallel_strategy = "sequential")
   library(.probe_package, character.only = TRUE)
   expect_true("package:splines" %in% search())
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
 
   expect_identical(search(), before)
 })
@@ -35,14 +35,14 @@ test_that("a nested open keeps the path of the first one", {
   on.exit(unlink(tf, recursive = TRUE), add = TRUE)
   before <- search()
 
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE,
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE,
                             parallel_strategy = "sequential")
   library(.probe_package, character.only = TRUE)
   # A second open while the first is still open must not take the path with
   # splines on it as the one to go back to.
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = FALSE,
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = FALSE,
                             parallel_strategy = "sequential")
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
 
   expect_identical(search(), before)
 })
@@ -52,9 +52,9 @@ test_that("a package that was on the path before the open stays", {
   on.exit(unlink(tf, recursive = TRUE), add = TRUE)
   before <- search()
 
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE,
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE,
                             parallel_strategy = "sequential")
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
 
   expect_identical(search(), before)
 })

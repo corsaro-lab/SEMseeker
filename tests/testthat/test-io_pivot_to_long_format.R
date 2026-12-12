@@ -7,7 +7,7 @@
 .pivot_session <- function() {
   folder <- sem_test_folder()
   dir.create(file.path(folder, "Data"), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential",
                             iqrTimes = 3, verbosity = 1)
   folder
 }
@@ -36,7 +36,7 @@
 test_that("a real pivot melts to one row per instance and sample", {
   skip_on_cran()
   folder <- .pivot_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   .write_pivot(c("BRCA1", "TP53"), S1 = c(1, 2), S2 = c(3, 4))
@@ -61,7 +61,7 @@ test_that("a real pivot melts to one row per instance and sample", {
 test_that("areas_selection = NULL keeps every area", {
   skip_on_cran()
   folder <- .pivot_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   .write_pivot(c("A", "B", "C"), S1 = c(1, 2, 3))
@@ -76,7 +76,7 @@ test_that("areas_selection = NULL keeps every area", {
 test_that("areas_selection keeps only what it names", {
   skip_on_cran()
   folder <- .pivot_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   .write_pivot(c("A", "B", "C"), S1 = c(1, 2, 3))
@@ -93,7 +93,7 @@ test_that("areas_selection keeps only what it names", {
 test_that("a numeric phenotype stays numeric", {
   skip_on_cran()
   folder <- .pivot_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   .write_pivot("A", S1 = 1, S2 = 2)
@@ -111,7 +111,7 @@ test_that("a numeric phenotype stays numeric", {
 test_that("the first matching sheet row wins when a Sample_ID repeats", {
   skip_on_cran()
   folder <- .pivot_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   .write_pivot(c("A", "B"), REF_1 = c(1, 2))
@@ -128,7 +128,7 @@ test_that("the first matching sheet row wins when a Sample_ID repeats", {
 test_that("a sample absent from the sheet keeps its values with an NA phenotype", {
   skip_on_cran()
   folder <- .pivot_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   .write_pivot("A", S1 = 1, GHOST = 9)
@@ -144,7 +144,7 @@ test_that("a sample absent from the sheet keeps its values with an NA phenotype"
 test_that("a missing pivot is nothing to draw and a bad phenotype column is a refusal", {
   skip_on_cran()
   folder <- .pivot_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   sheet <- .sheet(Sample_ID = "S1", Sample_Group = "Case")
@@ -165,7 +165,7 @@ test_that("a missing pivot is nothing to draw and a bad phenotype column is a re
 test_that("the aggregation is part of the identity, not an ornament", {
   skip_on_cran()
   folder <- .pivot_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   # Same marker, figure, area and subarea; two different reductions of the same

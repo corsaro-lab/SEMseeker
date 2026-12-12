@@ -3,10 +3,10 @@ test_that("anno_create_position_pivots", {
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE, force = TRUE)
   # message(tempFolder)
-  ssEnv <- SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy, inpute="median", start_fresh =TRUE)
+  ssEnv <- SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy, inpute="median", start_fresh =TRUE)
 
   ####################################################################################
-  tt <- SEMseeker:::core_get_meth_tech(signal_data)
+  tt <- SEMseeker:::core_meth_tech_get(signal_data)
   ####################################################################################
 
   ss_reference <- subset(mySampleSheet,Sample_Group=="Reference")
@@ -37,7 +37,7 @@ test_that("anno_create_position_pivots", {
     probe_features = probe_features
   )
 
-  ssEnv <- SEMseeker:::core_get_session_info()
+  ssEnv <- SEMseeker:::core_env_get()
 
   keys <- expand.grid(
     MARKER = c("DELTAS","DELTAR","LESIONS","MUTATIONS"),
@@ -102,6 +102,6 @@ test_that("anno_create_position_pivots", {
 
   ####################################################################################
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })

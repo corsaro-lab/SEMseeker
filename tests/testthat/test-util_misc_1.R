@@ -155,8 +155,8 @@ test_that("util_join_values_to_thresholds: multiple chromosomes handled correctl
 
 test_that("sem_metrics_ranking: returns data.frame with SCORE and METRIC columns", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df <- data.frame(REBASED = c(0.01, 0.05, 0.001, 0.20), stringsAsFactors = FALSE)
   result <- SEMseeker:::sem_metrics_ranking("PVALUE", df, column_to_rank = "REBASED")
@@ -167,8 +167,8 @@ test_that("sem_metrics_ranking: returns data.frame with SCORE and METRIC columns
 
 test_that("sem_metrics_ranking: PVALUE is lower-is-better — lower p-value gets higher score", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df     <- data.frame(REBASED = c(0.001, 0.05, 0.5, 0.9), stringsAsFactors = FALSE)
   result <- SEMseeker:::sem_metrics_ranking("PVALUE", df, column_to_rank = "REBASED")
@@ -179,8 +179,8 @@ test_that("sem_metrics_ranking: PVALUE is lower-is-better — lower p-value gets
 
 test_that("sem_metrics_ranking: R_SQUARED is higher-is-better — higher value gets higher score", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   skip_if(!("R_SQUARED" %in% toupper(SEMseeker::metrics_properties$Metric)),
           "R_SQUARED not in metrics_properties")
@@ -194,8 +194,8 @@ test_that("sem_metrics_ranking: R_SQUARED is higher-is-better — higher value g
 
 test_that("sem_metrics_ranking: uniform input → all scores equal 1", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df     <- data.frame(REBASED = c(0.5, 0.5, 0.5), stringsAsFactors = FALSE)
   result <- SEMseeker:::sem_metrics_ranking("PVALUE", df, column_to_rank = "REBASED")
@@ -204,8 +204,8 @@ test_that("sem_metrics_ranking: uniform input → all scores equal 1", {
 
 test_that("sem_metrics_ranking: METRIC column is set to the requested metric name", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df     <- data.frame(REBASED = c(0.01, 0.05, 0.10), stringsAsFactors = FALSE)
   result <- SEMseeker:::sem_metrics_ranking("PVALUE", df, column_to_rank = "REBASED")
@@ -214,8 +214,8 @@ test_that("sem_metrics_ranking: METRIC column is set to the requested metric nam
 
 test_that("sem_metrics_ranking: PVALUE_ADJ is recognised as lower-is-better via grep", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df <- data.frame(REBASED = c(0.001, 0.01, 0.05, 0.20), stringsAsFactors = FALSE)
   # Any metric containing "PVALUE" (by grep) is treated as lower-is-better
@@ -227,8 +227,8 @@ test_that("sem_metrics_ranking: PVALUE_ADJ is recognised as lower-is-better via 
 
 test_that("sem_metrics_ranking: Inf values are replaced before ranking (no infinite scores)", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df <- data.frame(REBASED = c(0.01, Inf, 0.5), stringsAsFactors = FALSE)
   # Should not crash — Inf is replaced with 1E300 internally

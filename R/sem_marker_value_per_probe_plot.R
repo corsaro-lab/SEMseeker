@@ -8,7 +8,7 @@
 #' That function was exported, documented, and could not run. Measured on
 #' 2026-10-04:
 #'
-#' * it called `core_init_env()` from inside a chart, asking the session for a
+#' * it called `core_env_init()` from inside a chart, asking the session for a
 #'   figure named `BOTH`, which the figure vocabulary refuses: the call ended in
 #'   `Unrecognised argument(s) ... figures = BOTH` before anything was read. A
 #'   chart does not re-initialise the session, and this one takes the session as
@@ -87,27 +87,27 @@ sem_marker_value_per_probe_plot <- function(marker, figure, sample_name,
                                            result_folder = NULL) {
 
   .sem_position_ids_check(probes_selection, "probes_selection")
-  if (core_results_open(result_folder))
-    on.exit(core_close_env(), add = TRUE)
-  ssEnv <- core_get_session_info()
+  if (core_result_folder_open(result_folder))
+    on.exit(core_env_close(), add = TRUE)
+  ssEnv <- core_env_get()
 
   chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
                                           "MARKER_VALUE_PER_PROBE")
   filename <- io_file_path_build(
     chart_folder,
     toupper(c("VALUE_PER_PROBE", marker, figure,
-              core_name_cleaning(sample_name))),
+              core_name_clean(sample_name))),
     ssEnv$plot_format)
 
   if (file.exists(filename) && !overwrite) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " chart already exists, skipped: ", filename)
     return(invisible(filename))
   }
 
   values <- .sem_probe_column_get(marker, figure, sample_name, probes_selection)
   if (is.null(values)) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " no ", marker, "/", figure, " probe values for sample ",
               sample_name, ": nothing drawn.")
     return(invisible(NULL))

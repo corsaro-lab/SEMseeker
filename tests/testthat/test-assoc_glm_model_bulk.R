@@ -19,7 +19,7 @@ skip_if_no_rfast <- function() {
 .init_test_session <- function() {
   tf <- tempfile("test_glm_bulk_")
   dir.create(tf, recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(
+  SEMseeker:::core_env_init(
     tf,
     parallel_strategy = "sequential",
     inpute            = "median",

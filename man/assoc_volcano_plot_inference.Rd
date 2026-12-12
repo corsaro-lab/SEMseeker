@@ -83,7 +83,7 @@ marker, and a point per region class and figure, named
 
   `<inference file name>_SAMPLE_<AGGREGATION>.png`
 
-(passed through `core_name_cleaning()` which uppercases + replaces
+(passed through `core_name_clean()` which uppercases + replaces
 comparison operators with `_GT_` / `_LT_` / `_EQ_` etc.)
 }
 \examples{

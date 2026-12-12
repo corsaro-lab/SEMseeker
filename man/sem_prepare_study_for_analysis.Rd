@@ -16,7 +16,7 @@ sem_prepare_study_for_analysis(inference_detail, study_summary, family_test)
 \value{
 list(study_summary, covariates, sample_names, independent_variable,
   transformation_y, inference_detail, file_result_prefix)
-  OR NULL if the job must be skipped (logged via core_log_event).
+  OR NULL if the job must be skipped (logged via core_log_event_write).
 }
 \description{
 Extracted from association_analysis() (was inline at lines 143-214).

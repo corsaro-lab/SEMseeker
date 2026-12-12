@@ -131,10 +131,10 @@ test_that("a request whose model cannot be fitted stops the run", {
 test_that("scope = SAMPLE tests the collapsed artefacts and leaves the instances alone", {
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE) }, add = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE) }, add = TRUE)
 
   .scope_run_sem(tempFolder)
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
 
   # Everything the SEM run left behind, before the analysis adds anything. The
   # position pivot is among these: it is the SOURCE every aggregate is built
@@ -180,8 +180,8 @@ test_that("the collapsed burden is restricted to its own region class", {
   tempFolder <- sem_test_folder()
   skip_if(!dir.exists(file.path(tempFolder, "Inference")),
           "scope = SAMPLE run did not complete")
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE) }, add = TRUE)
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             areas = .scope_areas, subareas = .scope_subareas,
                             markers = c("MUTATIONS"), start_fresh = FALSE,
                             showprogress = showprogress, verbosity = verbosity)
@@ -228,10 +228,10 @@ test_that("the collapsed burden is restricted to its own region class", {
 test_that("scope = INSTANCE tests the per-instance artefacts and nothing else", {
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE) }, add = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE) }, add = TRUE)
 
   .scope_run_sem(tempFolder)
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
 
   expect_no_error(
     SEMseeker:::association_analysis(
@@ -264,7 +264,7 @@ test_that("scope = INSTANCE tests the per-instance artefacts and nothing else", 
 test_that("a request that wants both branches writes two rows, and gets both", {
   tempFolder <- sem_test_folder()
   skip_if(!dir.exists(file.path(tempFolder, "Data")), "INSTANCE run did not complete")
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE) }, add = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE) }, add = TRUE)
 
   both <- rbind(.scope_details("SAMPLE"), .scope_details("INSTANCE"))
 

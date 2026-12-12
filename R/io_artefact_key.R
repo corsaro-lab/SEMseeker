@@ -21,7 +21,7 @@
 #' is born. One composed string means the seventh coordinate will change one
 #' function instead of five call sites.
 #'
-#' **The key is never parsed by position.** `core_name_cleaning()` maps every
+#' **The key is never parsed by position.** `core_name_clean()` maps every
 #' non-alphanumeric character to `_`, so no separator hierarchy is available, and
 #' two vocabularies carry an underscore inside their values: `SUBAREA` has
 #' `N_SHORE` / `S_SHELF` (aligned to Illumina's `Relation_to_Island`, so not ours
@@ -39,7 +39,7 @@
 #' @param aggregation how the positions are reduced; `"VALUE"` means the block is
 #'   already a single position and nothing is reduced.
 #' @param genome_build defaults to the session's build.
-#' @return the key, uppercase via [core_name_cleaning()].
+#' @return the key, uppercase via [core_name_clean()].
 #' @keywords internal
 #' @noRd
 io_artefact_key <- function(marker, figure, scope, area, subarea, aggregation,
@@ -53,7 +53,7 @@ io_artefact_key <- function(marker, figure, scope, area, subarea, aggregation,
     # value: hg19. Reading it unguarded made a key impossible to compose outside
     # an open analysis, which is more than this function needs to do its job -
     # every other coordinate arrives as an argument.
-    ssEnv <- tryCatch(core_get_session_info(), error = function(e) NULL)
+    ssEnv <- tryCatch(core_env_get(), error = function(e) NULL)
     genome_build <- if (!is.null(ssEnv$genome_build) && nzchar(ssEnv$genome_build))
       ssEnv$genome_build else "hg19"
   }
@@ -66,7 +66,7 @@ io_artefact_key <- function(marker, figure, scope, area, subarea, aggregation,
          "cannot be told apart from an artefact that omits a different one.",
          call. = FALSE)
 
-  core_name_cleaning(paste(as.character(parts), collapse = "_"))
+  core_name_clean(paste(as.character(parts), collapse = "_"))
 }
 
 #' The two legal values of the SCOPE coordinate (internal)
@@ -131,7 +131,7 @@ io_area_is_single_position <- function(area) {
 #' @noRd
 io_single_position_area <- function(tech = NULL) {
   if (is.null(tech)) {
-    ssEnv <- core_get_session_info()
+    ssEnv <- core_env_get()
     tech <- ssEnv$tech
   }
   if (!is.null(tech) && toupper(as.character(tech)[1]) %in% c("WGBS", "LONGREAD"))

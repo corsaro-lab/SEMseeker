@@ -136,7 +136,7 @@
 #'   running (default \code{FALSE}). The deletion is refused, and the run
 #'   stops, when \code{result_folder} is not a folder SEMseeker created (it
 #'   holds no \code{Log/session_info.rds}).
-#' @param ... Additional arguments passed to \code{core_init_env()}.
+#' @param ... Additional arguments passed to \code{core_env_init()}.
 #'
 #' @return Invisibly \code{NULL}. Inference result CSV files are written to
 #'   the \code{Inference/} sub-folder of \code{result_folder}, one file per
@@ -171,10 +171,10 @@ association_analysis <- function(inference_details, result_folder, maxResources 
     arguments[["areas_selection"]] <- NULL
   }
 
-  ssEnv <- core_init_env(result_folder = result_folder, maxResources = maxResources,
+  ssEnv <- core_env_init(result_folder = result_folder, maxResources = maxResources,
     parallel_strategy = parallel_strategy, start_fresh = FALSE, ...)
 
-  core_log_event("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"),
     " SEMseeker will perform the association analysys for project \n in ",
     ssEnv$result_folderData)
 
@@ -209,7 +209,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
     inference_detail <- inference_details[z, ]
     filter_p_value <- .assoc_filter_p_value(inference_detail)
 
-    core_log_inference_header(inference_detail)
+    core_log_inference_header_write(inference_detail)
 
     # validated at the door, so there is nothing to check and nothing to
     # skip here. The `next` this replaces is the reason a malformed request
@@ -232,7 +232,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
                      util_split_and_clean(inference_detail$covariates))
     wanted_cols <- wanted_cols[nzchar(wanted_cols) & !is.na(wanted_cols)]
     if (!is.null(study_summary) && !all(wanted_cols %in% colnames(study_summary))) {
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " The request names ", paste(setdiff(wanted_cols, colnames(study_summary)),
                                              collapse = ", "),
                 ", which the sample sheet does not carry: joining the per-sample ",
@@ -259,7 +259,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
         ssEnv$result_folderInference,
         prefix = ifelse(length(areas_selection) == 0, "",
           paste(areas_selection, "_", sep = "")))
-      core_log_event("JOURNAL:", "Result saved into file:", fileNameResults, ".")
+      core_log_event_write("JOURNAL:", "Result saved into file:", fileNameResults, ".")
 
       # one road. There used to be two calls here, chosen by
       # depth_analysis, because the collapsed artefact and the per-instance one
@@ -290,7 +290,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
           markers          = marker
         ),
         error = function(e) {
-          core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+          core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                     " assoc_volcano_plot_inference failed for marker '", marker,
                     "': ", conditionMessage(e))
         }
@@ -301,7 +301,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
       filter_p_value, last_filename, start_time, processed_items)
   }
 
-  core_close_env()
+  core_env_close()
 }
 
 #' Whether a request keeps only its significant results

@@ -1,11 +1,11 @@
 test_that("sem_delta_single_sample",{
 
   tempFolder <- sem_test_folder()
-  ssEnv <- SEMseeker:::core_init_env(tempFolder, inpute="median")
+  ssEnv <- SEMseeker:::core_env_init(tempFolder, inpute="median")
 
   ####################################################################################
 
-  tt <- SEMseeker:::core_get_meth_tech(signal_data)
+  tt <- SEMseeker:::core_meth_tech_get(signal_data)
 
   probe_features <<- probe_features[probe_features$PROBE %in% rownames(signal_data), ]
   if (!exists("signal_thresholds"))
@@ -55,7 +55,7 @@ test_that("sem_delta_single_sample",{
 
   ####################################################################################
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 
 })

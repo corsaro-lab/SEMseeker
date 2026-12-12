@@ -13,8 +13,8 @@
 
 test_that("assoc_glm_model (gaussian) returns AIC/BIC, p-values and residual diagnostics", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   set.seed(1)
   df  <- data.frame(x = stats::rnorm(40), y = stats::rnorm(40))
@@ -41,8 +41,8 @@ test_that("assoc_glm_model (gaussian) returns AIC/BIC, p-values and residual dia
 
 test_that("assoc_glm_model (binomial) fits a logistic model and reports AIC", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   set.seed(2)
   n  <- 40L

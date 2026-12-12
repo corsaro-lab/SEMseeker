@@ -23,7 +23,7 @@ Invisibly \code{NULL}; stops naming the unknown values and the
 }
 \description{
 Checked before any folder exists: an unknown area or subarea used to reach
-the end of core_init_env() as an unrecognised argument, after the folder and
+the end of core_env_init() as an unrecognised argument, after the folder and
 its session had been created.
 }
 \keyword{internal}

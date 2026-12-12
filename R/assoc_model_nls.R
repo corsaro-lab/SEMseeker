@@ -5,7 +5,7 @@ assoc_model_nls <- function (family_test, tempDataFrame, sig.formula, transforma
   marker <- as.character(key$MARKER)
   figure <- as.character(key$FIGURE)
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   nls_mdl_params <- unlist(strsplit(as.character(family_test),"_"))
   partition_percentage <- as.numeric(nls_mdl_params[2])
 
@@ -95,7 +95,7 @@ assoc_model_nls <- function (family_test, tempDataFrame, sig.formula, transforma
     )
   }, error = function(e) {
     # Handle error
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), "Error fitting the model: ", e$message)
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), "Error fitting the model: ", e$message)
     stop()
   })
   # check if nls_model_model_result is a model
@@ -117,7 +117,7 @@ assoc_model_nls <- function (family_test, tempDataFrame, sig.formula, transforma
     summary_result <- summary(nls_model_model_result)
     coefficients <- summary_result$coefficients
   }, error = function(e) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"), "Error extracting coefficients from the model: ", e$message)
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"), "Error extracting coefficients from the model: ", e$message)
     return(res)
   })
 
@@ -130,19 +130,19 @@ assoc_model_nls <- function (family_test, tempDataFrame, sig.formula, transforma
     warning("P-values could not be computed due to singular matrix or failed model summary.")
   }
 
-  rownames(coefficients) <- core_name_cleaning(c("INTERCEPT", independent_variable, covariates))
+  rownames(coefficients) <- core_name_clean(c("INTERCEPT", independent_variable, covariates))
 
   # for a and b extract the p-value
   for (i in seq_len(nrow(coefficients))) {
     # i <- 1
     p_value <- coefficients[i,4]
     row_name <- rownames(coefficients)[i]
-    pval_name <- core_name_cleaning(paste0(row_name,"_PVALUE",sep=""))
+    pval_name <- core_name_clean(paste0(row_name,"_PVALUE",sep=""))
     p_value <- data.frame(p_value)
     colnames(p_value) <- pval_name
 
     nls_mdl_coef_estimate <- data.frame(nls_mdl_a_estimate = coefficients[i,1])
-    colnames(nls_mdl_coef_estimate) <- core_name_cleaning(paste0(row_name,"_ESTIMATE",sep=""))
+    colnames(nls_mdl_coef_estimate) <- core_name_clean(paste0(row_name,"_ESTIMATE",sep=""))
 
     res <- cbind(res, p_value, nls_mdl_coef_estimate)
   }

@@ -44,12 +44,12 @@ test_that("util_split_and_clean respects a custom split delimiter", {
 })
 
 # ---------------------------------------------------------------------------
-# 2. assoc_validate_family_test — needs a live session for core_log_event()
+# 2. assoc_validate_family_test — needs a live session for core_log_event_write()
 # ---------------------------------------------------------------------------
 
 test_that("assoc_validate_family_test accepts standard parametric families", {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   expect_true(SEMseeker:::assoc_validate_family_test("gaussian"))
@@ -61,13 +61,13 @@ test_that("assoc_validate_family_test accepts standard parametric families", {
   expect_true(SEMseeker:::assoc_validate_family_test("spearman"))
   expect_true(SEMseeker:::assoc_validate_family_test("kendall"))
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
 test_that("assoc_validate_family_test accepts parametric family variants", {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   # quantreg family (grepl match)
@@ -79,20 +79,20 @@ test_that("assoc_validate_family_test accepts parametric family variants", {
   expect_true(SEMseeker:::assoc_validate_family_test("exp_1"))
   expect_true(SEMseeker:::assoc_validate_family_test("log_1"))
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
 test_that("assoc_validate_family_test rejects NULL, NA, and unknown strings", {
   tempFolder <- sem_test_folder()
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   expect_false(SEMseeker:::assoc_validate_family_test(NULL))
   expect_false(SEMseeker:::assoc_validate_family_test(NA))
   expect_false(SEMseeker:::assoc_validate_family_test("not_a_valid_test"))
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
@@ -180,7 +180,7 @@ test_that("association_analysis at scope SAMPLE runs without error and writes in
   )
 
   # ── Step 4: inference folder was created ─────────────────────────────────
-  # Compute path directly — avoids re-opening the env (core_init_env would mkdir again,
+  # Compute path directly — avoids re-opening the env (core_env_init would mkdir again,
   # and normalizePath differences can cause dir.exists() false negatives).
   inference_dir <- file.path(tempFolder, "Inference")
   testthat::expect_true(dir.exists(inference_dir))

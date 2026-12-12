@@ -10,9 +10,9 @@
 .population_edges_session <- function(folder_prefix) {
   temp_folder <- tempfile(folder_prefix)
   dir.create(temp_folder, recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(temp_folder, parallel_strategy = "sequential", bulk_population = TRUE,
+  SEMseeker:::core_env_init(temp_folder, parallel_strategy = "sequential", bulk_population = TRUE,
                             LESIONS_BP = 5000L, bonferroni_threshold = 0.05)
-  withr::defer({ SEMseeker:::core_close_env(); unlink(temp_folder, recursive = TRUE) }, envir = parent.frame())
+  withr::defer({ SEMseeker:::core_env_close(); unlink(temp_folder, recursive = TRUE) }, envir = parent.frame())
   temp_folder
 }
 

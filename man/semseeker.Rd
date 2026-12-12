@@ -31,7 +31,7 @@ inferred from the object class / file extension.}
 \code{"K935"} EPIC v2, \code{"MSA"} Methylation Screening Array,
 \code{"K450"}, \code{"K27"}, \code{"WGBS"}, \code{"LONGREAD"}). If
 \code{NULL} (default) it is auto-detected from the probe ids by
-\code{core_get_meth_tech()}. EPIC v2 ids may come with or without the
+\code{core_meth_tech_get()}. EPIC v2 ids may come with or without the
 replicate suffix (\code{"cg25324105_BC11"}): replicate probes of one locus
 are collapsed onto the base id by their mean, so an EPIC v2 run reports
 the same probe ids as the 450k and EPIC v1.}
@@ -72,7 +72,7 @@ and, for \code{"leave_one_out"}, with \code{bulk_population = FALSE}. A
 result folder keeps the mode of its first run.}
 
 \item{...}{Additional arguments forwarded to \code{\link{sem_core}}
-and \code{core_init_env()} (e.g. \code{parallel_strategy}, \code{alpha},
+and \code{core_env_init()} (e.g. \code{parallel_strategy}, \code{alpha},
 \code{LESIONS_BP}, \code{marker}, \code{areas}). \code{LESIONS_BP}
 (default 2000) is the maximum bp distance between two probes for them to
 be in the same LESIONS enrichment window - replaces the legacy

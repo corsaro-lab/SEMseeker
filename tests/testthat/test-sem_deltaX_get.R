@@ -3,13 +3,13 @@ test_that("sem_deltaX_get", {
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
   # message(tempFolder)
-  ssEnv <- SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy,
+  ssEnv <- SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
     bonferroni_threshold = bonferroni_threshold,
     inpute="median", start_fresh=TRUE)
 
   ####################################################################################
 
-  tt <- SEMseeker:::core_get_meth_tech(signal_data)
+  tt <- SEMseeker:::core_meth_tech_get(signal_data)
 
   ####################################################################################
   LESIONS_BP <- 2000L
@@ -41,17 +41,17 @@ test_that("sem_deltaX_get", {
   # sem_deltaX_get() calls sem_study_summary_get() which reads the sample sheet CSV.
   # sem_analyze_population is called directly here (bypassing sem_analyze_batch which writes it),
   # so we write it manually with original mixed-case Sample_IDs.
-  ssEnv2 <- SEMseeker:::core_get_session_info()
+  ssEnv2 <- SEMseeker:::core_env_get()
   sample_sheet_csv <- SEMseeker:::io_file_path_build(ssEnv2$result_folderData, "1_sample_sheet_original", "csv", FALSE)
   utils::write.csv2(mySampleSheet, file=sample_sheet_csv)
 
   ss <- SEMseeker:::sem_deltaX_get()
 
-  # BED file names go through io_file_path_build() -> core_name_cleaning() which
+  # BED file names go through io_file_path_build() -> core_name_clean() which
   # uppercases sample IDs; pivot column names are derived from BED basenames
   # via io_stream_merge_bed(). So pivot colnames are uppercase regardless of
   # whether the pipeline went through analyze_batch.
-  cleaned_sample_ids <- SEMseeker:::core_name_cleaning(mySampleSheet$Sample_ID)
+  cleaned_sample_ids <- SEMseeker:::core_name_clean(mySampleSheet$Sample_ID)
 
   # verify all DELTAX (except DELTAS and DELTAR ) are coherent with MUTATIONS
   keys <- subset(ssEnv$keys_areas_subareas_markers_figures, AREA == "POSITION")
@@ -121,7 +121,7 @@ test_that("sem_deltaX_get", {
 
   }
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 

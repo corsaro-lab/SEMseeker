@@ -46,12 +46,12 @@ io_pivot_build <- function(marker, figure, scope, area, subarea,
                            aggregations = NULL) {
 
   scope <- io_scope_validate(scope)
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   if (is.null(aggregations))
     aggregations <- util_aggregations_allowed(marker, figure, default = FALSE,
                                               scope = scope, area = area)
-  aggregations <- unique(core_name_cleaning(as.character(aggregations)))
+  aggregations <- unique(core_name_clean(as.character(aggregations)))
 
   illegal <- setdiff(aggregations,
                      util_aggregations_allowed(marker, figure, default = FALSE,
@@ -100,7 +100,7 @@ io_pivot_build <- function(marker, figure, scope, area, subarea,
     DBI::dbExecute(connection, sprintf("COPY (%s) TO %s (FORMAT parquet, COMPRESSION zstd)",
                                        query_text, DBI::dbQuoteString(connection, path)))
     written[agg] <- path
-    core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
                    " io_pivot_build wrote ", basename(path))
   }
 
@@ -127,7 +127,7 @@ io_pivot_build <- function(marker, figure, scope, area, subarea,
 #' @keywords internal
 #' @noRd
 key_col_value <- function(aggregation) {
-  core_name_cleaning(as.character(aggregation))
+  core_name_clean(as.character(aggregation))
 }
 
 #' Column types of a query, as the data engine reports them (internal)

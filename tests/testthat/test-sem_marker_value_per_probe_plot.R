@@ -6,7 +6,7 @@
 .probe_session <- function() {
   folder <- sem_test_folder()
   dir.create(file.path(folder, "Data"), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential",
                             iqrTimes = 3, verbosity = 1)
   folder
 }
@@ -33,7 +33,7 @@
 test_that("the chart is written, and the coordinates are in its name", {
   skip_on_cran()
   folder <- .probe_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_three()
 
@@ -52,7 +52,7 @@ test_that("the chart is written, and the coordinates are in its name", {
 test_that("the direction of each probe comes from HYPER and HYPO", {
   skip_on_cran()
   folder <- .probe_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_three()
 
@@ -72,7 +72,7 @@ test_that("the direction of each probe comes from HYPER and HYPO", {
 test_that("a sample with no events still produces a chart", {
   skip_on_cran()
   folder <- .probe_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_three()
 
@@ -85,7 +85,7 @@ test_that("a sample with no events still produces a chart", {
 test_that("probes_selection names the probes instead of indexing a row order", {
   skip_on_cran()
   folder <- .probe_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_three()
 
@@ -102,7 +102,7 @@ test_that("probes_selection names the probes instead of indexing a row order", {
 test_that("a missing pivot and an unknown sample are both nothing to draw", {
   skip_on_cran()
   folder <- .probe_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   # no pivot at all
@@ -116,7 +116,7 @@ test_that("a missing pivot and an unknown sample are both nothing to draw", {
 test_that("an existing chart is not redrawn unless asked", {
   skip_on_cran()
   folder <- .probe_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
   .write_three()
 
@@ -135,14 +135,14 @@ test_that("an existing chart is not redrawn unless asked", {
 test_that("the outlier palette names exactly the four classes the drawing knows", {
   skip_on_cran()
   folder <- .probe_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
-  palette <- SEMseeker:::.sem_outlier_palette(SEMseeker:::core_get_session_info())
+  palette <- SEMseeker:::.sem_outlier_palette(SEMseeker:::core_env_get())
   expect_setequal(names(palette),
                   c("Hyper", "Hypo", "Non-outlier", "Reference"))
   expect_true(all(nzchar(palette)))
   # the colours come from the session, so a study's charts agree with each other.
   expect_equal(unname(palette[["Hyper"]]),
-               SEMseeker:::core_get_session_info()$color_palette_darker[1])
+               SEMseeker:::core_env_get()$color_palette_darker[1])
 })

@@ -1,4 +1,4 @@
-# BLAS detection + one-line WARNING at core_init_env() time.
+# BLAS detection + one-line WARNING at core_env_init() time.
 #
 # R ships with the single-thread reference BLAS by default. The limma/voom batch families
 # limma/voom families spend most of their wall-clock in BLAS calls
@@ -12,7 +12,7 @@
 # mutation. The fix command is printed in the warning itself,
 # OS-specific.
 
-.core_blas_info <- function() {
+.core_blas_info_get <- function() {
   blas_path <- tryCatch(unname(extSoftVersion()["BLAS"]),
                          error = function(e) "")
   if (!is.character(blas_path) || length(blas_path) == 0L) blas_path <- ""
@@ -35,8 +35,8 @@
        is_reference   = is_reference)
 }
 
-.core_warn_blas_single_thread <- function() {
-  info <- .core_blas_info()
+.core_blas_single_thread_warn <- function() {
+  info <- .core_blas_info_get()
   if (info$multi_threaded) return(invisible(info))
 
   sysname <- Sys.info()[["sysname"]]
@@ -55,7 +55,7 @@
       "Prebuilt DLLs: https://github.com/xianyi/OpenBLAS/wiki"),
     paste0("Consult your R/BLAS docs for ", sysname, ".")
   )
-  core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
             " BLAS is ", info$flavor, " (", info$path,
             "). limma/voom will run single-thread (~5-10x slower than",
             " multi-threaded BLAS). One-time fix: ", fix_cmd)

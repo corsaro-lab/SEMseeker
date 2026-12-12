@@ -1,6 +1,6 @@
 sem_analyze_single_sample_both <- function( sample_detail, marker) {
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   start_time_single_sample <- Sys.time()
   # message(sample_detail$Sample_ID, " ", "SingleSampleBoth Sample analysis warmingUP ", Sys.time())
   result <- ""

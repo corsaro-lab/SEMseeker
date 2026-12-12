@@ -119,7 +119,7 @@ io_pivot_to_long_format <- function(marker, figure, area, subarea,
 
   unknown <- sum(is.na(sheet_row))
   if (unknown > 0L)
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " ", unknown, " of ", length(sample_columns),
               " sample columns of the ", marker, "/", figure, " pivot have no",
               " row in the sample sheet: their phenotype is NA.")

@@ -1,7 +1,7 @@
-core_parallel_session <- function()
+core_parallel_session_open <- function()
 {
   #
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   parallel_strategy <- ssEnv$parallel_strategy
 
   # NOTE: `multicore` on macOS uses fork() and is known to be unsafe in
@@ -12,25 +12,25 @@ core_parallel_session <- function()
   #
   # E-14: `multisession` workers are fresh R processes - .pkgglobalenv$ssEnv
   # starts empty. Every %dorng% foreach body must call
-  # core_update_session_info(ssEnv) as its first statement to populate the
+  # core_env_update(ssEnv) as its first statement to populate the
   # worker's namespace. See engineering-decisions.md §1.3.
 
   # macOS: OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES is recommended for any
   # non-sequential strategy (some packages still attempt fork internally).
   # Bioconductor disallows Sys.setenv() in package code; users on macOS
   # using a non-sequential strategy must set the env var themselves before
-  # calling core_init_env(), e.g. in ~/.Renviron or Sys.setenv() at the top of
+  # calling core_env_init(), e.g. in ~/.Renviron or Sys.setenv() at the top of
   # their script. We log a warning when the env var is missing so the
   # cause of any subsequent fork crash is obvious.
   if (Sys.info()["sysname"] == "Darwin" && parallel_strategy != "sequential") {
     env_var <- Sys.getenv("OBJC_DISABLE_INITIALIZE_FORK_SAFETY")
     if (env_var != "YES") {
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " OBJC_DISABLE_INITIALIZE_FORK_SAFETY is not set to YES.",
                 " On macOS with a non-sequential parallel strategy this can",
                 " cause fork-related crashes. Set it in ~/.Renviron or call",
                 " Sys.setenv(OBJC_DISABLE_INITIALIZE_FORK_SAFETY = 'YES')",
-                " before core_init_env().")
+                " before core_env_init().")
     }
   }
 
@@ -55,7 +55,7 @@ core_parallel_session <- function()
   # multicore stays accepted, because substituting it is safe and refusing it
   # would break existing scripts for nothing, but it is never honoured.
   if (parallel_strategy == "multicore") {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " multicore uses fork(), which is unsafe with this package's",
               " native thread pool: forked children crash on macOS and hang",
               " on Linux. Switching to multisession.")
@@ -71,7 +71,7 @@ core_parallel_session <- function()
   # Linux, and the ratio was the number of workers, not the speed of the
   # platform.
   if (parallel_strategy == "multicore" && !parallelly::supportsMulticore()) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " multicore requires fork(), which this platform does not",
               " provide. Switching to multisession.")
     parallel_strategy <- "multisession"
@@ -116,16 +116,16 @@ core_parallel_session <- function()
   # check if future is registered
   # backend_name <- foreach::getDoParName()
   # if (!is.null(backend_name)) {
-  #   core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " doFuture is registered as the %dopar% backend.")
+  #   core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " doFuture is registered as the %dopar% backend.")
   # } else {
-  #   core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " doFuture is not registered as the %dopar% backend.")
+  #   core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " doFuture is not registered as the %dopar% backend.")
   #   doFuture::registerDoFuture()
   # }
   doFuture::registerDoFuture()
 
   # get the future plan
   future_plan <- future::plan()
-  core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Future Plan: ", future_plan)
+  core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Future Plan: ", future_plan)
 
   # multisession/cluster workers are fresh R processes spawned via
   # parallelly::makeClusterPSOCK. When the parent runs under `renv`, those
@@ -145,24 +145,24 @@ core_parallel_session <- function()
   if(parallel_strategy=="multisession")
   {
     future::plan( future::multisession, workers = nCore, rscript_libs = parent_libs)
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " I will work in multisession with:", nCore, " Cores")
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " I will work in multisession with:", nCore, " Cores")
   }
   if(parallel_strategy=="multicore")
   {
     future::plan( future::multicore, workers = nCore)
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " I will work in multicore with:", nCore," Cores")
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " I will work in multicore with:", nCore," Cores")
   }
   if(parallel_strategy=="cluster")
   {
     if (!is.null(ssEnv$cluster_workers))
     {
       future::plan( future::cluster, workers = ssEnv$cluster_workers, rscript_libs = parent_libs)
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " I will work with a cluster with:",ssEnv$cluster_workers)
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " I will work with a cluster with:",ssEnv$cluster_workers)
     }
     else
     {
       future::plan( future::cluster, workers = nCore, rscript_libs = parent_libs)
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " I will work with a cluster with:", nCore," Cores")
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " I will work with a cluster with:", nCore," Cores")
     }
   }
 
@@ -171,9 +171,9 @@ core_parallel_session <- function()
   {
     options(parallelly.fork.enable= FALSE)
     future::plan(strategy = future::sequential)
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " I will work in sequential mode")
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " I will work in sequential mode")
   }
 
-  core_update_session_info(ssEnv)
+  core_env_update(ssEnv)
 
 }

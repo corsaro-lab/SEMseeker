@@ -32,7 +32,7 @@ enrich_pathway_keys_build <- function(epimutation_direction, gene_region, ssEnv)
     stop("enrich_pathway_keys_build(): the run has no annotation registry yet.",
          call. = FALSE)
 
-  available <- registry[core_name_cleaning(as.character(registry$AREA)) == "GENE", ,
+  available <- registry[core_name_clean(as.character(registry$AREA)) == "GENE", ,
                         drop = FALSE]
   if (nrow(available) == 0)
     stop("this run has no GENE areas, so there is nothing a pathway analysis ",
@@ -41,7 +41,7 @@ enrich_pathway_keys_build <- function(epimutation_direction, gene_region, ssEnv)
   # A window the run never computed is a request that can never be answered, and
   # it stops here rather than producing an empty gene list that reads like a
   # negative result.
-  present <- unique(core_name_cleaning(as.character(available$SUBAREA)))
+  present <- unique(core_name_clean(as.character(available$SUBAREA)))
   missing_windows <- setdiff(as.character(windows), present)
   if (length(missing_windows) > 0)
     stop("gene_region asks for ", paste(missing_windows, collapse = ", "),
@@ -50,7 +50,7 @@ enrich_pathway_keys_build <- function(epimutation_direction, gene_region, ssEnv)
          ". An enrichment over a window that was never tested would return an ",
          "empty gene list, which reads like a negative result.", call. = FALSE)
 
-  present_figures <- unique(core_name_cleaning(as.character(available$FIGURE)))
+  present_figures <- unique(core_name_clean(as.character(available$FIGURE)))
   missing_figures <- setdiff(as.character(figures), present_figures)
   if (length(missing_figures) > 0)
     stop("epimutation_direction asks for ",
@@ -90,7 +90,7 @@ enrich_pathway_keys_build <- function(epimutation_direction, gene_region, ssEnv)
 enrich_hypothesis_get <- function(ssEnv = NULL) {
 
   if (is.null(ssEnv))
-    ssEnv <- core_get_session_info()
+    ssEnv <- core_env_get()
 
   hypothesis <- ssEnv$enrichment_hypothesis
   if (is.null(hypothesis))

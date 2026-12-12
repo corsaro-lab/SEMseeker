@@ -23,8 +23,8 @@
 # WHY THE BACKEND AND NOT assoc_apply_stat_model() ITSELF.
 # The model loop has no seam through which a body can report which worker ran
 # it, and adding one would mean changing production code to satisfy a test. The
-# backend under test here is the same one that loop uses: core_init_env()
-# registers it once via core_parallel_session(), and every %dorng% in the
+# backend under test here is the same one that loop uses: core_env_init()
+# registers it once via core_parallel_session_open(), and every %dorng% in the
 # package resolves through it. If it distributes, they distribute.
 
 test_that("the backend behind every %dorng% distributes work across processes", {
@@ -37,11 +37,11 @@ test_that("the backend behind every %dorng% distributes work across processes", 
 
   tempFolder <- sem_test_folder()
   on.exit({
-    SEMseeker:::core_close_env()
+    SEMseeker:::core_env_close()
     unlink(tempFolder, recursive = TRUE)
   }, add = TRUE)
 
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = "multisession")
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = "multisession")
 
   parent <- Sys.getpid()
   # More iterations than workers, so the result does not depend on how the
@@ -65,11 +65,11 @@ test_that("sequential runs in the calling process, so the check above can fail",
 
   tempFolder <- sem_test_folder()
   on.exit({
-    SEMseeker:::core_close_env()
+    SEMseeker:::core_env_close()
     unlink(tempFolder, recursive = TRUE)
   }, add = TRUE)
 
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = "sequential")
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = "sequential")
 
   parent <- Sys.getpid()
   pids <- foreach::foreach(i = seq_len(8L), .combine = c) %dorng% Sys.getpid()
@@ -93,13 +93,13 @@ test_that("a multicore request is honoured as multisession, not as one worker", 
 
   tempFolder <- sem_test_folder()
   on.exit({
-    SEMseeker:::core_close_env()
+    SEMseeker:::core_env_close()
     unlink(tempFolder, recursive = TRUE)
   }, add = TRUE)
 
-  SEMseeker:::core_init_env(tempFolder, parallel_strategy = "multicore")
+  SEMseeker:::core_env_init(tempFolder, parallel_strategy = "multicore")
 
-  ssEnv <- SEMseeker:::core_get_session_info()
+  ssEnv <- SEMseeker:::core_env_get()
   expect_identical(ssEnv$parallel_strategy, "multisession")
 
   parent <- Sys.getpid()

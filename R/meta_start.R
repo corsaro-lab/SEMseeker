@@ -23,7 +23,7 @@
 #' }
 #'
 #' The meta analysis's own session is opened \strong{last}, and that is a
-#' correctness requirement rather than tidiness: \code{core_init_env()} replaces
+#' correctness requirement rather than tidiness: \code{core_env_init()} replaces
 #' the current session, so reading the studies leaves the last study's session
 #' current. A function that opened its own session first and read the studies
 #' afterwards would write its results into the last study it read.
@@ -57,7 +57,7 @@ meta_start <- function(studies, result_folder, inference_detail,
   artefact <- match.arg(artefact)
 
   studies <- meta_studies_normalise(studies)
-  core_check_session_compatibility(studies$STUDY_FOLDER)
+  core_session_metadata_compatibility_check(studies$STUDY_FOLDER)
 
   key_sets <- meta_key_sets_read(studies, ...)
   space <- meta_key_space(key_sets)
@@ -70,13 +70,13 @@ meta_start <- function(studies, result_folder, inference_detail,
                                alpha = alpha, significance = significance)
 
   # Last, so that it is the current session when this returns.
-  ssEnv <- core_init_env(result_folder = result_folder, start_fresh = FALSE, ...)
+  ssEnv <- core_env_init(result_folder = result_folder, start_fresh = FALSE, ...)
   ssEnv$studies <- studies
   # Persisted, not merely held: it is what makes the chain of provenance
   # readable from a result folder alone, once this folder is itself an input.
-  core_update_session_info(ssEnv, save_to_disk = TRUE)
+  core_env_update(ssEnv, save_to_disk = TRUE)
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                  " meta analysis over ", nrow(studies), " studies (",
                  paste(studies$STUDY, collapse = ", "), "): ",
                  nrow(space$space), " region classes shared, ",

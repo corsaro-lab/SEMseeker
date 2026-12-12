@@ -6,17 +6,17 @@ enrich_taxonomies_armonyser <- function(inference_details, result_folder, pvalue
   else
     disease_original <- ""
 
-  ssEnv <- core_init_env( result_folder =  result_folder, start_fresh = FALSE, ...)
+  ssEnv <- core_env_init( result_folder =  result_folder, start_fresh = FALSE, ...)
   keys <- unique(ssEnv$keys_for_pathway)
   inference_details <- as.data.frame(inference_details)
-  pvalue_column <- core_name_cleaning(pvalue_column)
+  pvalue_column <- core_name_clean(pvalue_column)
   key_enrichment_format <- ssEnv$key_enrichment_format
   aggregated_patwhay_result_total <- data.frame()
 
   for (a in alphas)
   {
     ssEnv$alpha <- a
-    core_update_session_info(ssEnv)
+    core_env_update(ssEnv)
     for (pt in seq_len(nrow(key_enrichment_format)))
     {
       if(key_enrichment_format[pt,"label"]=="phenolyzer")
@@ -76,7 +76,7 @@ enrich_taxonomies_armonyser <- function(inference_details, result_folder, pvalue
           {
             # add a row if the file is missed it means non pathway was found !
             missed_keys <- plyr::rbind.fill(missed_keys, keys[i,])
-            core_log_event("WARNING:", format(Sys.time(), "%a %b %d %X %Y") , " pathway_result ", file_name, " is missed !")
+            core_log_event_write("WARNING:", format(Sys.time(), "%a %b %d %X %Y") , " pathway_result ", file_name, " is missed !")
             next
           }
 
@@ -94,7 +94,7 @@ enrich_taxonomies_armonyser <- function(inference_details, result_folder, pvalue
           if(!all(cols_to_check %in% colnames(pathway_result)))
           {
 
-            core_log_event("ERROR:", format(Sys.time(), "%a %b %d %X %Y") , " column_of_id ", column_of_id, " is missed in ", file_name)
+            core_log_event_write("ERROR:", format(Sys.time(), "%a %b %d %X %Y") , " column_of_id ", column_of_id, " is missed in ", file_name)
             next
           }
 

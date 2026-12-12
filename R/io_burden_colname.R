@@ -23,5 +23,5 @@
 io_burden_colname <- function(scope, marker, figure) {
   if (missing(scope) || is.null(scope) || !nzchar(scope))
     stop("io_burden_colname(): 'scope' is required (use io_scope_name()).")
-  core_name_cleaning(paste(scope, marker, figure, sep = "_"))
+  core_name_clean(paste(scope, marker, figure, sep = "_"))
 }

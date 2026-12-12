@@ -10,7 +10,7 @@
 .qvalue_session <- function(name) {
   folder <- file.path(tempdir(), name)
   unlink(folder, recursive = TRUE)
-  SEMseeker:::core_init_env(result_folder = folder, start_fresh = TRUE,
+  SEMseeker:::core_env_init(result_folder = folder, start_fresh = TRUE,
                             multiple_test_adj = "q", alpha = 0.05)
   folder
 }
@@ -57,9 +57,9 @@ test_that("the duplicate collapse returns NA, not -Inf, for a group without valu
 
 test_that("a small study under q writes the adjusted columns, their pi0 and the flag", {
   folder <- .qvalue_session("test_qvalue_fallback")
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(folder, recursive = TRUE) }, add = TRUE)
-  expect_identical(SEMseeker:::core_get_session_info()$multiple_test_adj, "q")
+  expect_identical(SEMseeker:::core_env_get()$multiple_test_adj, "q")
 
   result_file <- file.path(folder, "q_small.csv")
   raised <- character(0)
@@ -96,7 +96,7 @@ test_that("a small study under q writes the adjusted columns, their pi0 and the 
 
 test_that("filter_p_value = TRUE under q keeps the significant rows of a small study", {
   folder <- .qvalue_session("test_qvalue_filter")
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(folder, recursive = TRUE) }, add = TRUE)
 
   result_file <- file.path(folder, "q_filtered.csv")

@@ -53,7 +53,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
   result_folder, ...)
 {
 
-  pvalue_column <- core_name_cleaning(pvalue_column)
+  pvalue_column <- core_name_clean(pvalue_column)
   # this used to keep the "depth 3" row, i.e. the per-area one. The rows
   # are joined on the taxonomy below, so which detail supplies the run-level
   # parameters is no longer a question about depth: take the first.
@@ -62,14 +62,14 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
 
   if (nrow(inference_detail) ==0)
   {
-    core_log_event("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," No inference details found!")
+    core_log_event_write("ERROR: ",format(Sys.time(), "%a %b %d %X %Y")," No inference details found!")
     return(NULL)
   }
 
-  ssEnv <- core_init_env( result_folder =  result_folder, start_fresh = FALSE, ...)
+  ssEnv <- core_env_init( result_folder =  result_folder, start_fresh = FALSE, ...)
   cross_study_env <- ssEnv
 
-  core_log_event("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"), " SEMseeker will perform the cross study association analysys for projects \n ", paste0(studies$STUDY, collapse = ", "))
+  core_log_event_write("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"), " SEMseeker will perform the cross study association analysys for projects \n ", paste0(studies$STUDY, collapse = ", "))
 
   color_palette <- ssEnv$color_palette
   localKeys <- unique(ssEnv$keys_areas_subareas_markers_figures[,c("MARKER","AREA")])
@@ -85,7 +85,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
     {
       # get the inference details for the study
       result_folder_study <- studies[s,"RESULT_FOLDER"]
-      ssEnv <- core_init_env( result_folder =  result_folder_study, start_fresh = FALSE,alpha=alpha, ...)
+      ssEnv <- core_env_init( result_folder =  result_folder_study, start_fresh = FALSE,alpha=alpha, ...)
       temp_res <- assoc_results_get(inference_detail = inference_detail, marker = MARKER,
         area = AREA, scope = "INSTANCE",
         pvalue_column= pvalue_column,
@@ -98,10 +98,10 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
 
   # change STUDY column to take int account the direction of the statistic
   # aggregated_study_results$STUDY <- as.character(paste0(aggregated_study_results$STUDY,"_", ifelse((aggregated_study_results[,statistic_parameter] > 0),"INCR","DECR") ))
-  core_update_session_info(cross_study_env)
-  ssEnv <- core_get_session_info(result_folder)
+  core_env_update(cross_study_env)
+  ssEnv <- core_env_get(result_folder)
 
-  core_log_event("INFO: ",format(Sys.time(), "%a %b %d %X %Y")," inference files aggregated!")
+  core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y")," inference files aggregated!")
   # filename <- io_inference_file_name( inference_detail, "AGGREGATED",ssEnv$result_folderInference,file_extension = "csv",suffix = "", prefix = "")
   # write.csv2(aggregated_study_results, filename, row.names = F)
   # create a file with max of pvalue column for the cross study and mean of statistic parameter
@@ -176,7 +176,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
       {
         # get the inference details for the study
         result_folder_study <- studies[s,"RESULT_FOLDER"]
-        ssEnv <- core_init_env( result_folder =  result_folder_study, start_fresh = FALSE,alpha=alpha, ...)
+        ssEnv <- core_env_init( result_folder =  result_folder_study, start_fresh = FALSE,alpha=alpha, ...)
         temp_res <- assoc_results_get(inference_detail = inference_detail, marker = MARKER,
           area = AREA, scope = "INSTANCE",
           pvalue_column= pvalue_column,
@@ -189,8 +189,8 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
 
     # change STUDY column to take int account the direction of the statistic
     # aggregated_study_results$STUDY <- as.character(paste0(aggregated_study_results$STUDY,"_", ifelse((aggregated_study_results[,statistic_parameter] > 0),"INCR","DECR") ))
-    core_update_session_info(cross_study_env)
-    ssEnv <- core_get_session_info(result_folder)
+    core_env_update(cross_study_env)
+    ssEnv <- core_env_get(result_folder)
 
     if(nrow(aggregated_study_results)==0)
       next
@@ -243,7 +243,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
     # }
     filename <- io_inference_file_name(inference_detail, paste0(markers, collapse = "_") ,ssEnv$result_folderInference,file_extension = "csv",suffix = "AGGREGATED", prefix = ifelse(signif,"SIGNIFICANT","NOT_SIGNIFICANT"))
     utils::write.csv2(aggregated_study_results_table, filename, row.names = FALSE)
-    core_log_event("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  aggregated files saved!")
+    core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  aggregated files saved!")
     # for( j in 2:length(studies_to_comb))
     {
       # studies_comb <- combinat::combn(studies_to_comb, j)
@@ -368,7 +368,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
           #     width = 1024
           #   )
           # )
-          core_log_event("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y"),"  venn diagram completed !")
+          core_log_event_write("DEBUG: ",format(Sys.time(), "%a %b %d %X %Y"),"  venn diagram completed !")
 
           overlaps <- Reduce(intersect, SPLIT)
           if(length(overlaps)>0)
@@ -381,7 +381,7 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
       }
     }
 
-    core_log_event("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  job completed !")
+    core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y"),"  job completed !")
     # remove all files ending with .log
     files <- list.files(ssEnv$result_folderInference, pattern = ".log")
     for (f in seq_along(files))
@@ -390,5 +390,5 @@ meta_association_overlaps_studies <- function(inference_detail, studies,alpha = 
       file.remove(paste(ssEnv$result_folderInference, "/", file, sep = ""))
     }
   }
-  core_close_env()
+  core_env_close()
 }

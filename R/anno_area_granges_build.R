@@ -5,7 +5,7 @@
 # using TxDb annotation packages and AnnotationHub, so that WGBS / long-read
 # analyses use exactly the same region semantics as Illumina array analyses.
 #
-# Reference genome is taken from ssEnv$genome_build (set in core_init_env()) or
+# Reference genome is taken from ssEnv$genome_build (set in core_env_init()) or
 # passed explicitly; default "hg19" matches the Illumina annotation packages.
 #
 # NOTE - PROBE_WHOLE vs POSITION_WHOLE (technology semantics)
@@ -41,7 +41,7 @@
 # TxDb helpers
 # ---------------------------------------------------------------------------
 
-# The transcript database of each assembly is .TXDB_PKGS, in core_init_env.R.
+# The transcript database of each assembly is .TXDB_PKGS, in core_env_init.R.
 
 .anno_get_txdb <- function(genome_build) {
   pkg <- .TXDB_PKGS[[genome_build]]
@@ -176,12 +176,12 @@
                           paste0("cpg_islands_", genome_build, ".rds"))
 
   if (file.exists(cache_file)) {
-    core_log_event("INFO: loading cached CpG islands for ", genome_build,
+    core_log_event_write("INFO: loading cached CpG islands for ", genome_build,
               " from ", cache_file)
     return(readRDS(cache_file))
   }
 
-  core_log_event("INFO: downloading CpG islands for ", genome_build,
+  core_log_event_write("INFO: downloading CpG islands for ", genome_build,
             " from AnnotationHub (cached for future use).")
   ah <- AnnotationHub::AnnotationHub()
   # Search for UCSC cpgIslandExt track for the requested assembly
@@ -196,7 +196,7 @@
 
   dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
   saveRDS(islands, cache_file)
-  core_log_event("INFO: CpG islands cached at ", cache_file)
+  core_log_event_write("INFO: CpG islands cached at ", cache_file)
   islands
 }
 
@@ -406,7 +406,7 @@
 #' @param area_subarea Character scalar: area and subarea joined by \code{"_"}
 #'   (e.g. \code{"GENE_BODY"}, \code{"ISLAND_N_SHORE"}, \code{"CHR_WHOLE"}).
 #' @param genome_build Character scalar: reference assembly. \code{NULL} reads
-#'   it from the open session (set by \code{\link{core_init_env}}); without a
+#'   it from the open session (set by \code{\link{core_env_init}}); without a
 #'   session the call stops, because the assembly is never guessed.
 #'
 #' @return A \code{GRanges} object.  \code{mcols(gr)$label} contains the
@@ -447,7 +447,7 @@ anno_area_granges_build <- function(area_subarea, genome_build = NULL) {
   # look complete and be wrong, so without an assembly and without a session to
   # read it from the call stops.
   if (is.null(genome_build)) {
-    session_info <- tryCatch(core_get_session_info(), error = function(e) NULL)
+    session_info <- tryCatch(core_env_get(), error = function(e) NULL)
     genome_build <- session_info$genome_build
     if (is.null(genome_build))
       stop("anno_area_granges_build() needs genome_build: none was given and no session is open to read it from.", call. = FALSE)

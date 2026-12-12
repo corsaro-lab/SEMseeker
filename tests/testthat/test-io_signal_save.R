@@ -1,11 +1,11 @@
 test_that("signal-save",{
 
   tempFolder <- sem_test_folder()
-  ssEnv <- SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy, inpute="median")
+  ssEnv <- SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy, inpute="median")
 
-  # In the normal pipeline sem_analyze_batch() calls core_get_meth_tech() before io_signal_save()
+  # In the normal pipeline sem_analyze_batch() calls core_meth_tech_get() before io_signal_save()
   # so that ssEnv$tech is already set when anno_probe_features_get() runs inside io_signal_save().
-  SEMseeker:::core_get_meth_tech(signal_data)
+  SEMseeker:::core_meth_tech_get(signal_data)
   SEMseeker:::io_signal_save(signal_data,mySampleSheet,batch_id )
 
   # The FIGURE of SIGNAL is the scale of the session, resolved by the same

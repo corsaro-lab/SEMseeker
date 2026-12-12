@@ -11,7 +11,7 @@ anno_area_granges_build(area_subarea, genome_build = NULL)
 (e.g. \code{"GENE_BODY"}, \code{"ISLAND_N_SHORE"}, \code{"CHR_WHOLE"}).}
 
 \item{genome_build}{Character scalar: reference assembly. \code{NULL} reads
-it from the open session (set by \code{\link{core_init_env}}); without a
+it from the open session (set by \code{\link{core_env_init}}); without a
 session the call stops, because the assembly is never guessed.}
 }
 \value{

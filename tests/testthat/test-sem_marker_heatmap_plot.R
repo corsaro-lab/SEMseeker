@@ -7,7 +7,7 @@
 .heatmap_session <- function() {
   folder <- sem_test_folder()
   dir.create(file.path(folder, "Data"), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential",
                             iqrTimes = 3, verbosity = 1)
   folder
 }
@@ -35,7 +35,7 @@
   stringsAsFactors = FALSE)
 
 .build <- function(data = .long(), ...) {
-  session <- SEMseeker:::core_get_session_info()
+  session <- SEMseeker:::core_env_get()
   SEMseeker:::.sem_marker_heatmap_build(
     data, "MUTATIONS", "HYPER", "GENE", "WHOLE", "Sample_Group",
     session$color_palette, ...)
@@ -44,7 +44,7 @@
 test_that("one tile per sample and area, and every value reaches the renderer", {
   skip_on_cran()
   folder <- .heatmap_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   built <- ggplot2::ggplot_build(.build())
@@ -64,7 +64,7 @@ test_that("one tile per sample and area, and every value reaches the renderer", 
 test_that("the samples are ordered so the phenotype groups are contiguous", {
   skip_on_cran()
   folder <- .heatmap_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   plot_object <- .build()
@@ -81,7 +81,7 @@ test_that("the samples are ordered so the phenotype groups are contiguous", {
 test_that("a marker that crosses zero gets a diverging scale centred on zero", {
   skip_on_cran()
   folder <- .heatmap_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   deltas <- .long()
@@ -100,7 +100,7 @@ test_that("a marker that crosses zero gets a diverging scale centred on zero", {
 test_that("a non-negative marker gets a sequential scale, not half a wasted ramp", {
   skip_on_cran()
   folder <- .heatmap_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   counts <- .long()
@@ -117,7 +117,7 @@ test_that("a non-negative marker gets a sequential scale, not half a wasted ramp
 test_that("the axis labels are dropped only when they stop being readable", {
   skip_on_cran()
   folder <- .heatmap_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   small <- .build()
@@ -140,7 +140,7 @@ test_that("the axis labels are dropped only when they stop being readable", {
 test_that("the chart is written from a real pivot, with its coordinates in the name", {
   skip_on_cran()
   folder <- .heatmap_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   .write_gene_pivot(c("BRCA1", "TP53"),
@@ -165,7 +165,7 @@ test_that("the chart is written from a real pivot, with its coordinates in the n
 test_that("no pivot is nothing to draw, and a bad phenotype column is a refusal", {
   skip_on_cran()
   folder <- .heatmap_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   expect_null(SEMseeker::sem_marker_heatmap_plot(
@@ -181,7 +181,7 @@ test_that("no pivot is nothing to draw, and a bad phenotype column is a refusal"
 test_that("an areas selection reaches the chart", {
   skip_on_cran()
   folder <- .heatmap_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   .write_gene_pivot(c("BRCA1", "TP53", "EGFR"),

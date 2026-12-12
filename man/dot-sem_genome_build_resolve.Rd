@@ -26,7 +26,7 @@ auto-detection.}
 
 \item{result_folder}{the result folder of the run; when it already holds a
 run, its recorded assembly stands for an undeclared one, and
-core_init_env() refuses a different one.}
+core_env_init() refuses a different one.}
 }
 \value{
 The assembly of the run, a single string.

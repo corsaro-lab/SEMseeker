@@ -25,7 +25,7 @@
 io_signal_save <- function(signal_data, sample_sheet, batch_id,
                         probe_features = NULL)
 {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   # Resolve probe_features in priority order: explicit arg > attribute
   # attached by sem_prepare_batch_signal() > legacy anno_probe_features_get() refetch.
   # In the normal pipeline sem_analyze_batch() routes signal_data through
@@ -33,16 +33,16 @@ io_signal_save <- function(signal_data, sample_sheet, batch_id,
   # third branch is never taken.
   if (is.null(probe_features))
     probe_features <- attr(signal_data, "probe_features")
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), "Saving signal data.")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), "Saving signal data.")
   pivot_file_name_pos <- io_pivot_file_name_parquet("SIGNAL", io_signal_figure(), "POSITION", "WHOLE")
   if (file.exists(pivot_file_name_pos)) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), "Signal data already saved.")
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), "Signal data already saved.")
     return()
   }
 
   # normalise both sides and fail with the offending identifiers rather
   # than with R's "undefined columns selected" on the subset below.
-  .normalized <- core_normalize_sample_ids(sample_sheet, signal_data,
+  .normalized <- core_sample_ids_normalize(sample_sheet, signal_data,
                                            require_all_ids = TRUE)
   sample_sheet <- .normalized$sample_sheet
   signal_data  <- .normalized$signal_data
@@ -55,7 +55,7 @@ io_signal_save <- function(signal_data, sample_sheet, batch_id,
   # No Bioconductor annotation join is needed.
   # ------------------------------------------------------------------
   if (ssEnv$tech %in% c("WGBS", "LONGREAD")) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               "Saving signal data for ", ssEnv$tech,
               " (extracting coordinates from synthetic probe IDs).")
 
@@ -87,7 +87,7 @@ io_signal_save <- function(signal_data, sample_sheet, batch_id,
     )
     signal_pos   <- signal_pos[chr_order, ]
     io_write_frame_parquet(signal_pos, pivot_file_name_pos)
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), "Saved signal data (", ssEnv$tech, ").")
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), "Saved signal data (", ssEnv$tech, ").")
     gc()
     return()
   }
@@ -106,11 +106,11 @@ io_signal_save <- function(signal_data, sample_sheet, batch_id,
   probe_id_staging <- tempfile("signal_by_probe_id_", tmpdir = staging_folder, fileext = ".parquet")
   on.exit(unlink(probe_id_staging), add = TRUE)
   io_write_frame_parquet(signal_data, probe_id_staging)
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), "Signal data staged by probe id.")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), "Signal data staged by probe id.")
 
   rm(signal_data)
   gc()
-  core_log_event("DEBUG_MEM_SS: ", format(Sys.time(), "%a %b %d %X %Y"), " post-probe-write+gc  mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
+  core_log_event_write("DEBUG_MEM_SS: ", format(Sys.time(), "%a %b %d %X %Y"), " post-probe-write+gc  mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
 
   pf <- if (!is.null(probe_features)) probe_features
         else anno_probe_features_get("PROBE")  # legacy fallback (test path)
@@ -152,8 +152,8 @@ io_signal_save <- function(signal_data, sample_sheet, batch_id,
                                      DBI::dbQuoteString(connection, pivot_file_name_pos), DBI::dbQuoteString(connection, pivot_file_name_probe)))
 
   gc()
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), "Saved signal data.")
-  core_log_event("DEBUG_MEM_SS: ", format(Sys.time(), "%a %b %d %X %Y"), " post-position-write  mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), "Saved signal data.")
+  core_log_event_write("DEBUG_MEM_SS: ", format(Sys.time(), "%a %b %d %X %Y"), " post-position-write  mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
 }
 
 #' Write the POSITION pivot of the signal, falling back on one chromosome at a time
@@ -180,7 +180,7 @@ io_signal_position_write <- function(connection, coordinates_view, chromosome_co
   tryCatch(io_signal_position_single(connection, coordinates_view, probe_path, position_path), error = function(e) {
     if (!grepl("Out of Memory", conditionMessage(e), fixed = TRUE)) stop(e)
     unlink(position_path)
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                    " the POSITION pivot did not fit in the engine's memory limit in one sort; writing it one chromosome at a time.")
     io_signal_position_per_chromosome(connection, coordinates_view, chromosome_count, probe_path, position_path)
   })

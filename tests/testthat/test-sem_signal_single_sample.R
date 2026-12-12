@@ -1,7 +1,7 @@
 test_that("signal",{
 
   tempFolder <- sem_test_folder()
-  ssEnv <- SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy, inpute="median")
+  ssEnv <- SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy, inpute="median")
 
   sample_detail <- mySampleSheet[1,]
 

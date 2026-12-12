@@ -3,7 +3,7 @@
 ## Covered:
 ##   core_session_metadata_write()        session_metadata.json provenance
 ##   core_pivot_sidecar_write()           per-pivot _meta.json sidecar
-##   core_check_session_compatibility()   cross-session build/tech enforcement
+##   core_session_metadata_compatibility_check()   cross-session build/tech enforcement
 ##   assoc_quantreg_metrics()             pinball loss / QQ metrics, and its charts
 ##
 
@@ -13,8 +13,8 @@
 
 test_that("core_session_metadata_write serialises provenance to JSON", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   meta <- SEMseeker:::core_session_metadata_write(tf, sample_n = 7L)
 
@@ -33,8 +33,8 @@ test_that("core_session_metadata_write serialises provenance to JSON", {
 
 test_that("core_pivot_sidecar_write writes a _meta.json next to the pivot", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   pivot   <- file.path(tf, "MUTATIONS_HYPER_GENE_TSS1500_hg19.parquet")
   SEMseeker:::core_pivot_sidecar_write(pivot)
@@ -47,7 +47,7 @@ test_that("core_pivot_sidecar_write writes a _meta.json next to the pivot", {
 })
 
 # ---------------------------------------------------------------------------
-# core_check_session_compatibility
+# core_session_metadata_compatibility_check
 # ---------------------------------------------------------------------------
 
 .write_session_meta <- function(dir, genome_build, tech) {
@@ -57,43 +57,43 @@ test_that("core_pivot_sidecar_write writes a _meta.json next to the pivot", {
     file.path(dir, "session_metadata.json"))
 }
 
-test_that("core_check_session_compatibility accepts matching provenance", {
+test_that("core_session_metadata_compatibility_check accepts matching provenance", {
   d1 <- tempfile("studyA"); dir.create(d1)
   d2 <- tempfile("studyB"); dir.create(d2)
   on.exit(unlink(c(d1, d2), recursive = TRUE), add = TRUE)
   .write_session_meta(d1, "hg19", "K450")
   .write_session_meta(d2, "hg19", "K450")
 
-  res <- SEMseeker:::core_check_session_compatibility(c(d1, d2))
+  res <- SEMseeker:::core_session_metadata_compatibility_check(c(d1, d2))
   expect_s3_class(res, "data.frame")
   expect_equal(nrow(res), 2L)
   expect_true(all(res$genome_build == "hg19"))
 })
 
-test_that("core_check_session_compatibility stops on differing genome build", {
+test_that("core_session_metadata_compatibility_check stops on differing genome build", {
   d1 <- tempfile("studyA"); dir.create(d1)
   d2 <- tempfile("studyB"); dir.create(d2)
   on.exit(unlink(c(d1, d2), recursive = TRUE), add = TRUE)
   .write_session_meta(d1, "hg19", "K450")
   .write_session_meta(d2, "hg38", "K450")
 
-  expect_error(SEMseeker:::core_check_session_compatibility(c(d1, d2)),
+  expect_error(SEMseeker:::core_session_metadata_compatibility_check(c(d1, d2)),
                "genome_build differs")
 })
 
-test_that("core_check_session_compatibility warns on differing tech", {
+test_that("core_session_metadata_compatibility_check warns on differing tech", {
   d1 <- tempfile("studyA"); dir.create(d1)
   d2 <- tempfile("studyB"); dir.create(d2)
   on.exit(unlink(c(d1, d2), recursive = TRUE), add = TRUE)
   .write_session_meta(d1, "hg19", "K450")
   .write_session_meta(d2, "hg19", "K850")
 
-  expect_warning(SEMseeker:::core_check_session_compatibility(c(d1, d2)),
+  expect_warning(SEMseeker:::core_session_metadata_compatibility_check(c(d1, d2)),
                  "Technologies differ")
 })
 
-test_that("core_check_session_compatibility is a no-op for a single session", {
-  expect_null(SEMseeker:::core_check_session_compatibility("only_one_folder"))
+test_that("core_session_metadata_compatibility_check is a no-op for a single session", {
+  expect_null(SEMseeker:::core_session_metadata_compatibility_check("only_one_folder"))
 })
 
 # ---------------------------------------------------------------------------
@@ -102,8 +102,8 @@ test_that("core_check_session_compatibility is a no-op for a single session", {
 
 test_that("assoc_quantreg_metrics computes pinball loss and QQ metrics", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   out <- SEMseeker:::assoc_quantreg_metrics(
     predicted_values     = c(1, 2, 3),
@@ -125,8 +125,8 @@ test_that("assoc_quantreg_metrics computes pinball loss and QQ metrics", {
 
 test_that("assoc_quantreg_metrics with plot = TRUE writes both fitted-model charts", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   out <- SEMseeker:::assoc_quantreg_metrics(
     predicted_values     = c(1.1, 2.3, 3.0, 4.5),
@@ -153,8 +153,8 @@ test_that("assoc_quantreg_metrics with plot = TRUE writes both fitted-model char
 
 test_that("assoc_quantreg_metrics with plot = TRUE and no data warns and draws nothing", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   warnings <- character(0)
   withCallingHandlers(

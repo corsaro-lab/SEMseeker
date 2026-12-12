@@ -20,7 +20,7 @@
 #'   to report a hit (default 0.9).
 #' @param bayes_control_threshold numeric. Maximum P(control | epimutated)
 #'   allowed to report a hit (default 0.1).
-#' @param ... Additional arguments passed to \code{core_init_env()}.
+#' @param ... Additional arguments passed to \code{core_env_init()}.
 #'
 #' @return Invisibly \code{NULL}. Bayesian posterior probability tables
 #'   (\code{bayes_analysis_*.csv}) are written to the \code{Euristic/}
@@ -45,7 +45,7 @@ assoc_bayes_analysis <- function(
     ...)
 {
   markers <- c("MUTATIONS", "LESIONS")
-  ssEnv <- core_init_env(
+  ssEnv <- core_env_init(
     result_folder     = result_folder,
     maxResources      = maxResources,
     parallel_strategy = parallel_strategy,
@@ -100,7 +100,7 @@ assoc_bayes_analysis <- function(
 
       if (!file.exists(pivot_filename)) next
 
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
         " [assoc_bayes_analysis] Reading pivot: ", pivot_filename)
 
       # A-09 fix 2: use pivot_filename (variable), not io_pivot_file_name (function)
@@ -154,7 +154,7 @@ assoc_bayes_analysis <- function(
       n_control <- sum(!phenotype, na.rm = TRUE)
 
       if (n_case == 0 || n_control == 0) {
-        core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
           " [assoc_bayes_analysis] Skipping ", key$MARKER, "/", key$FIGURE,
           "/", key$AREA, "/", key$SUBAREA,
           " - n_case=", n_case, " n_control=", n_control)
@@ -253,6 +253,6 @@ assoc_bayes_analysis <- function(
     rm("results", envir = environment())   # A-09 fix 5: scoped rm
   }
 
-  core_close_env()
+  core_env_close()
   invisible(NULL)
 }

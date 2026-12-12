@@ -6,8 +6,8 @@
 
 test_that("io_list_bed_files_for_marker_figure finds only matching marker/figure beds", {
   tf <- sem_test_folder()
-  ss <- SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  ss <- SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   data_root <- ss$result_folderData
 

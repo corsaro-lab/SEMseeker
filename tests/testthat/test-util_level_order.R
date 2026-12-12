@@ -67,8 +67,8 @@ test_that("util_level_order: a declared level absent from the subset is dropped,
 
 test_that("io_data_preparation: a grouping family gets the declared levels", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df <- data.frame(
     STAGE  = rep(.stage_labels, each = 3),
@@ -94,8 +94,8 @@ test_that("io_data_preparation: a regression family codes the labels by their de
   # labelled variable became NA here and the caller had to add a second column
   # holding the same thing as a number. This is that column becoming unnecessary.
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df <- data.frame(
     STAGE  = rep(.stage_labels, each = 3),

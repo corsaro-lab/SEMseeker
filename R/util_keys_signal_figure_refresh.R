@@ -2,10 +2,10 @@
 #'
 #' The figure of `SIGNAL` is the scale of the value (`BETA` / `MVALUE`,
 #' see [io_signal_figure()]), but the keys are built by `util_keys_create()`
-#' inside `core_init_env()`, before any data has been read - at that point the
+#' inside `core_env_init()`, before any data has been read - at that point the
 #' scale is unknown and the bounded one is assumed.
 #'
-#' `core_get_meth_tech()` determines the scale on the first batch and calls this
+#' `core_meth_tech_get()` determines the scale on the first batch and calls this
 #' to realign the stored keys. Without it an M-value run would carry `SIGNAL`
 #' keys labelled `BETA` for its whole life, and would write pivots whose name
 #' claims a scale the values do not have.
@@ -32,7 +32,7 @@ util_keys_signal_figure_refresh <- function(ssEnv) {
     if ("COMBINED" %in% colnames(keys)) {
       cols <- intersect(.REGION_CLASS_COLS, colnames(keys))
       keys$COMBINED[target] <- apply(keys[target, cols, drop = FALSE], 1, function(x)
-        core_name_cleaning(gsub(" ", "", paste0(x[x != ""], collapse = "_"))))
+        core_name_clean(gsub(" ", "", paste0(x[x != ""], collapse = "_"))))
     }
     keys
   }

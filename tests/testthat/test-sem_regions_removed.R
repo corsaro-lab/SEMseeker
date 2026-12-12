@@ -42,7 +42,7 @@ test_that("a run on every area writes no DMR or CYTOBAND result, and the annotat
   skip_on_cran()
   probes <- .removed_probes()
   result_folder <- sem_test_folder()
-  on.exit({ SEMseeker:::core_close_env(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
 
   SEMseeker::semseeker(reference_mode = "all", input = probes$signal, sample_sheet = probes$sample_sheet, result_folder = result_folder,
                        parallel_strategy = "sequential", areas = "ALL", subareas = "WHOLE")

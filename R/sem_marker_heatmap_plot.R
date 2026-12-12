@@ -94,20 +94,20 @@ sem_marker_heatmap_plot <- function(marker, figure, area, subarea,
                                     overwrite = FALSE,
                                     result_folder = NULL) {
 
-  if (core_results_open(result_folder))
-    on.exit(core_close_env(), add = TRUE)
-  ssEnv <- core_get_session_info()
+  if (core_result_folder_open(result_folder))
+    on.exit(core_env_close(), add = TRUE)
+  ssEnv <- core_env_get()
 
   chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
                                           "MARKER_HEATMAP")
   filename <- io_file_path_build(
     chart_folder,
     toupper(c("HEATMAP", marker, figure, area, subarea, aggregation,
-              core_name_cleaning(phenotype_column))),
+              core_name_clean(phenotype_column))),
     ssEnv$plot_format)
 
   if (file.exists(filename) && !overwrite) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " chart already exists, skipped: ", filename)
     return(invisible(filename))
   }
@@ -118,7 +118,7 @@ sem_marker_heatmap_plot <- function(marker, figure, area, subarea,
                                         aggregation = aggregation)
 
   if (is.null(pivot_data) || nrow(pivot_data) == 0L) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " no rows to plot for ", marker, "/", figure, "/", area, "/",
               subarea, ": nothing drawn.")
     return(invisible(NULL))

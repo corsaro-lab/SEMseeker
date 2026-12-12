@@ -20,14 +20,14 @@ test_that("semeeker", {
   # semseeker() closes the session it opened, so reading its artefacts needs the
   # session back. This run named no areas and no markers, so the reopen names none
   # either and both land on the same defaults.
-  SEMseeker:::core_init_env(result_folder = tempFolder,
+  SEMseeker:::core_env_init(result_folder = tempFolder,
                             parallel_strategy = "sequential",
                             start_fresh = FALSE)
 
-  ssEnv <- SEMseeker:::core_get_session_info()
+  ssEnv <- SEMseeker:::core_env_get()
   keys <- subset(ssEnv$keys_areas_subareas_markers_figures)
-  # core_name_cleaning uppercases Sample_ID inside semseeker(); use the same for comparison
-  cleaned_sample_ids <- SEMseeker:::core_name_cleaning(mySampleSheet$Sample_ID)
+  # core_name_clean uppercases Sample_ID inside semseeker(); use the same for comparison
+  cleaned_sample_ids <- SEMseeker:::core_name_clean(mySampleSheet$Sample_ID)
 
   for (k in seq_len(nrow(keys)))
   {
@@ -101,7 +101,7 @@ test_that("semeeker", {
   }
 
   ####################################################################################
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder,recursive = TRUE)
 })
 

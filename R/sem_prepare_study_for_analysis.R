@@ -10,7 +10,7 @@
 #' @param family_test character. Already util_split_and_clean'd.
 #' @return list(study_summary, covariates, sample_names, independent_variable,
 #'   transformation_y, inference_detail, file_result_prefix)
-#'   OR NULL if the job must be skipped (logged via core_log_event).
+#'   OR NULL if the job must be skipped (logged via core_log_event_write).
 #' @keywords internal
 sem_prepare_study_for_analysis <- function(inference_detail, study_summary, family_test) {
   transformation_y <- inference_detail$transformation_y
@@ -25,13 +25,13 @@ sem_prepare_study_for_analysis <- function(inference_detail, study_summary, fami
   independent_variable <- gsub(" ", "", inference_detail$independent_variable)
 
   if (independent_variable %in% covariates) {
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
       " The independent variable is also present as covariate!")
     return(NULL)
   }
 
   if (is.null(independent_variable) || length(independent_variable) == 0) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
       " One indipendent variable is missed! Skipped.")
     return(NULL)
   }
@@ -50,7 +50,7 @@ sem_prepare_study_for_analysis <- function(inference_detail, study_summary, fami
   file_result_prefix <- as.character(independent_variable)
 
   if (!(independent_variable %in% colnames(study_summary))) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
       " This indipendent variabile:", independent_variable, " is missed! Skipping")
     return(NULL)
   }
@@ -70,7 +70,7 @@ sem_prepare_study_for_analysis <- function(inference_detail, study_summary, fami
   # remove samples with missing values
   sample_names <- sample_names[complete.cases(sample_names), ]
   if (nrow(sample_names) == 0) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
       " No samples with complete data for the analysis! Skipped.")
     return(NULL)
   }

@@ -21,7 +21,7 @@ sem_metrics_ranking <- function (metric,data_frame, column_to_rank ="REBASED"){
   # }else if(metric %in% the_higher_the_better_markers){
   #   data_frame <- data_frame[order(data_frame[,column_to_rank], decreasing = F),]
   # }else{
-  #   core_log_event("ERROR: Metric not found")
+  #   core_log_event_write("ERROR: Metric not found")
   #   stop()
   # }
   #
@@ -48,7 +48,7 @@ sem_metrics_ranking <- function (metric,data_frame, column_to_rank ="REBASED"){
   }else if(metric %in% the_higher_the_better_markers){
     data_frame$SCORE <- sem_normalize_maximize(data_frame[,column_to_rank])
   }else{
-    core_log_event("ERROR: Metric not found")
+    core_log_event_write("ERROR: Metric not found")
     stop()
   }
 

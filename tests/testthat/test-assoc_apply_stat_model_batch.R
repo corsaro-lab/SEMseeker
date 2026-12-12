@@ -81,7 +81,7 @@
     # column but the service ones and the predictors.
     list(tempDataFrame = tempDataFrame,
          independent_variableLevels = c(NA, NA),
-         burden_columns = SEMseeker:::core_data_columns(
+         burden_columns = SEMseeker:::core_data_columns_get(
            tempDataFrame, also = c(independent_variable, covariates)))
   }
   unlockBinding("io_data_preparation", asNamespace("SEMseeker"))
@@ -216,7 +216,7 @@ test_that("assoc_apply_stat_model intercepts limma_<N> / voom_<N> and routes to 
   key <- .fake_key()
 
   # Apply through the outer entry point — uses an in-memory ssEnv we
-  # don't need since the batch path bypasses core_get_session_info().
+  # don't need since the batch path bypasses core_env_get().
   res <- tryCatch(
     .with_passthrough_data_prep(
       SEMseeker:::assoc_apply_stat_model(
@@ -229,9 +229,9 @@ test_that("assoc_apply_stat_model intercepts limma_<N> / voom_<N> and routes to 
         samples_sql_condition = "")
     ),
     error = function(e) {
-      # assoc_apply_stat_model still calls core_get_session_info() at the top, which
+      # assoc_apply_stat_model still calls core_env_get() at the top, which
       # fails without an initialised session. Tolerate that — if the error
-      # comes from core_get_session_info() the dispatch is fine; if it comes
+      # comes from core_env_get() the dispatch is fine; if it comes
       # from elsewhere (e.g. the foreach path) the routing is broken.
       if (grepl("session_info|ssEnv", conditionMessage(e), ignore.case = TRUE))
         return(structure(list(.session_skip = TRUE),

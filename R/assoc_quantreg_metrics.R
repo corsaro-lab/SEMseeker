@@ -4,7 +4,7 @@ assoc_quantreg_metrics <- function(predicted_values, expected_values, tau, res, 
 
   ###########
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   pinball_loss <- function(expected_values, predicted_values, tau) {
     residuals <- expected_values - predicted_values

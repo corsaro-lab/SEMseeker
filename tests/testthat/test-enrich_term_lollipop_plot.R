@@ -7,13 +7,13 @@
 .lollipop_session <- function() {
   folder <- sem_test_folder()
   dir.create(file.path(folder, "Data"), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential",
                             iqrTimes = 3, verbosity = 1)
   folder
 }
 
 .rules_of <- function(label) {
-  formats <- as.data.frame(SEMseeker:::core_get_session_info()$key_enrichment_format)
+  formats <- as.data.frame(SEMseeker:::core_env_get()$key_enrichment_format)
   formats[formats$label == label, ]
 }
 
@@ -33,7 +33,7 @@
   SEMseeker:::.enrich_report_canonical(report, .rules_of(label))
 
 .build <- function(data, ...) {
-  session <- SEMseeker:::core_get_session_info()
+  session <- SEMseeker:::core_env_get()
   SEMseeker:::.enrich_lollipop_plot_build(
     data, palette = session$color_palette, alpha = 0.05, ...)
 }
@@ -45,7 +45,7 @@
 test_that("the four columns the chart needs are renamed from the rules row", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   canonical <- .canonical()
@@ -59,7 +59,7 @@ test_that("the four columns the chart needs are renamed from the rules row", {
 test_that("another enricher's names are renamed from its own row", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   # WebGestalt keeps its terms in geneSet/description/FDR/enrichmentRatio. The
@@ -78,7 +78,7 @@ test_that("another enricher's names are renamed from its own row", {
 test_that("a declared column absent from the report is refused, and says which", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   report <- .raw_report()
@@ -91,7 +91,7 @@ test_that("a declared column absent from the report is refused, and says which",
 test_that("a report with no category is one category, not an undrawable chart", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   report <- .raw_report()
@@ -106,7 +106,7 @@ test_that("a report with no category is one category, not an undrawable chart", 
 test_that("the chart renders, one point per term", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   built <- ggplot2::ggplot_build(
@@ -117,7 +117,7 @@ test_that("the chart renders, one point per term", {
 test_that("a p-value of zero gets a floor instead of leaving the chart", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   built <- ggplot2::ggplot_build(
@@ -132,7 +132,7 @@ test_that("a p-value of zero gets a floor instead of leaving the chart", {
 test_that("the group column gives both the colour and the shape", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   plot_object <- .build(.canonical(), group_column = "MARKER",
@@ -150,7 +150,7 @@ test_that("the group column gives both the colour and the shape", {
 test_that("another column can group the points, which is why it is a parameter", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   canonical <- .canonical()
@@ -165,7 +165,7 @@ test_that("another column can group the points, which is why it is a parameter",
 test_that("a column the report does not have is refused, with the list", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   expect_error(.build(.canonical(), group_column = "performance_category",
@@ -179,7 +179,7 @@ test_that("a column the report does not have is refused, with the list", {
 test_that("top keeps that many terms and does not invent the missing ones", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   two <- ggplot2::ggplot_build(
@@ -198,7 +198,7 @@ test_that("top keeps that many terms and does not invent the missing ones", {
 test_that("the keyword star is drawn when the column is there and skipped when not", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   # by_keyword comes from a function with no callers, so the live report has no
@@ -218,7 +218,7 @@ test_that("the keyword star is drawn when the column is there and skipped when n
 test_that("the most significant term is drawn at the top", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   plot_object <- .build(.canonical(), group_column = "MARKER",
@@ -232,7 +232,7 @@ test_that("the most significant term is drawn at the top", {
 test_that("the door writes nothing when no report of that enricher exists", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   inference_details <- data.frame(
@@ -251,7 +251,7 @@ test_that("the door writes nothing when no report of that enricher exists", {
 test_that("the lollipop serves an enricher the circos has to refuse", {
   skip_on_cran()
   folder <- .lollipop_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   inference_details <- data.frame(

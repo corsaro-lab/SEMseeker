@@ -52,7 +52,7 @@
 assoc_validate_aggregation <- function(inference_details, keys = NULL) {
 
   if (is.null(keys)) {
-    ssEnv <- core_get_session_info()
+    ssEnv <- core_env_get()
     keys  <- ssEnv$keys_markers_figures
   }
   if (is.null(keys) || nrow(keys) == 0)
@@ -79,7 +79,7 @@ assoc_validate_aggregation <- function(inference_details, keys = NULL) {
            "every marker admitted exactly one; a scope now carries several.",
            call. = FALSE)
 
-    requested <- core_name_cleaning(as.character(requested)[1])
+    requested <- core_name_clean(as.character(requested)[1])
     if (!(requested %in% legal))
       stop("inference_details row ", z, ": aggregation = '", requested,
            "' is not an aggregation of the taxonomy. Legal names: ",
@@ -114,7 +114,7 @@ assoc_validate_aggregation <- function(inference_details, keys = NULL) {
         "), so the row is dropped. A count marker carries SUM and MEAN - its ",
         "median, variance and IQR are degenerate on a vector of zeros and ",
         "ones; the two modes exist only for SIGNAL on the BETA scale.")
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"), " ",
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"), " ",
                      message_text)
       warning(message_text, call. = FALSE)
       next
@@ -130,7 +130,7 @@ assoc_validate_aggregation <- function(inference_details, keys = NULL) {
         "aggregation '", requested, "' is not admissible for ",
         paste(excluded, collapse = ", "),
         ": those combinations are skipped, the run continues on the others.")
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"), " ",
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"), " ",
                      message_text)
       warning(message_text, call. = FALSE)
     }

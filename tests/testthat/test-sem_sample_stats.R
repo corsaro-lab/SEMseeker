@@ -77,7 +77,7 @@ test_that("descriptors degrade gracefully on degenerate input", {
 test_that("semseeker() writes the statistics sibling and leaves the sample sheet lean", {
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(tempFolder, recursive = TRUE) }, add = TRUE)
 
   syn <- .burden_setup_signal_with_outliers(
@@ -104,7 +104,7 @@ test_that("semseeker() writes the statistics sibling and leaves the sample sheet
   # option the reopen leaves out is filled with its default, not with what the run
   # asked for. Before the close emptied the session these reads were answered by
   # the one it had left standing in memory, which is why they named nothing.
-  SEMseeker:::core_init_env(result_folder = tempFolder,
+  SEMseeker:::core_env_init(result_folder = tempFolder,
                             parallel_strategy = "sequential",
                             areas = c("POSITION"),
                             markers = c("MUTATIONS", "DELTAP", "DELTAS"),
@@ -158,7 +158,7 @@ test_that("semseeker() writes the statistics sibling and leaves the sample sheet
   expect_true(all(sheet$Sample_ID %in% stats$Sample_ID))
 
   # the join is what consumers see through sem_study_summary_get()
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             areas = c("POSITION"),
                             markers = c("MUTATIONS", "DELTAP", "DELTAS"),
                             start_fresh = FALSE, showprogress = FALSE, verbosity = 1)
@@ -177,7 +177,7 @@ test_that("semseeker() writes the statistics sibling and leaves the sample sheet
 test_that("a region scope reaches the sibling and the collapsed inference", {
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(tempFolder, recursive = TRUE) }, add = TRUE)
 
   syn <- .burden_setup_signal_with_outliers(
@@ -216,7 +216,7 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
   )
 
   # Same reopen as above, with this run's own coordinates.
-  SEMseeker:::core_init_env(result_folder = tempFolder,
+  SEMseeker:::core_env_init(result_folder = tempFolder,
                             parallel_strategy = "sequential",
                             areas = c("POSITION", "GENE"),
                             subareas = declared,
@@ -257,7 +257,7 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
   # unchanged and is the important one: a probe the annotation maps onto three
   # genes must enter the sample's number ONCE. Build the mask the way the
   # producer does — the distinct positions of the region class.
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             areas = c("POSITION", "GENE"), subareas = declared,
                             markers = c("MUTATIONS"),
                             start_fresh = FALSE, showprogress = FALSE, verbosity = 1)
@@ -369,7 +369,7 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
   }
 
   # ── consumption at SCOPE = SAMPLE ────────────────────────────────────────
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
 
   inference_details <- data.frame(
     independent_variable = "Phenotest",
@@ -445,7 +445,7 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
 test_that("a retired column stops the analysis instead of testing nothing", {
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(tempFolder, recursive = TRUE) }, add = TRUE)
 
   syn <- .burden_setup_signal_with_outliers(
@@ -501,14 +501,14 @@ test_that("a retired column stops the analysis instead of testing nothing", {
 test_that("an unknown region class is refused at the door, not silently ignored", {
   tempFolder <- sem_test_folder()
   unlink(tempFolder, recursive = TRUE)
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE)
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE)
             unlink(tempFolder, recursive = TRUE) }, add = TRUE)
 
   # the region classes are no longer declared at SEM time: semseeker()
   # lost sample_stats_scopes — so the refusal moved to where they are asked for.
   # A run that quietly dropped an unknown class would look identical to one that
   # honoured it, and the researcher would find out only at analysis time.
-  SEMseeker:::core_init_env(result_folder = tempFolder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(result_folder = tempFolder, parallel_strategy = "sequential",
                             areas = c("POSITION"), markers = c("MUTATIONS"),
                             start_fresh = TRUE, showprogress = FALSE, verbosity = 1)
 

@@ -4,7 +4,7 @@
 #' the results of a subset do not overwrite those of the whole cohort. The
 #' conditions are optional and an absent one reaches the code as `NA` (the
 #' schema validator fills absent optional columns with `NA`), and
-#' `core_name_cleaning(NA)` is `NA`, which `file.path()` writes as a folder
+#' `core_name_clean(NA)` is `NA`, which `file.path()` writes as a folder
 #' called `NA`. An absent condition must add no segment at all: the results of
 #' the whole cohort live in the parent folder.
 #'
@@ -20,5 +20,5 @@
 util_condition_folder <- function(sql_condition) {
     if (!util_condition_given(sql_condition))
         return(character(0))
-    core_name_cleaning(as.character(sql_condition[1]))
+    core_name_clean(as.character(sql_condition[1]))
 }

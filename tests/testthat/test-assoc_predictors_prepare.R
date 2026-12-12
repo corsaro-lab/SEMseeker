@@ -26,9 +26,9 @@
 
 .x_session <- function(env = parent.frame()) {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE,
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE,
                             parallel_strategy = "sequential")
-  withr::defer({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) },
+  withr::defer({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) },
                envir = env)
   tf
 }
@@ -97,7 +97,7 @@ test_that("a layout that does not match g_start:g_end is refused", {
 
 test_that("NaN in a burden is found also when the independent variable is a factor", {
   tf <- .x_session()
-  ssEnv <- SEMseeker:::core_get_session_info()
+  ssEnv <- SEMseeker:::core_env_get()
   # log of a negative burden is NaN; the frame also carries a factor IV, which
   # used to turn the whole-table NaN check into a character matrix that found
   # nothing.

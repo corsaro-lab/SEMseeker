@@ -2,26 +2,26 @@
 ## (sample sheet + signal matrix) before any name-based column subsetting.
 ##
 ## Regression: SEMseeker cleaned `colnames(signal_data)` with
-## core_name_cleaning() but compared/subset them with the RAW `Sample_ID`
+## core_name_clean() but compared/subset them with the RAW `Sample_ID`
 ## values. With identifiers such as "C3L-00001-06" (-> "C3L_00001_06") the
 ## intersection is empty: util_exploratory_analysis() wrote a "cleaned" parquet
 ## containing only the PROBE column, and the SEM path failed downstream with
 ## "undefined columns selected". Invisible on the bundled fixtures because
-## GSM\d+ identifiers make core_name_cleaning() a no-op.
+## GSM\d+ identifiers make core_name_clean() a no-op.
 ##
 
 # ---------------------------------------------------------------------------
-# core_normalize_sample_ids  (pure)
+# core_sample_ids_normalize  (pure)
 # ---------------------------------------------------------------------------
 
-test_that("core_normalize_sample_ids normalises sheet and signal columns coherently", {
+test_that("core_sample_ids_normalize normalises sheet and signal columns coherently", {
   ss  <- data.frame(Sample_ID = c("C3L-00001-06", "C3L-00002-06"),
                     Sample_Group = c("Case", "Reference"),
                     stringsAsFactors = FALSE)
   sig <- data.frame(`C3L-00001-06` = c(0.1, 0.2), `C3L-00002-06` = c(0.3, 0.4),
                     check.names = FALSE)
 
-  out <- SEMseeker:::core_normalize_sample_ids(ss, sig)
+  out <- SEMseeker:::core_sample_ids_normalize(ss, sig)
 
   expect_equal(out$sample_sheet$Sample_ID, c("C3L_00001_06", "C3L_00002_06"))
   expect_equal(colnames(out$signal_data), c("C3L_00001_06", "C3L_00002_06"))
@@ -31,13 +31,13 @@ test_that("core_normalize_sample_ids normalises sheet and signal columns coheren
   expect_length(out$unmatched_columns, 0)
 })
 
-test_that("core_normalize_sample_ids is idempotent", {
+test_that("core_sample_ids_normalize is idempotent", {
   ss  <- data.frame(Sample_ID = c("C3L-00001-06", "GSM123456"),
                     stringsAsFactors = FALSE)
   sig <- data.frame(`C3L-00001-06` = 1, `GSM123456` = 2, check.names = FALSE)
 
-  once  <- SEMseeker:::core_normalize_sample_ids(ss, sig)
-  twice <- SEMseeker:::core_normalize_sample_ids(once$sample_sheet, once$signal_data)
+  once  <- SEMseeker:::core_sample_ids_normalize(ss, sig)
+  twice <- SEMseeker:::core_sample_ids_normalize(once$sample_sheet, once$signal_data)
 
   expect_equal(twice$sample_sheet$Sample_ID, once$sample_sheet$Sample_ID)
   expect_equal(colnames(twice$signal_data), colnames(once$signal_data))
@@ -45,40 +45,40 @@ test_that("core_normalize_sample_ids is idempotent", {
   expect_true("GSM123456" %in% once$sample_sheet$Sample_ID)
 })
 
-test_that("core_normalize_sample_ids leaves structural columns untouched", {
+test_that("core_sample_ids_normalize leaves structural columns untouched", {
   sig <- data.frame(PROBE = "cg0001", CHR = "chr1", START = 1, END = 2,
                     `C3L-00001-06` = 0.5, check.names = FALSE)
 
-  out <- SEMseeker:::core_normalize_sample_ids(NULL, sig)
+  out <- SEMseeker:::core_sample_ids_normalize(NULL, sig)
 
   expect_equal(colnames(out$signal_data),
                c("PROBE", "CHR", "START", "END", "C3L_00001_06"))
 })
 
-test_that("core_normalize_sample_ids fails when normalisation collapses distinct ids", {
+test_that("core_sample_ids_normalize fails when normalisation collapses distinct ids", {
   ss <- data.frame(Sample_ID = c("S-1", "S.1"), stringsAsFactors = FALSE)
 
-  expect_error(SEMseeker:::core_normalize_sample_ids(ss),
+  expect_error(SEMseeker:::core_sample_ids_normalize(ss),
                "collapses distinct")
 })
 
-test_that("core_normalize_sample_ids reports orphan identifiers instead of 'undefined columns selected'", {
+test_that("core_sample_ids_normalize reports orphan identifiers instead of 'undefined columns selected'", {
   ss  <- data.frame(Sample_ID = c("C3L-00001-06", "C3L-00099-06"),
                     stringsAsFactors = FALSE)
   sig <- data.frame(`C3L-00001-06` = c(0.1, 0.2), check.names = FALSE)
 
   expect_error(
-    SEMseeker:::core_normalize_sample_ids(ss, sig, require_all_ids = TRUE),
+    SEMseeker:::core_sample_ids_normalize(ss, sig, require_all_ids = TRUE),
     "C3L_00099_06"
   )
   # non-strict mode reports them without failing
-  quiet <- SEMseeker:::core_normalize_sample_ids(ss, sig)
+  quiet <- SEMseeker:::core_sample_ids_normalize(ss, sig)
   expect_equal(quiet$unmatched_ids, "C3L_00099_06")
 })
 
-test_that("core_normalize_sample_ids fails loudly when the id column is missing", {
+test_that("core_sample_ids_normalize fails loudly when the id column is missing", {
   expect_error(
-    SEMseeker:::core_normalize_sample_ids(data.frame(ID = "a", stringsAsFactors = FALSE)),
+    SEMseeker:::core_sample_ids_normalize(data.frame(ID = "a", stringsAsFactors = FALSE)),
     "no 'Sample_ID' column"
   )
 })
@@ -89,10 +89,10 @@ test_that("core_normalize_sample_ids fails loudly when the id column is missing"
 
 test_that("util_exploratory_analysis keeps sample columns with non-alphanumeric Sample_IDs", {
   tf <- sem_test_folder()
-  on.exit({ try(SEMseeker:::core_close_env(), silent = TRUE); unlink(tf, recursive = TRUE) },
+  on.exit({ try(SEMseeker:::core_env_close(), silent = TRUE); unlink(tf, recursive = TRUE) },
           add = TRUE)
 
-  # CPTAC-style identifiers: core_name_cleaning() turns "-" into "_"
+  # CPTAC-style identifiers: core_name_clean() turns "-" into "_"
   raw_ids <- paste0("C3L-", sprintf("%05d", seq_len(ncol(signal_data))), "-06")
   dashed_signal <- signal_data
   colnames(dashed_signal) <- raw_ids
@@ -101,7 +101,7 @@ test_that("util_exploratory_analysis keeps sample columns with non-alphanumeric 
   dashed_sheet$Sample_ID <- raw_ids[match(dashed_sheet$Sample_ID, colnames(signal_data))]
   dashed_sheet <- dashed_sheet[!is.na(dashed_sheet$Sample_ID), ]
 
-  expected_ids <- unique(SEMseeker:::core_name_cleaning(dashed_sheet$Sample_ID))
+  expected_ids <- unique(SEMseeker:::core_name_clean(dashed_sheet$Sample_ID))
 
   expect_no_error(
     SEMseeker:::util_exploratory_analysis(

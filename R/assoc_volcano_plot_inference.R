@@ -46,7 +46,7 @@
 #'
 #'   `<inference file name>_SAMPLE_<AGGREGATION>.png`
 #'
-#' (passed through `core_name_cleaning()` which uppercases + replaces
+#' (passed through `core_name_clean()` which uppercases + replaces
 #' comparison operators with `_GT_` / `_LT_` / `_EQ_` etc.)
 #'
 #' @param inference_detail A single row of `inference_details` (data.frame
@@ -120,15 +120,15 @@ assoc_volcano_plot_inference <- function(inference_detail,
   }
   use_ggrepel <- requireNamespace("ggrepel", quietly = TRUE)
 
-  ssEnv <- tryCatch(core_get_session_info(), error = function(e) NULL)
+  ssEnv <- tryCatch(core_env_get(), error = function(e) NULL)
   # Called on its own, after association_analysis() has closed its session,
   # there is no session: the inference file name could not be built and the
   # lookup fell back to scanning the folder. Open one on the result folder and
   # close it on the way out; a session the caller already holds is left alone.
   if (is.null(ssEnv) || is.null(ssEnv$result_folder)) {
-    core_init_env(result_folder = result_folder)
-    on.exit(core_close_env(), add = TRUE)
-    ssEnv <- core_get_session_info()
+    core_env_init(result_folder = result_folder)
+    on.exit(core_env_close(), add = TRUE)
+    ssEnv <- core_env_get()
   }
   if (is.null(dpi)) {
     dpi <- if (!is.null(ssEnv$plot_resolution_ppi))
@@ -168,7 +168,7 @@ assoc_volcano_plot_inference <- function(inference_detail,
     pvalue_column <- if (!is.null(inference_detail$pvalue_column) &&
                          nzchar(as.character(inference_detail$pvalue_column)))
       as.character(inference_detail$pvalue_column) else
-      core_name_cleaning(paste0("PVALUE_ADJ_ALL_",
+      core_name_clean(paste0("PVALUE_ADJ_ALL_",
                                 if (!is.null(ssEnv$multiple_test_adj)) ssEnv$multiple_test_adj else "q"))
   }
 
@@ -195,14 +195,14 @@ assoc_volcano_plot_inference <- function(inference_detail,
   if (is.null(markers) || length(markers) == 0L) {
     candidate_csvs <- list.files(inference_folder, pattern = "\\.csv$",
                                   full.names = FALSE)
-    iv_token       <- core_name_cleaning(iv)
-    fam_token      <- core_name_cleaning(family_test)
+    iv_token       <- core_name_clean(iv)
+    fam_token      <- core_name_clean(family_test)
     matches        <- candidate_csvs[
       grepl(iv_token, candidate_csvs, fixed = TRUE) &
       grepl(fam_token, candidate_csvs, fixed = TRUE)
     ]
     if (length(matches) == 0L) {
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " assoc_volcano_plot_inference: no inference CSV matches IV=", iv,
                 " family=", family_test, " in ", inference_folder)
       return(invisible(character(0)))
@@ -220,7 +220,7 @@ assoc_volcano_plot_inference <- function(inference_detail,
       io_inference_file_name(inference_detail, marker, inference_folder,
                           file_extension = "csv"),
       error = function(e) {
-        core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                   " assoc_volcano_plot_inference: io_inference_file_name failed for ",
                   marker, ": ", conditionMessage(e),
                   " - falling back to manual list.files() scan.")
@@ -232,17 +232,17 @@ assoc_volcano_plot_inference <- function(inference_detail,
     csv_basename <- if (!is.null(csv_path))
       tools::file_path_sans_ext(basename(csv_path)) else
       paste(c(marker,
-              core_name_cleaning(iv),
-              core_name_cleaning(transformation_y),
-              core_name_cleaning(family_test)), collapse = "_")
+              core_name_clean(iv),
+              core_name_clean(transformation_y),
+              core_name_clean(family_test)), collapse = "_")
 
     if (is.null(csv_path) || !file.exists(csv_path)) {
       # Permissive fallback: scan Inference/ for a file starting with
       # `<MARKER>_<IV>_` and matching family. Useful when
       # the inference_detail row has changed slightly since the CSV was
       # written (e.g. additional dummy covariates added downstream).
-      prefix <- core_name_cleaning(paste(c(marker, iv), collapse = "_"))
-      fam_tok <- core_name_cleaning(family_test)
+      prefix <- core_name_clean(paste(c(marker, iv), collapse = "_"))
+      fam_tok <- core_name_clean(family_test)
       candidates <- list.files(inference_folder, pattern = "\\.csv$",
                                 full.names = TRUE)
       candidates <- candidates[startsWith(basename(candidates), prefix) &
@@ -250,17 +250,17 @@ assoc_volcano_plot_inference <- function(inference_detail,
       if (length(candidates) == 1L) {
         csv_path     <- candidates[1]
         csv_basename <- tools::file_path_sans_ext(basename(csv_path))
-        core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                   " assoc_volcano_plot_inference: matched ", basename(csv_path),
                   " for marker '", marker, "' via prefix scan.")
       } else if (length(candidates) > 1L) {
-        core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                   " assoc_volcano_plot_inference: ambiguous match for marker '",
                   marker, "' - ", length(candidates),
                   " CSVs share the prefix. Skipping.")
         next
       } else {
-        core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                   " assoc_volcano_plot_inference: no CSV for marker '", marker,
                   "' in ", inference_folder, " - skipping.")
         next
@@ -271,7 +271,7 @@ assoc_volcano_plot_inference <- function(inference_detail,
       utils::read.csv2(csv_path, header = TRUE, stringsAsFactors = FALSE,
                         check.names = FALSE),
       error = function(e) {
-        core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                   " assoc_volcano_plot_inference: failed to read ", csv_path, ": ",
                   conditionMessage(e))
         NULL
@@ -282,7 +282,7 @@ assoc_volcano_plot_inference <- function(inference_detail,
     needed_cols <- c("AREA", "SUBAREA", "AREA_OF_TEST", pvalue_column)
     missed <- setdiff(needed_cols, colnames(df))
     if (length(missed) > 0L) {
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " assoc_volcano_plot_inference: ", csv_path,
                 " missing columns: ", paste(missed, collapse = ", "),
                 " (pvalue_column='", pvalue_column, "') - skipping.")
@@ -310,7 +310,7 @@ assoc_volcano_plot_inference <- function(inference_detail,
     # PVALUE is the right X.
     estimate_col <- .assoc_volcano_pick_estimate_col(df, family_test)
     if (is.null(estimate_col)) {
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " assoc_volcano_plot_inference: ", csv_path,
                 " - could not identify primary ESTIMATE column. Skipping.")
       next
@@ -353,7 +353,7 @@ assoc_volcano_plot_inference <- function(inference_detail,
           sprintf("%s - burden (%s) - %s vs %s", marker, aggregation, iv, family_test) else
           sprintf("%s %s - %s / %s - %s vs %s", marker, figure, area, subarea, iv, family_test)
 
-        png_basename <- core_name_cleaning(paste(
+        png_basename <- core_name_clean(paste(
           name_parts[nzchar(name_parts)], collapse = "_"
         ))
         png_path <- file.path(chart_folder, paste0(png_basename, ".png"))
@@ -417,7 +417,7 @@ assoc_volcano_plot_inference <- function(inference_detail,
                           width = width, height = height,
                           units = units, dpi = dpi),
           error = function(e) {
-            core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+            core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                       " assoc_volcano_plot_inference: ggsave failed for ", png_path,
                       ": ", conditionMessage(e))
           }
@@ -426,7 +426,7 @@ assoc_volcano_plot_inference <- function(inference_detail,
     }
   }
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " assoc_volcano_plot_inference: wrote ", length(written),
             " PNG(s) under ", chart_folder)
   invisible(written)

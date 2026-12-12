@@ -11,7 +11,7 @@
 
 #' Record the search path when a session opens
 #'
-#' Called by core_init_env(). The first open of a run records it; a nested open
+#' Called by core_env_init(). The first open of a run records it; a nested open
 #' (a function that opens the session again while one is open) keeps the
 #' earlier record, so the restore goes back to what the caller had. The record
 #' lives in the package environment and not in the session, because the session
@@ -29,7 +29,7 @@
 
 #' Detach the packages attached while the session was open
 #'
-#' Called by core_close_env(). Only entries of the form "package:<name>" that
+#' Called by core_env_close(). Only entries of the form "package:<name>" that
 #' were not on the path at open are detached, the most recently attached first:
 #' detaching in the other order stops on a package another one still requires
 #' (rngtools is required by doRNG). A package that cannot be detached is left
@@ -55,7 +55,7 @@
       detach(search_entry, character.only = TRUE)
       TRUE
     }, error = function(e) {
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                      " Could not detach ", search_entry,
                      ", attached during the run: ", conditionMessage(e))
       FALSE

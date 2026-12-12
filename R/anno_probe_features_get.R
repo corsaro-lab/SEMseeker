@@ -48,15 +48,15 @@
 #'
 anno_probe_features_get <- function(area_subarea) {
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
-  # Contract: sem_prepare_batch_signal() (fresh path) or core_get_meth_tech() (resume
+  # Contract: sem_prepare_batch_signal() (fresh path) or core_meth_tech_get() (resume
   # path) should set ssEnv$tech before any anno_probe_features_get() call site.
   # Fallback: read the SIGNAL PROBE pivot and re-derive - kept for tests and
   # legacy callers that bypass sem_prepare_batch_signal(). Loud WARNING so the
   # drift is observable.
   if (is.null(ssEnv$tech) || ssEnv$tech == "") {
-    core_log_event("WARNING: anno_probe_features_get() called before ssEnv$tech is set. ",
+    core_log_event_write("WARNING: anno_probe_features_get() called before ssEnv$tech is set. ",
               "Falling back to lazy detection from SIGNAL PROBE pivot. ",
               "sem_prepare_batch_signal() should run first in the normal pipeline.")
     signal_pivot_lazy <- io_read_pivot("SIGNAL", io_signal_figure(), "PROBE", "WHOLE")
@@ -67,7 +67,7 @@ anno_probe_features_get <- function(area_subarea) {
       rownames(signal_data_r) <- signal_data_r$AREA
       signal_data_r$AREA <- NULL
     }
-    ssEnv <- core_get_meth_tech(signal_data_r)
+    ssEnv <- core_meth_tech_get(signal_data_r)
     if (is.null(ssEnv$tech) || ssEnv$tech == "")
       stop("anno_probe_features_get: could not determine array technology.")
   }
@@ -225,6 +225,6 @@ anno_probe_features_get <- function(area_subarea) {
   probe_features[[area_subarea]] <- as.character(GenomicRanges::mcols(area_ranges)$label[region_hits])
 
   if (nrow(probe_features) == 0L)
-    core_log_event("WARNING: no CpG positions overlap area '", area_subarea, "' for genome_build = '", genome_build, "'.")
+    core_log_event_write("WARNING: no CpG positions overlap area '", area_subarea, "' for genome_build = '", genome_build, "'.")
   probe_features
 }

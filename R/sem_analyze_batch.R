@@ -42,11 +42,11 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
 {
 
  
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   batch_id <- ssEnv$running_batch_id
   # idempotent - sem_core() already normalised the sheet, but
   # sem_analyze_batch() is also called directly (tests, resume tooling).
-  sample_sheet <- core_normalize_sample_ids(sample_sheet)$sample_sheet
+  sample_sheet <- core_sample_ids_normalize(sample_sheet)$sample_sheet
 
   # read via unified dispatcher. CASE 2 (streaming merge) lets
   # the SEM step pick up raw bed/bedgraph files when the SIGNAL
@@ -77,12 +77,12 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     }
     rm(signal_pivot)
 
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " working on batch:", batch_id, " of ", n_probes,
               " rows and ", length(sample_cols), " samples (resume mode, lazy).")
 
     # Tech detection: in resume mode we MUST trust ssEnv$tech (set at
-    # core_init_env time or pre-declared). Auto-detection requires reading
+    # core_env_init time or pre-declared). Auto-detection requires reading
     # probe IDs + a sample of values which would materialise rows we
     # don't otherwise need. If ssEnv$tech is missing, we can fall back
     # to a tiny lazy collect of first 10k rows + 1 column.
@@ -95,24 +95,24 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
         stringsAsFactors = FALSE
       )
       rownames(tech_signal) <- probe_ids
-      ssEnv <- core_get_meth_tech(tech_signal)
-      ssEnv <- core_get_session_info()
+      ssEnv <- core_meth_tech_get(tech_signal)
+      ssEnv <- core_env_get()
     } else {
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " technology pre-declared as '", ssEnv$tech,
                 "'; using ssEnv$tech in resume mode.")
     }
 
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " I will work on:", n_probes, " PROBES.")
 
     # Build probe_features by reading ONLY the PROBE column (tiny).
-    core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " pre-probe_ids_collect mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
     probe_ids_vec <- as.character(
       dplyr::collect(dplyr::select(signal_lazy, "PROBE"))$PROBE
     )
-    core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " post-probe_ids_collect mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
               " n_probe_ids=", length(probe_ids_vec))
 
@@ -124,12 +124,12 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
       probe_features <- io_coord_probe_features(probe_ids_vec)
     } else {
       probe_features <- anno_probe_features_get("PROBE")
-      core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " post-anno_probe_features_get mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
                 " n_rows=", nrow(probe_features))
       probe_features <- probe_features[probe_features$PROBE %in% probe_ids_vec, ]
     }
-    core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " post-probe_features_filter mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
               " n_rows=", nrow(probe_features))
     # NO anno_sort_by_chr_and_start - sort gate is io_signal_save (already written).
@@ -146,7 +146,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
 
     # io_signal_save would early-return (POSITION pivot exists). Skip the
     # call entirely - saves a function frame and the misleading log line.
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " Signal data already saved (resume mode); skipping signal_save.")
 
     # Reference population thresholds: lazy select reference sample
@@ -156,11 +156,11 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     referencePopulationSampleSheet <- sample_sheet[sample_sheet$Sample_Group == "Reference", ]
     ref_sample_ids <- intersect(sample_cols, referencePopulationSampleSheet$Sample_ID)
     if (length(ref_sample_ids) < 1L) {
-      core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " No Reference sample columns found in SIGNAL pivot.")
       stop()
     }
-    core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " pre-ref-collect mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
               " n_ref=", length(ref_sample_ids))
     referencePopulationMatrix <- as.data.frame(
@@ -168,7 +168,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     )
     rownames(referencePopulationMatrix) <- referencePopulationMatrix$PROBE
     referencePopulationMatrix$PROBE     <- NULL
-    core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " post-ref-collect mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
               " dim=", nrow(referencePopulationMatrix), "x", ncol(referencePopulationMatrix))
 
@@ -178,7 +178,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     )
     .sem_batch_bias_report(sample_sheet, referencePopulationMatrix)
     rm(referencePopulationMatrix); gc()
-    core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " post-thresholds mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
 
     # Sample-sheet cleanup (drop duplicates between Reference and other).
@@ -186,7 +186,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     otherSamples     <- sample_sheet[sample_sheet$Sample_Group != "Reference", ]
     referenceSamples <- referenceSamples[!(referenceSamples$Sample_ID %in% otherSamples$Sample_ID), ]
     sample_sheet     <- rbind(otherSamples, referenceSamples)
-    core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " post-sample_sheet_rbind mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
               " n_sample_sheet_rows=", nrow(sample_sheet))
 
@@ -194,7 +194,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     # lazily from disk and ignores the signal_data argument. Pass NULL
     # explicitly to avoid the caller assuming an R data.frame.
     if (isTRUE(ssEnv$bulk_population)) {
-      core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " pre-apb_call mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
       sem_analyze_population_bulk(
         signal_data       = NULL,
@@ -212,7 +212,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
       # accidentally rely on this binding).
       rm(populationControlRangeBetaValues)
       invisible(gc(verbose = FALSE))
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " Batch completed (bulk mode, lazy resume):", batch_id)
       return(invisible(NULL))
     }
@@ -229,12 +229,12 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
       populationMatrixColumns <- intersect(sample_cols, populationSampleSheet$Sample_ID)
 
       if (length(populationMatrixColumns) == 0L) {
-        core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                   " Population ", sample_group,
                   " is empty in resume mode; samples may be in another group.")
         next
       }
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " Working on population ", sample_group, " with ",
                 n_probes, " probes (lazy resume).")
       population_signal <- as.data.frame(
@@ -252,7 +252,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
       rm(population_signal); gc()
     }
 
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " Batch completed (lazy resume):", batch_id)
     return(invisible(NULL))
   }
@@ -260,12 +260,12 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   # ------------------------------------------------------------------
   # FRESH PATH - R-side materialisation required for inpute + io_signal_save
   # ------------------------------------------------------------------
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " working on batch:", batch_id, " of ", nrow(signal_data),
             " rows and ", ncol(signal_data), " samples (fresh mode).")
   # normalise the signal columns with the SAME function used on the
   # sheet identifiers, so the name-based subsetting below cannot silently miss.
-  signal_data <- core_normalize_sample_ids(sample_sheet = NULL,
+  signal_data <- core_sample_ids_normalize(sample_sheet = NULL,
                                            signal_data = signal_data)$signal_data
 
   # Transparent conversion: WGBS/LONGREAD coordinate input → synthetic probe IDs
@@ -273,17 +273,17 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   signal_data <- util_substitute_infinite(signal_data)
   signal_data <- sem_inpute_missing_values(signal_data)
   signal_data <- as.data.frame(signal_data)
-  ssEnv <- core_get_meth_tech(signal_data)
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_meth_tech_get(signal_data)
+  ssEnv <- core_env_get()
   # after the detection, which reads the replicate suffixes as evidence of the
   # array: one value per locus from here on (see anno_replicates_collapse()).
   collapse_keys <- if (ssEnv$tech %in% .ANNO_AREAS_FROM_ASSEMBLY) anno_probe_collapse_keys(ssEnv$tech) else NULL
   signal_data <- anno_replicates_collapse(signal_data, collapse_keys)
   if (attr(signal_data, "replicates_collapsed") > 0L)
-    core_log_event("JOURNAL: ", attr(signal_data, "replicates_collapsed"), " replicate probe rows collapsed by mean onto ",
+    core_log_event_write("JOURNAL: ", attr(signal_data, "replicates_collapsed"), " replicate probe rows collapsed by mean onto ",
                    nrow(signal_data), " loci (one per coordinate of the manifest).")
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " I will work on:", nrow(signal_data), " PROBES.")
 
   # mandatory coverage gate - charts are produced on every run and the
@@ -308,7 +308,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     sex_chromosome_remove = isTRUE(ssEnv$sex_chromosome_remove)
   )
   probe_features <- attr(signal_data, "probe_features")
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " prepared batch signal: ", nrow(signal_data),
             " probes after sex-chr + manifest alignment (tech=",
             attr(signal_data, "tech"), ").")
@@ -321,10 +321,10 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   # last gate before every name-based column subset below
   # (io_signal_save, reference matrix, per-population matrices). Fails with the
   # offending identifiers instead of R's opaque "undefined columns selected".
-  core_normalize_sample_ids(sample_sheet, signal_data, require_all_ids = TRUE)
+  core_sample_ids_normalize(sample_sheet, signal_data, require_all_ids = TRUE)
 
   io_signal_save(signal_data, sample_sheet, batch_id, probe_features = probe_features)
-  core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
             " post-io_signal_save  mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
 
   # Reference population subset and thresholds. probe IDs are kept as
@@ -332,28 +332,28 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   # PROBE column wrapper - sem_signal_range_values reads probe IDs from
   # rownames.
   referencePopulationSampleSheet <- sample_sheet[sample_sheet$Sample_Group == "Reference", ]
-  core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
             " pre-subset       mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
             " n_ref=", nrow(referencePopulationSampleSheet))
   referencePopulationMatrix <- signal_data[, referencePopulationSampleSheet$Sample_ID, drop = FALSE]
-  core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
             " post-subset      mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
             " dim=", nrow(referencePopulationMatrix), "x", ncol(referencePopulationMatrix))
 
   if (plyr::empty(referencePopulationMatrix) || ncol(referencePopulationMatrix) < 1) {
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"),
               " Empty signal_data ",
               format(Sys.time(), "%a %b %d %X %Y"))
     stop()
   }
 
-  core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
             " pre-thresholds   mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
   left_out_ids <- .sem_batch_left_out_ids(sample_sheet, colnames(referencePopulationMatrix))
   populationControlRangeBetaValues <- as.data.frame(
     sem_signal_range_values(referencePopulationMatrix, batch_id, probe_features, left_out_ids))
   .sem_batch_bias_report(sample_sheet, referencePopulationMatrix)
-  core_log_event("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
             " post-thresholds  mem_MB=", round(sum(gc()[, "(Mb)"]), 1))
   rm(referencePopulationMatrix); gc()
 
@@ -372,7 +372,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
       probe_features    = probe_features,
       left_out_ids      = left_out_ids
     )
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " Batch completed (bulk mode):", batch_id)
     return(invisible(NULL))
   }
@@ -387,10 +387,10 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     populationMatrixColumns <- intersect(colnames(signal_data), populationSampleSheet$Sample_ID)
 
     if (length(populationMatrixColumns) == 0) {
-      core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " Population ", sample_group, " is empty.")
     } else {
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " Working on population ", sample_group, " with ",
                 nrow(signal_data), " probes.")
       population_signal <- signal_data[, populationMatrixColumns, drop = FALSE]
@@ -407,7 +407,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   if (exists("signal_data", envir = environment(), inherits = FALSE)) {
     rm("signal_data", envir = environment())
   }
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " Batch completed:", batch_id)
 }
 
@@ -423,7 +423,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
 #' @keywords internal
 #' @noRd
 .sem_batch_left_out_ids <- function(sample_sheet, reference_columns) {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   if (!identical(ssEnv$reference_mode, "leave_one_out"))
     return(character(0))
   intersect(sem_reference_roles(sample_sheet)$two_role_ids, reference_columns)
@@ -438,7 +438,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
 #' @keywords internal
 #' @noRd
 .sem_batch_bias_report <- function(sample_sheet, reference_matrix) {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   two_role_ids <- sem_reference_roles(sample_sheet)$two_role_ids
   sem_reference_bias_report(reference_matrix, two_role_ids,
                             reference_mode = if (is.null(ssEnv$reference_mode)) "all" else ssEnv$reference_mode,

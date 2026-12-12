@@ -50,7 +50,7 @@ meta_artefact_files <- function(studies, keys, inference_detail,
   if (artefact == "enrichment") {
     # The enrichers are not a list to keep here: the session declares them, and
     # a hand-written list was already missing two of them.
-    ssEnv <- core_get_session_info()
+    ssEnv <- core_env_get()
     known <- as.character(ssEnv$key_enrichment_format$label)
     if (is.null(enrichment_package) || length(enrichment_package) != 1)
       stop("artefact = \"enrichment\" needs a single enrichment_package, one of ",

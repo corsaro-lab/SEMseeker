@@ -16,9 +16,9 @@ test_that("resuming a ctdR result rewrites it with phenotype flags and BH p-valu
   skip_if_not_installed("ctdR")
 
   result_folder <- sem_test_folder()
-  ssEnv <- SEMseeker:::core_init_env(result_folder, parallel_strategy = "sequential", markers = "MUTATIONS",
+  ssEnv <- SEMseeker:::core_env_init(result_folder, parallel_strategy = "sequential", markers = "MUTATIONS",
                                      figures = "HYPO", areas = "GENE", multiple_test_adj = "BH")
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
 
   inference_detail <- data.frame(independent_variable = "Phenotest", family_test = "spearman",
                                  transformation_y = "", transformation_x = "", aggregation = "SUM",

@@ -80,7 +80,7 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
   # Session info is only needed for the per-area (foreach) path -
   # the batch path above is intentionally session-independent so it
   # can be exercised in unit tests without a materialised session.
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   g_end <- ncol(tempDataFrame)
   transformation_x_local <- if (!is.null(inference_detail$transformation_x)) as.character(inference_detail$transformation_x) else "none"
@@ -132,7 +132,7 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
   # positional loop counted g_start:g_end backwards in this case and tested the
   # independent variable as if it were an area.
   if (n_burden == 0L) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                    " assoc_apply_stat_model [", key$MARKER, " ", key$FIGURE, " ",
                    key$AREA, " ", key$SUBAREA, "]: no burden column to test.")
     return(NULL)
@@ -149,14 +149,14 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
     "io_data_preparation","apply_stat_model_sig.formula","assoc_quantreg_permutation_model",
     "assoc_apply_stat_model_sig_formula", "data_distribution_info", "assoc_glm_model", "assoc_test_model", "assoc_test_model_paired", "Breusch_Pagan_pvalue",
     "progress_bar","progression_index", "progression", "progressor_uuid", "owner_session_uuid", "trace","signal_values","ssEnv","g_start",
-    "assoc_execute_model", "assoc_is_family_dicotomic", "core_log_event","mediate","mediation","core_get_session_info","core_update_session_info", "samples_sql_condition",
+    "assoc_execute_model", "assoc_is_family_dicotomic", "core_log_event_write","mediate","mediation","core_env_get","core_env_update", "samples_sql_condition",
     # 2026-06-09: safe_to_real mapping must reach each foreach worker
     "safe_to_real")
 
   result_columns <- c(.REGION_CLASS_COLS, "AREA_OF_TEST", "CI.LOWER", "CI.UPPER", "PVALUE", "STATISTIC_PARAMETER", "AIC_VALUE", "RESIDUALS", "SHAPIRO_PVALUE", "R_MODEL", "STD.ERROR", "N_PERMUTATIONS", "N_PERMUTATIONS_TEST")
-  core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),  " Starting foreach with: ", n_burden, " items")
+  core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),  " Starting foreach with: ", n_burden, " items")
 
-  core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " I'll perform:", n_burden," tests." )
+  core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " I'll perform:", n_burden," tests." )
   result_temp <- data.frame()
   # How the internal helpers reach a worker. .packages attaches SEMseeker there,
   # and an attach exposes the EXPORTED functions only, so it is not what carries
@@ -184,8 +184,8 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
     # plyr::rbind.fill silently ignores NULL results.
     # in-memory only; saveRDS happens at end-of-batch in the caller,
     # not per-gene (was the hot-path culprit causing ~5-7x slowdown).
-    core_update_session_info(ssEnv, save_to_disk = FALSE)
-    ssEnv <- core_get_session_info()
+    core_env_update(ssEnv, save_to_disk = FALSE)
+    ssEnv <- core_env_get()
 
     if(ssEnv$showprogress)
       progress_bar(sprintf("doing genomic area: %s", stringr::str_pad(burdenValue, 10, pad = " ")))
@@ -238,7 +238,7 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
 
         if(length(stats::na.omit(independent_variableData2ndLevel))==0 | length(stats::na.omit(independent_variableData1stLevel))==0)
         {
-          core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " I skip this test because one of the two groups is empty." )
+          core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " I skip this test because one of the two groups is empty." )
           colnames(local_result) <- toupper(colnames(local_result))
           local_result$PVALUE <- NA
         }
@@ -251,7 +251,7 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
 
         if(sum(is.na(dependentVariableData)>0) | sum(is.na(independent_variableData)))
         {
-          core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), "The submitted data are not factorial or numeric.")
+          core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), "The submitted data are not factorial or numeric.")
           stop()
         }
       }
@@ -266,7 +266,7 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
       local_result
     }
   }, error = function(e) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " Skipping area '", if(exists("burdenValue")) burdenValue else "?",
               "': ", conditionMessage(e))
     # A row carrying only the error, instead of NULL: rbind.fill drops NULL
@@ -288,17 +288,17 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
   # which was confusing during resume runs that legitimately had 0 work left.
   n_done <- if (is.null(result_temp)) 0L else nrow(result_temp)
   if (n_done > 0L) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " I performed:", n_done, " tests." )
   } else {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " No new tests to perform in this chunk (already cached)." )
   }
 
   # end-of-foreach disk snapshot (workers used save_to_disk=FALSE
   # inside the per-gene loop; here we persist the session exactly once after
   # the parallel section closes).
-  core_update_session_info(ssEnv, save_to_disk = TRUE)
+  core_env_update(ssEnv, save_to_disk = TRUE)
 
   # & !is.null(result_temp)
   if(exists("result_temp") & !is.null(result_temp))
@@ -317,7 +317,7 @@ assoc_apply_stat_model <- function(tempDataFrame, g_start, family_test, covariat
     # TOTAL went with the taxonomy unification: it labelled rows built by composing aggregates
     # over a partition that is not disjoint. The predicate had been false on
     # every row since, so the two branches had quietly become one.
-    colnames(result_temp) <- core_name_cleaning(colnames(result_temp))
+    colnames(result_temp) <- core_name_clean(colnames(result_temp))
     return(result_temp)
   }
   return(NULL)

@@ -4,7 +4,7 @@ test_that("sem_signal_range_values", {
 
 
   # test range calculation with missed values: sem_signal_range_values must error when data has NAs
-  ssEnv <- SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy, iqrTimes = iqrTimes)
+  ssEnv <- SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy, iqrTimes = iqrTimes)
   # anno_probe_features_get requires tech to be set; build equivalent manually
   probe_features_local <- probe_features[probe_features$PROBE %in% rownames(signal_data), c("CHR","START","END","PROBE")]
   probe_features_local <- probe_features_local[!is.na(probe_features_local$CHR),]
@@ -16,7 +16,7 @@ test_that("sem_signal_range_values", {
   signal_data_with_na[1, 1] <- NA  # inject one NA to trigger the error
   testthat::expect_error(SEMseeker:::sem_signal_range_values(signal_data_with_na, batch_id, probe_features_local), "^ERROR:")
 
-  ssEnv <- SEMseeker:::core_init_env(tempFolder, parallel_strategy = parallel_strategy, iqrTimes = iqrTimes, inpute = "median")
+  ssEnv <- SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy, iqrTimes = iqrTimes, inpute = "median")
   signal_data <- SEMseeker:::sem_inpute_missing_values(signal_data)
 
   ####################################################################################
@@ -61,7 +61,7 @@ test_that("sem_signal_range_values", {
   # test median is higher than Q1
   testthat::expect_true(sum(signal_thresholds$signal_median_values>signal_thresholds$q1)/nrow(signal_thresholds)>0.9)
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder,recursive = TRUE)
 })
 

@@ -12,17 +12,17 @@ enrich_pathfindR <- function(study,
 
   tmp <- tempdir()
   tempFolder <- paste(tmp,"/semseeker/",stringi::stri_rand_strings(1, 7, pattern = "[A-Za-z0-9]"),sep="")
-  pvalue_column <- core_name_cleaning(pvalue_column)
+  pvalue_column <- core_name_clean(pvalue_column)
 
   # start_fresh <- FALSE
-  # ssEnv <- core_init_env(result_folder =  result_folder, maxResources =  maxResources, parallel_strategy  =  parallel_strategy, start_fresh = start_fresh, ...)
-  ssEnv <- core_get_session_info()
+  # ssEnv <- core_env_init(result_folder =  result_folder, maxResources =  maxResources, parallel_strategy  =  parallel_strategy, start_fresh = start_fresh, ...)
+  ssEnv <- core_env_get()
   keys <- unique(ssEnv$keys_for_pathway)
 
   #check if optional package is installed
   if(!requireNamespace("pathfindR", quietly = TRUE))
   {
-    core_log_event("ERROR:", format(Sys.time(), "%a %b %d %X %Y"),"pathfindR package is not installed. Please install pathfindR package to use this function. \n
+    core_log_event_write("ERROR:", format(Sys.time(), "%a %b %d %X %Y"),"pathfindR package is not installed. Please install pathfindR package to use this function. \n
       install.packages('pak') # if you have not installed 'pak'
       pak::pkg_install('pathfindR')")
     return()
@@ -105,7 +105,7 @@ enrich_pathfindR <- function(study,
         else
         {
           if(!(statistic_parameter %in% colnames(gene_set)))
-            core_log_event("ERROR:", format(Sys.time(), "%a %b %d %X %Y"),  "this column", statistic_parameter, " doesn't exists.")
+            core_log_event_write("ERROR:", format(Sys.time(), "%a %b %d %X %Y"),  "this column", statistic_parameter, " doesn't exists.")
           #
           if(nrow(gene_set)<2)
             next
@@ -124,12 +124,12 @@ enrich_pathfindR <- function(study,
         gene_set <- unique(gene_set)
         gene_set <- gene_set[order(gene_set[,pvalue_column],decreasing = FALSE),]
 
-        core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Number of genes in the gene set: ",nrow(gene_set), " key: ", keys[i,])
+        core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Number of genes in the gene set: ",nrow(gene_set), " key: ", keys[i,])
 
         if(nrow(gene_set)<2)
           next
 
-        core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Started pathfindR analysis")
+        core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Started pathfindR analysis")
 
         try(
           {
@@ -158,7 +158,7 @@ enrich_pathfindR <- function(study,
 
         )
 
-        core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Done pathfindR analysis")
+        core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Done pathfindR analysis")
 
       }
       if(exists("result_pathway"))

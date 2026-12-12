@@ -1,7 +1,7 @@
 io_bed_file_name <- function(sample_id, sample_group, marker, figure,
                           skip_dir_create = FALSE)
 {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   if (is.na(sample_group) || sample_group=="")
   {
     stop("io_bed_file_name: sample_group is empty")

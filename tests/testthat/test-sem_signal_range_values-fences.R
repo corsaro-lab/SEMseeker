@@ -13,12 +13,12 @@
 
 .fence_session <- function(beta, env = parent.frame()) {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE,
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE,
                             parallel_strategy = "sequential")
-  ssEnv <- SEMseeker:::core_get_session_info()
+  ssEnv <- SEMseeker:::core_env_get()
   ssEnv$beta <- beta
-  SEMseeker:::core_update_session_info(ssEnv)
-  withr::defer({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, envir = env)
+  SEMseeker:::core_env_update(ssEnv)
+  withr::defer({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, envir = env)
 }
 
 .fence_features <- function(probes) {

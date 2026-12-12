@@ -17,8 +17,8 @@
 
 sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, left_out_ids = character(0)) {
 
-  ssEnv <- core_get_session_info()
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Starting signal thresholds calculation.")
+  ssEnv <- core_env_get()
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Starting signal thresholds calculation.")
   thresholds_file_name <- .sem_thresholds_cache_path(ssEnv$result_folderData, batch_id, leave_one_out = length(left_out_ids) > 0L)
   # What these thresholds are computed from. A cache is reused only when it
   # was computed from the same things: the name of the file says the mode, but
@@ -39,12 +39,12 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, 
   if (sum(is.na(populationMatrix)) > 0)
   {
     msg <- paste0("ERROR:", format(Sys.time(), "%a %b %d %X %Y"), " There are missing values in the population matrix, apply the parameter inpute or remove the missing values.")
-    core_log_event(msg)
+    core_log_event_write(msg)
     stop(msg)
   }
 
   iqr_times <- as.numeric(ssEnv$iqrTimes)
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " Computing thresholds for ", nrow(populationMatrix), " positions x ",
             ncol(populationMatrix), " samples (vectorized).")
   result <- sem_thresholds_compute(populationMatrix, iqr_times = iqr_times,
@@ -69,7 +69,7 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, 
     result[[subject_columns[["high"]]]] <- subject_thresholds$signal_superior_thresholds
   }
   if (length(left_out_ids) > 0L)
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Thresholds without each of ",
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Thresholds without each of ",
                    length(left_out_ids), " two-role samples computed.")
 
   # The thresholds take the probe coordinates and annotation by joining on
@@ -96,7 +96,7 @@ sem_signal_range_values <- function(populationMatrix, batch_id, probe_features, 
   io_write_frame_parquet(result, thresholds_file_name)
   .sem_thresholds_identity_write(identity, thresholds_file_name)
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Thresholds defined for: ", nrow(result), " probe_features.")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Thresholds defined for: ", nrow(result), " probe_features.")
   gc()
   return(result)
 }
@@ -232,7 +232,7 @@ sem_thresholds_for_sample <- function(thresholds, sample_id, left_out_ids = char
 #' @keywords internal
 #' @noRd
 sem_thresholds_read <- function(batch_id = 1) {
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   reference_mode <- .sem_thresholds_session_mode(ssEnv)
   # A leave_one_out run without two-role samples writes the common file.
   candidate_paths <- c(if (identical(reference_mode, "leave_one_out"))
@@ -274,7 +274,7 @@ sem_thresholds_identity <- function(reference_ids, left_out_ids, reference_mode,
 
 # The reference_mode of the open session; a session opened before the mode
 # existed computed its thresholds on the whole Reference. session_env: the
-# session environment of core_get_session_info().
+# session environment of core_env_get().
 .sem_thresholds_session_mode <- function(session_env) {
   if (is.null(session_env$reference_mode)) "all" else as.character(session_env$reference_mode)
 }
@@ -320,7 +320,7 @@ sem_thresholds_identity <- function(reference_ids, left_out_ids, reference_mode,
 .sem_thresholds_identity_check <- function(cache_path, identity) {
   recorded <- .sem_thresholds_identity_read(cache_path)
   if (is.null(recorded)) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"), " The thresholds in ", cache_path,
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"), " The thresholds in ", cache_path,
                    " record nothing about how they were computed; they are reused as before and this run's ",
                    "Reference, left-out samples, iqrTimes and scale are recorded for them.")
     .sem_thresholds_identity_write(identity, cache_path)

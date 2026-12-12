@@ -7,10 +7,10 @@ test_that("io_read_pivot() returns NULL when no storage exists", {
 
   tempFolder <- tempfile("read_pivot_test_")
   dir.create(file.path(tempFolder, "Data"), recursive = TRUE)
-  ssEnv <- SEMseeker:::core_init_env(tempFolder,
+  ssEnv <- SEMseeker:::core_env_init(tempFolder,
                                 parallel_strategy = "sequential",
                                 iqrTimes = 3, verbosity = 1)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tempFolder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(tempFolder, recursive = TRUE) },
           add = TRUE)
 
   testthat::expect_null(
@@ -24,10 +24,10 @@ test_that("io_read_pivot() prefers cached parquet over bed files", {
 
   tempFolder <- tempfile("read_pivot_test_")
   dir.create(file.path(tempFolder, "Data"), recursive = TRUE)
-  ssEnv <- SEMseeker:::core_init_env(tempFolder,
+  ssEnv <- SEMseeker:::core_env_init(tempFolder,
                                 parallel_strategy = "sequential",
                                 iqrTimes = 3, verbosity = 1)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tempFolder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(tempFolder, recursive = TRUE) },
           add = TRUE)
 
   # Write a 1-row stub parquet at the expected pivot location
@@ -50,10 +50,10 @@ test_that("io_pivot_ensure() merges the bed files once and the merged file is th
   skip_on_cran()
 
   tempFolder <- tempfile("read_pivot_test_")
-  ssEnv <- SEMseeker:::core_init_env(tempFolder,
+  ssEnv <- SEMseeker:::core_env_init(tempFolder,
                                 parallel_strategy = "sequential",
                                 iqrTimes = 3, verbosity = 1)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tempFolder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(tempFolder, recursive = TRUE) },
           add = TRUE)
   bed_dir <- file.path(ssEnv$result_folderData, "Case", "MUTATIONS_HYPER")
   dir.create(bed_dir, recursive = TRUE)

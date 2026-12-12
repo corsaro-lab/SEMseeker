@@ -30,7 +30,7 @@ io_data_preparation <- function(family_test,transformation_y,tempDataFrame, inde
 {
 
   #
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   transformation_y <- as.character(transformation_y)
   transformation_x <- as.character(transformation_x)
@@ -98,11 +98,11 @@ io_data_preparation <- function(family_test,transformation_y,tempDataFrame, inde
   if (length(absent) > 0)
     stop("The data to associate lack the column(s) ",
          paste(absent, collapse = ", "), ".", call. = FALSE)
-  # Service columns (core_service_columns()) identify the row and are neither a
+  # Service columns (core_service_columns_get()) identify the row and are neither a
   # predictor nor a burden; they travel in the head, untouched.
-  service_cols <- setdiff(intersect(core_service_columns(), colnames(tempDataFrame)),
+  service_cols <- setdiff(intersect(core_service_columns_get(), colnames(tempDataFrame)),
                           lead_cols)
-  burden_cols <- core_data_columns(tempDataFrame, also = lead_cols)
+  burden_cols <- core_data_columns_get(tempDataFrame, also = lead_cols)
   by_position <- if (g_end >= g_start) colnames(tempDataFrame)[g_start:g_end] else character(0)
   if (!identical(by_position, burden_cols))
     stop("g_start:g_end points at ",
@@ -177,7 +177,7 @@ io_data_preparation <- function(family_test,transformation_y,tempDataFrame, inde
       length(u) < 2L
     }, logical(1))
     if (any(is_degenerate)) {
-      core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+      core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                 " io_data_preparation [", family_test, " / ", key$MARKER, " ",
                 key$FIGURE, " ", key$AREA, " ", key$SUBAREA,
                 "]: dropping ", sum(is_degenerate), "/", length(is_degenerate),

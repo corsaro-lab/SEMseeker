@@ -1,6 +1,6 @@
 util_substitute_infinite <- function(x) {
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " replacing infinite values with max/min values.")
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " replacing infinite values with max/min values.")
 
   x <- as.matrix(x)
   is_inf <- is.infinite(x)
@@ -13,6 +13,6 @@ util_substitute_infinite <- function(x) {
   max_abs_value <- max(abs(x[is.finite(x)]), na.rm = TRUE)
   x[is_inf] <- sign(x[is_inf]) * max_abs_value
 
-  core_log_event("JOURNAL: Replaced ", n_inf_values, " infinite values with max/min values.")
+  core_log_event_write("JOURNAL: Replaced ", n_inf_values, " infinite values with max/min values.")
   as.data.frame(x)
 }

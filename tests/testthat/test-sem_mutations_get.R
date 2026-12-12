@@ -38,8 +38,8 @@
 
 test_that("sem_mutations_get (A-10): HYPO full overlap — correct mutation count", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   # 10 positions; threshold: inferior = 0.3, superior = 0.7
   # Values 1-5: 0.1 (below 0.3 → HYPO mutation)
@@ -65,8 +65,8 @@ test_that("sem_mutations_get (A-10): HYPO full overlap — correct mutation coun
 
 test_that("sem_mutations_get (A-10): HYPER full overlap — correct mutation count", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   starts    <- seq(1000L, by = 1000L, length.out = 10L)
   # Values 6-10: 0.9 (above 0.7 → HYPER mutation)
@@ -88,8 +88,8 @@ test_that("sem_mutations_get (A-10): HYPER full overlap — correct mutation cou
 
 test_that("sem_mutations_get (A-10): values has extra positions → only intersection returned", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   # Cross-run scenario: 15 value positions, 10 threshold positions
   # Only positions 1-10 are shared; positions 11-15 exist only in values.
@@ -117,8 +117,8 @@ test_that("sem_mutations_get (A-10): values has extra positions → only interse
 
 test_that("sem_mutations_get (A-10): thresholds has extra positions → only intersection returned", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   # 10 value positions, 15 threshold positions — overlap = positions 1-10
   all_starts    <- seq(1000L, by = 1000L, length.out = 15L)
@@ -143,8 +143,8 @@ test_that("sem_mutations_get (A-10): thresholds has extra positions → only int
 
 test_that("sem_mutations_get (A-10): zero overlap → empty data.frame, no crash", {
   tf <- sem_test_folder()
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tf, recursive = TRUE) }, add = TRUE)
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
+  on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   # Values on chr1, thresholds on chr2 — no shared positions
   values_df <- .make_values_df_mut("chr1",
@@ -174,7 +174,7 @@ test_that("sem_mutations_get (A-10): zero overlap → empty data.frame, no crash
 test_that("sem_mutations_get", {
 
   tempFolder <- sem_test_folder()
-  ssEnv <- SEMseeker:::core_init_env(result_folder = tempFolder, inpute = "median")
+  ssEnv <- SEMseeker:::core_env_init(result_folder = tempFolder, inpute = "median")
 
   if (!exists("signal_thresholds")) {
     signal_data <- SEMseeker:::sem_inpute_missing_values(signal_data)
@@ -245,6 +245,6 @@ test_that("sem_mutations_get", {
   )
   testthat::expect_equal(sum(mutations_all$MUTATIONS), nrow(mutations_all))
 
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })

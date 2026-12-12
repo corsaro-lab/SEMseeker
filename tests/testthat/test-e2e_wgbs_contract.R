@@ -110,19 +110,19 @@ test_that("long-read chunking finds every chromosome from the AREA prefix and fi
   expect_equal(fit$coefficients[probes, ], expected$coefficients[probes, ], tolerance = 1e-10)
 })
 
-# ---- core_get_meth_tech: WGBS pre-declaration is honoured ------------------
+# ---- core_meth_tech_get: WGBS pre-declaration is honoured ------------------
 
-test_that("core_get_meth_tech respects ssEnv$tech pre-declaration for WGBS", {
+test_that("core_meth_tech_get respects ssEnv$tech pre-declaration for WGBS", {
   skip_on_cran()
 
   tempFolder <- tempfile("ai109_wgbs_")
   dir.create(file.path(tempFolder, "Data"), recursive = TRUE)
-  ssEnv <- SEMseeker:::core_init_env(tempFolder,
+  ssEnv <- SEMseeker:::core_env_init(tempFolder,
                                 parallel_strategy = "sequential",
                                 tech              = "WGBS",
                                 iqrTimes          = 3,
                                 verbosity         = 1)
-  on.exit({ SEMseeker:::core_close_env(); unlink(tempFolder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(tempFolder, recursive = TRUE) },
           add = TRUE)
 
   # Pre-declaration must be honoured even with an empty signal stub
@@ -134,12 +134,12 @@ test_that("core_get_meth_tech respects ssEnv$tech pre-declaration for WGBS", {
   rownames(signal_data) <- signal_data$PROBE
   signal_data$PROBE <- NULL
 
-  out <- tryCatch(SEMseeker:::core_get_meth_tech(signal_data),
+  out <- tryCatch(SEMseeker:::core_meth_tech_get(signal_data),
                   error = function(e) e)
   if (inherits(out, "error")) {
-    testthat::skip(paste("core_get_meth_tech failed (likely missing optional setup):",
+    testthat::skip(paste("core_meth_tech_get failed (likely missing optional setup):",
                           conditionMessage(out)))
   }
   expect_equal(out$tech, "WGBS",
-               info = "Pre-declared tech = WGBS must survive core_get_meth_tech")
+               info = "Pre-declared tech = WGBS must survive core_meth_tech_get")
 })

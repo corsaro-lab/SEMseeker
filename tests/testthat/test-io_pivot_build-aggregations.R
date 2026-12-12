@@ -15,9 +15,9 @@
 
 #' Open a session and write the SIGNAL position pivot of the fixture.
 #'
-#' @return the session list returned by core_init_env()
+#' @return the session list returned by core_env_init()
 aggregation_fixture <- function() {
-  ssEnv <- SEMseeker:::core_init_env(sem_test_folder(), parallel_strategy = "sequential", start_fresh = TRUE)
+  ssEnv <- SEMseeker:::core_env_init(sem_test_folder(), parallel_strategy = "sequential", start_fresh = TRUE)
   pivot <- data.frame(CHR = c("chr1", "1", "1", "2", "2", "2"),
                       START = c(10L, 20L, 30L, 5L, 15L, 25L),
                       END = c(11L, 21L, 31L, 6L, 16L, 26L),
@@ -33,7 +33,7 @@ aggregation_fixture <- function() {
 test_that("each algebraic aggregation at scope SAMPLE gives the value worked out by hand", {
   skip_if_not_installed("nanoparquet")
   aggregation_fixture()
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
 
   written <- SEMseeker:::io_pivot_build("SIGNAL", "BETA", scope = "SAMPLE", area = "POSITION", subarea = "WHOLE",
                                         aggregations = c("SUM", "MEAN", "MEDIAN", "VARIANCE", "IQR"))
@@ -57,7 +57,7 @@ test_that("each algebraic aggregation at scope SAMPLE gives the value worked out
 
 test_that("the position mask at scope INSTANCE keys each row by CHR_START", {
   aggregation_fixture()
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
 
   masked <- SEMseeker:::.io_pivot_masked_lazy("SIGNAL", "BETA", "INSTANCE", "POSITION", "WHOLE")
   got <- as.data.frame(dplyr::collect(masked$lazy))
@@ -68,7 +68,7 @@ test_that("the position mask at scope INSTANCE keys each row by CHR_START", {
 
 test_that("composite area names explode into one trimmed row per area", {
   aggregation_fixture()
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
   connection <- SEMseeker:::io_engine_connection()
 
   composite <- SEMseeker:::io_register_frame(data.frame(

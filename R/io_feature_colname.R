@@ -44,7 +44,7 @@
 #' @param scope scope name: a region class (`<AREA>` or `<AREA>_<SUBAREA>`), or
 #'   `"SAMPLE"`. Required.
 #' @param marker,figure,aggregation the remaining axes; `NULL` to omit.
-#' @return the column name, uppercase via [core_name_cleaning()].
+#' @return the column name, uppercase via [core_name_clean()].
 #' @keywords internal
 #' @noRd
 io_feature_colname <- function(scope, marker = NULL, figure = NULL,
@@ -56,5 +56,5 @@ io_feature_colname <- function(scope, marker = NULL, figure = NULL,
   parts <- parts[!vapply(parts, is.null, logical(1))]
   parts <- lapply(parts, as.character)
 
-  core_name_cleaning(do.call(paste, c(parts, list(sep = "_"))))
+  core_name_clean(do.call(paste, c(parts, list(sep = "_"))))
 }

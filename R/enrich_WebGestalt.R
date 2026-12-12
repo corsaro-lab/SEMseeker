@@ -11,9 +11,9 @@ enrich_WebGestalt <- function(study,
 
   #
   # start_fresh <- FALSE
-  # ssEnv <- core_init_env( result_folder =  result_folder, maxResources =  maxResources, parallel_strategy  =  parallel_strategy, start_fresh = start_fresh, ...)
-  ssEnv <- core_get_session_info()
-  pvalue_column <- core_name_cleaning(pvalue_column)
+  # ssEnv <- core_env_init( result_folder =  result_folder, maxResources =  maxResources, parallel_strategy  =  parallel_strategy, start_fresh = start_fresh, ...)
+  ssEnv <- core_env_get()
+  pvalue_column <- core_name_clean(pvalue_column)
   keys <- unique(ssEnv$keys_for_pathway)
   path <- io_enrichment_folder(inference_detail, "WebGestalt")
   tmp <- tempdir()
@@ -23,7 +23,7 @@ enrich_WebGestalt <- function(study,
   #check if optional package is installed
   if(!requireNamespace("WebGestaltR", quietly = TRUE))
   {
-    core_log_event("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " WebGestaltR package is not installed. Please install WebGestaltR package to use this function")
+    core_log_event_write("ERROR: ", format(Sys.time(), "%a %b %d %X %Y"), " WebGestaltR package is not installed. Please install WebGestaltR package to use this function")
     return()
   }
 
@@ -90,7 +90,7 @@ enrich_WebGestalt <- function(study,
 
         if(nrow(gene_set)==0)
         {
-          core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " No genes found for the key: ", keys[i,])
+          core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " No genes found for the key: ", keys[i,])
           next
         }
         # remove duplicates
@@ -101,7 +101,7 @@ enrich_WebGestalt <- function(study,
         gene_set <- gene_set[order(gene_set[,pvalue_column]),]
         gene_set <- na.omit(gene_set)
 
-        core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Number of genes in the gene set: ",nrow(gene_set), " key: ", keys[i,])
+        core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Number of genes in the gene set: ",nrow(gene_set), " key: ", keys[i,])
         if (nrow(gene_set)==0)
           next
         projectName <- enrich_phenotype_analysis_name( inference_detail = inference_detail,key = keys[i,], prefix="",suffix= paste(type,enrich_method, sep="_") , pvalue_column=pvalue_column, as.numeric(ssEnv$alpha), significance)
@@ -110,7 +110,7 @@ enrich_WebGestalt <- function(study,
         # entrez <- unique(entrez)
         # entrez <- na.omit(entrez)
 
-        # core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Number of genes in the gene set (ENTREZ): ",nrow(gene_set), " key: ", keys[i,])
+        # core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Number of genes in the gene set (ENTREZ): ",nrow(gene_set), " key: ", keys[i,])
         if (length(gene_set$AREA_OF_TEST)==0)
           next
 
@@ -147,11 +147,11 @@ enrich_WebGestalt <- function(study,
           )
         },
           catch = function(e) {
-            core_log_event(paste("Error in WebGestaltR: ",e))
+            core_log_event_write(paste("Error in WebGestaltR: ",e))
             NULL
           },
           finally = {
-            # core_log_event("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " WebGestaltR done for key: ", keys[i,])
+            # core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " WebGestaltR done for key: ", keys[i,])
           }
         )
 

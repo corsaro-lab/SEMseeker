@@ -5,7 +5,7 @@
 # its session. Deriving the organism from it leaves one source of truth: a
 # separate organism argument could contradict the assembly and would have to be
 # refused. Every organism-specific resource is read from .ORGANISM_BY_BUILD,
-# defined in core_init_env.R next to the option defaults, because its names are
+# defined in core_env_init.R next to the option defaults, because its names are
 # the assemblies the run accepts.
 
 #' Organism resources of an assembly
@@ -21,7 +21,7 @@
 #' @keywords internal
 anno_organism_get <- function(genome_build = NULL) {
   if (is.null(genome_build))
-    genome_build <- core_get_session_info()$genome_build
+    genome_build <- core_env_get()$genome_build
   if (!is.character(genome_build) || length(genome_build) != 1L || is.na(genome_build))
     stop("genome_build must be one assembly name, got ", paste(deparse(genome_build), collapse = ""), ". Supported: ",
          paste(names(.ORGANISM_BY_BUILD), collapse = ", "), ".", call. = FALSE)
@@ -50,7 +50,7 @@ anno_symbol_db <- function(genome_build = NULL) {
   get(symbol_package, envir = asNamespace(symbol_package))
 }
 
-# The areas missing on an assembly are .AREAS_UNAVAILABLE_BY_BUILD, in core_init_env.R.
+# The areas missing on an assembly are .AREAS_UNAVAILABLE_BY_BUILD, in core_env_init.R.
 
 #' Areas without a reference source on an assembly
 #'

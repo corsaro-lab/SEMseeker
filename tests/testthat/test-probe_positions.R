@@ -64,7 +64,7 @@ test_that("the SIGNAL PROBE pivot holds the values of the POSITION pivot", {
 test_that("a probe chosen on a marker pivot finds its thresholds", {
   skip_on_cran()
   result_folder <- .positions_run()
-  on.exit(SEMseeker:::core_close_env(), add = TRUE)
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
   sheet <- utils::read.csv2(file.path(result_folder, "Data", "1_SAMPLE_SHEET_ORIGINAL.csv"))
 
   picked <- SEMseeker::sem_probe_select_by_statistic("DELTAS", "HYPER", "MAX", result_folder = result_folder)

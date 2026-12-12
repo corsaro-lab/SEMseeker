@@ -65,19 +65,19 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
                                                 result_folder = NULL) {
 
   .sem_position_ids_check(probe, "probe")
-  if (core_results_open(result_folder))
-    on.exit(core_close_env(), add = TRUE)
-  ssEnv <- core_get_session_info()
+  if (core_result_folder_open(result_folder))
+    on.exit(core_env_close(), add = TRUE)
+  ssEnv <- core_env_get()
 
   chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
                                           "SIGNAL_THRESHOLD_PER_SAMPLE")
   filename <- io_file_path_build(
     chart_folder,
-    toupper(c("SIGNAL_THRESHOLD", core_name_cleaning(probe))),
+    toupper(c("SIGNAL_THRESHOLD", core_name_clean(probe))),
     ssEnv$plot_format)
 
   if (file.exists(filename) && !overwrite) {
-    core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
               " chart already exists, skipped: ", filename)
     return(invisible(filename))
   }
@@ -85,14 +85,14 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
   signal <- .sem_probe_row_get("SIGNAL", io_signal_figure(), probe,
                                samples_selection)
   if (is.null(signal)) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " no signal values at probe ", probe, ": nothing drawn.")
     return(invisible(NULL))
   }
 
   envelope <- .sem_probe_thresholds_get(probe)
   if (is.null(envelope)) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " no signal thresholds for probe ", probe, ": nothing drawn.")
     return(invisible(NULL))
   }

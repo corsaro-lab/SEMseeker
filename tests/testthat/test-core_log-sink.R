@@ -27,10 +27,10 @@ test_that("a session removes its log sink and closes its log file", {
   sinks_before <- sink.number()
   connections_before <- .open_connections()
 
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE,
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE,
                             parallel_strategy = "sequential")
   expect_identical(sink.number(), sinks_before + 1L)
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
 
   expect_identical(sink.number(), sinks_before)
   expect_identical(.open_connections(), connections_before)
@@ -45,9 +45,9 @@ test_that("a sink of the caller survives a session", {
   on.exit(if (sink.number() > 0L) sink(), add = TRUE, after = FALSE)
   sinks_with_caller <- sink.number()
 
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE,
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE,
                             parallel_strategy = "sequential")
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
 
   expect_identical(sink.number(), sinks_with_caller)
   cat("written by the caller\n")
@@ -61,12 +61,12 @@ test_that("a nested open keeps one sink of the session", {
   .close_previous_session()
   sinks_before <- sink.number()
 
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = TRUE,
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE,
                             parallel_strategy = "sequential")
-  SEMseeker:::core_init_env(result_folder = tf, start_fresh = FALSE,
+  SEMseeker:::core_env_init(result_folder = tf, start_fresh = FALSE,
                             parallel_strategy = "sequential")
   expect_identical(sink.number(), sinks_before + 1L)
-  SEMseeker:::core_close_env()
+  SEMseeker:::core_env_close()
 
   expect_identical(sink.number(), sinks_before)
 })

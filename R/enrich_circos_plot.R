@@ -86,9 +86,9 @@ enrich_circos_plot <- function(enricher, inference_details,
                                overwrite = FALSE,
                                result_folder = NULL) {
 
-  if (core_results_open(result_folder))
-    on.exit(core_close_env(), add = TRUE)
-  ssEnv <- core_get_session_info()
+  if (core_result_folder_open(result_folder))
+    on.exit(core_env_close(), add = TRUE)
+  ssEnv <- core_env_get()
   rules <- .enrich_rules_for(enricher, ssEnv)
   # Checked here, before any file is read: an enricher whose genes are not
   # declared cannot produce a link, and the refusal belongs at the door.
@@ -117,7 +117,7 @@ enrich_circos_plot <- function(enricher, inference_details,
       chart_path <- io_file_path_build(chart_folder, analysis_name,
                                        ssEnv$plot_format)
       if (file.exists(chart_path) && !overwrite) {
-        core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
                   " chart already exists, skipped: ", chart_path)
         written <- c(written, chart_path)
         next
@@ -128,7 +128,7 @@ enrich_circos_plot <- function(enricher, inference_details,
       circos_data <- .enrich_circos_data_build(report, rules, terms_selection,
                                                ssEnv$tech)
       if (is.null(circos_data)) {
-        core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                   " no gene-to-term pair survived for ", enricher, " / ",
                   analysis_name, ": nothing drawn.")
         next

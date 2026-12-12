@@ -23,16 +23,16 @@
 #' @noRd
 sem_sample_stats_build <- function() {
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
   keys  <- ssEnv$keys_markers_figures
 
   if (is.null(keys) || nrow(keys) == 0) {
-    core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " No marker/figure keys; per-sample statistics not materialised.")
     return(invisible(character(0)))
   }
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " Per-sample statistics: materialising the SAMPLE-scope artefacts ",
             "of the whole sample.")
 
@@ -49,7 +49,7 @@ sem_sample_stats_build <- function() {
       io_pivot_build(marker, figure, scope = "SAMPLE", area = "PROBE",
                      subarea = "WHOLE", aggregations = aggs),
       error = function(e) {
-        core_log_event("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+        core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
                   " Per-sample statistics for ", marker, "_", figure,
                   " could not be built: ", conditionMessage(e))
         character(0)
@@ -57,7 +57,7 @@ sem_sample_stats_build <- function() {
     written <- c(written, out)
   }
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " Per-sample statistics: ", length(written), " artefact(s) written.")
 
   invisible(written)

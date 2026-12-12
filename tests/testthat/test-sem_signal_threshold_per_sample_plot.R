@@ -6,7 +6,7 @@
 .threshold_session <- function() {
   folder <- sem_test_folder()
   dir.create(file.path(folder, "Data"), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::core_init_env(folder, parallel_strategy = "sequential",
+  SEMseeker:::core_env_init(folder, parallel_strategy = "sequential",
                             iqrTimes = 3, verbosity = 1)
   folder
 }
@@ -137,14 +137,14 @@ test_that("a non-finite threshold drops its line instead of breaking the chart",
 test_that("the thresholds are read and not recomputed, and a missing probe is NULL", {
   skip_on_cran()
   folder <- .threshold_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   # no file at all
   expect_null(SEMseeker:::.sem_probe_thresholds_get("1_1001"))
 
   thresholds_path <- SEMseeker:::io_file_path_build(
-    SEMseeker:::core_get_session_info()$result_folderData,
+    SEMseeker:::core_env_get()$result_folderData,
     "1_signal_thresholds", "parquet")
   SEMseeker:::io_write_frame_parquet(data.frame(
     CHR = c("1", "1"), START = c(1001L, 1002L),
@@ -167,7 +167,7 @@ test_that("the thresholds are read and not recomputed, and a missing probe is NU
 test_that("the door writes a file and refuses to invent an envelope", {
   skip_on_cran()
   folder <- .threshold_session()
-  on.exit({ SEMseeker:::core_close_env(); unlink(folder, recursive = TRUE) },
+  on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
   signal_path <- SEMseeker:::io_pivot_file_name_parquet(
@@ -187,7 +187,7 @@ test_that("the door writes a file and refuses to invent an envelope", {
   expect_null(SEMseeker::sem_signal_threshold_per_sample_plot("1_1001", sheet))
 
   thresholds_path <- SEMseeker:::io_file_path_build(
-    SEMseeker:::core_get_session_info()$result_folderData,
+    SEMseeker:::core_env_get()$result_folderData,
     "1_signal_thresholds", "parquet")
   SEMseeker:::io_write_frame_parquet(data.frame(
     CHR = "1", START = 1001L, signal_inferior_thresholds = 0.2,

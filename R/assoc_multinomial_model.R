@@ -6,7 +6,7 @@ assoc_multinomial_model <- function (family_test, tempDataFrame, sig.formula , t
   marker <- as.character(key$MARKER)
   figure <- as.character(key$FIGURE)
 
-  ssEnv <- core_get_session_info()
+  ssEnv <- core_env_get()
 
   # The family string is split so that a trailing "_predictor" suffix can swap
   # response and predictor, the shape another association model used before it was
@@ -72,10 +72,10 @@ assoc_multinomial_model <- function (family_test, tempDataFrame, sig.formula , t
     # i <- 1
     p_value <- coefficients[i,4]
     row_name <- rownames(coefficients)[i]
-    pval_name <- core_name_cleaning(paste0("pvalue_",row_name))
-    pval_name <- core_name_cleaning(gsub("_STATS_POLY_EVAL_PARSE_TEXT_EQ","",pval_name))
-    pval_name <- core_name_cleaning(gsub("_RAW_EQ_TRUE","",pval_name))
-    pval_name <- core_name_cleaning(gsub("INDEPENDENT_VARIABLE",independent_variable,pval_name))
+    pval_name <- core_name_clean(paste0("pvalue_",row_name))
+    pval_name <- core_name_clean(gsub("_STATS_POLY_EVAL_PARSE_TEXT_EQ","",pval_name))
+    pval_name <- core_name_clean(gsub("_RAW_EQ_TRUE","",pval_name))
+    pval_name <- core_name_clean(gsub("INDEPENDENT_VARIABLE",independent_variable,pval_name))
     p_value <- data.frame(p_value)
     colnames(p_value) <- pval_name
     res <- cbind(res, p_value)

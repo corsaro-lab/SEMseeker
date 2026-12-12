@@ -71,7 +71,7 @@ assoc_statistical_power <- function(signal_data, sample_sheet, exposure,
 
   # --- resolve alpha (session default when available) -----------------------
   if (is.null(alpha)) {
-    ssEnv <- tryCatch(core_get_session_info(), error = function(e) NULL)
+    ssEnv <- tryCatch(core_env_get(), error = function(e) NULL)
     alpha <- if (!is.null(ssEnv) && !is.null(ssEnv$alpha))
       as.numeric(ssEnv$alpha) else 0.05
   }
@@ -174,7 +174,7 @@ assoc_statistical_power <- function(signal_data, sample_sheet, exposure,
   design_power <- .f2_power(target_f2, u = u, v = v, alpha = alpha)
   verdict <- if (design_power >= target_power) "correctly_powered" else "underpowered"
 
-  core_log_event("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+  core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
             " Statistical power on exposure '", exposure, "' (",
             if (is_categorical) "categorical" else "continuous",
             ", u=", u, ", n=", n, ", alpha=", alpha,
