@@ -26,7 +26,7 @@
 #' @examples
 #' result_dir <- tempdir()
 #' \dontrun{
-#' meta_association_replication(
+#' meta_association_replication_run(
 #'   inference_details_origin = inference_study1,
 #'   inference_details        = inference_study2,
 #'   result_folder            = file.path(tempdir(), "semseeker_comparison")
@@ -34,7 +34,7 @@
 #' }
 #' @keywords internal
 #' @noRd
-meta_association_replication <- function(inference_details_origin, inference_details,result_folder,
+meta_association_replication_run <- function(inference_details_origin, inference_details,result_folder,
   maxResources = 90, parallel_strategy  = "multisession",start_fresh = FALSE, ...)
 {
 

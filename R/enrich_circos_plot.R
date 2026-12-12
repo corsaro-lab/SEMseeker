@@ -134,7 +134,7 @@ enrich_circos_plot <- function(enricher, inference_details,
         next
       }
 
-      .plot_circos_links_build(
+      .plot_circos_build(
         labels = circos_data$labels,
         links_from = circos_data$links_from,
         links_to = circos_data$links_to,

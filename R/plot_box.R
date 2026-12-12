@@ -1,18 +1,18 @@
 # ---------------------------------------------------------------------------
-# .plot_comparison_pvalue_label()
+# .plot_box_pvalue_label_format()
 #
 # Formatted overall p-value for the box/violin group comparison. Replaces
 # ggpubr::stat_compare_means(label = "p.format"), whose internal
 # after_stat(create_p_label()) expression fails under ggplot2 >= 4.0 when
 # ggpubr is loaded via :: but not attached - the CI ERROR observed in
-# test-plot_box_plot.R ("could not find function 'create_p_label'").
+# test-plot_box.R ("could not find function 'create_p_label'").
 #
 # The p-value is computed directly from the stats package, so the result no
 # longer depends on ggpubr/ggplot2 internal evaluation scoping. Returns
 # NA_character_ for families that were not previously annotated, or when the
 # test cannot be computed.
 # ---------------------------------------------------------------------------
-.plot_comparison_pvalue_label <- function(dataFrameToPlot, independent_variable,
+.plot_box_pvalue_label_format <- function(dataFrameToPlot, independent_variable,
                                           dependent_variable, family_test) {
   fml <- stats::as.formula(sprintf("`%s` ~ `%s`", dependent_variable, independent_variable))
   n_groups <- length(unique(stats::na.omit(dataFrameToPlot[[independent_variable]])))
@@ -35,7 +35,7 @@
   paste0("p = ", format.pval(pval, digits = 2, eps = 1e-3))
 }
 
-plot_box_plot <- function (dataFrameToPlot, independent_variable,dependent_variable, transformation_y, family_test, samples_sql_condition="",key)
+plot_box_draw <- function (dataFrameToPlot, independent_variable,dependent_variable, transformation_y, family_test, samples_sql_condition="",key)
 {
   if (!assoc_is_family_dicotomic(family_test))
     return()
@@ -53,7 +53,7 @@ plot_box_plot <- function (dataFrameToPlot, independent_variable,dependent_varia
     num_boxplots <- length(unique(dataFrameToPlot[, independent_variable]))
 
     # Overall comparison p-value, computed once and reused for both plots.
-    p_value_label <- .plot_comparison_pvalue_label(dataFrameToPlot, independent_variable,
+    p_value_label <- .plot_box_pvalue_label_format(dataFrameToPlot, independent_variable,
       dependent_variable, family_test)
 
     p <- ggplot2::ggplot(dataFrameToPlot, ggplot2::aes_string(x = independent_variable, y = dependent_variable)) +

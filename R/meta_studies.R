@@ -75,7 +75,7 @@ meta_studies_normalise <- function(studies)
   #
   # And the inference results, in the place the readers look for them. Whether a
   # study holds the results of a PARTICULAR request is a sharper question, and
-  # meta_artefact_files() answers it once the request is known; this only
+  # meta_artefact_files_resolve() answers it once the request is known; this only
   # establishes that it is a study at all.
   reasons <- vapply(out$STUDY_FOLDER, function(folder) {
     if (!dir.exists(folder)) return("the folder does not exist")

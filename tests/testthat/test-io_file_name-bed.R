@@ -5,7 +5,7 @@
 #   - io_bed_sample_write()  writes a tab-separated BED file;
 #                                prepends "chr" if absent; sorts by CHR/START/END
 #
-# The companion chart test (test-plot_box_plot.R) already covers plot_box_plot() PNG
+# The companion chart test (test-plot_box.R) already covers plot_box_draw() PNG
 # generation. The claim that used to stand here, that plot_manhattan_plot_per_area()
 # was tested end to end by test-6 and test-7, was false: nothing in the package
 # called it, so no pipeline reached it, and it could not have drawn anything if one

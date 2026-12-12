@@ -81,7 +81,7 @@ assoc_test_model <- function (family_test, tempDataFrame, sig.formula,burdenValu
   if(family_test=="chisq.test")
   {
     # if (plot)
-    #   plot_box_plot(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test,samples_sql_condition, key)
+    #   plot_box_draw(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test,samples_sql_condition, key)
 
     tempDataFrame <- as.data.frame(tempDataFrame)
     dep_var <- strsplit(gsub("\ ","",as.character(sig.formula)),"~")
@@ -106,7 +106,7 @@ assoc_test_model <- function (family_test, tempDataFrame, sig.formula,burdenValu
   if(family_test=="bartlett.test")
   {
     if (plot)
-      plot_box_plot(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test,samples_sql_condition, key)
+      plot_box_draw(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test,samples_sql_condition, key)
 
     tempDataFrame <- as.data.frame(tempDataFrame)
     dep_var <- strsplit(gsub("\ ","",as.character(sig.formula)),"~")
@@ -127,7 +127,7 @@ assoc_test_model <- function (family_test, tempDataFrame, sig.formula,burdenValu
   if (family_test=="fisher.test")
   {
     if (plot)
-      plot_box_plot(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test,samples_sql_condition, key)
+      plot_box_draw(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test,samples_sql_condition, key)
 
     tempDataFrame <- as.data.frame(tempDataFrame)
     dep_var <- strsplit(gsub("\ ","",as.character(sig.formula)),"~")
@@ -147,7 +147,7 @@ assoc_test_model <- function (family_test, tempDataFrame, sig.formula,burdenValu
   if (family_test=="kruskal.test")
   {
     if (plot)
-      plot_box_plot(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test, samples_sql_condition, key)
+      plot_box_draw(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test, samples_sql_condition, key)
 
     tempDataFrame <- as.data.frame(tempDataFrame)
     dep_var <- strsplit(gsub("\ ","",as.character(sig.formula)),"~")
@@ -239,7 +239,7 @@ assoc_test_model <- function (family_test, tempDataFrame, sig.formula,burdenValu
     }
 
     if (plot)
-      plot_box_plot(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test,samples_sql_condition, key)
+      plot_box_draw(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test,samples_sql_condition, key)
 
     result_w  <- suppressWarnings(stats::wilcox.test(formula= sig.formula, data = as.data.frame(tempDataFrame), exact=TRUE))
     res$pvalue <- result_w$p.value
@@ -312,7 +312,7 @@ assoc_test_model <- function (family_test, tempDataFrame, sig.formula,burdenValu
   if(family_test=="t.test")
   {
     if (plot)
-      plot_box_plot(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test,samples_sql_condition, key)
+      plot_box_draw(tempDataFrame, independent_variable,burdenValue, transformation_y, family_test,samples_sql_condition, key)
 
     result_w  <-stats::t.test(formula= sig.formula, data = as.data.frame(tempDataFrame))
     res$pvalue <- result_w$p.value

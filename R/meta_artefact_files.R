@@ -37,7 +37,7 @@
 #'
 #' @keywords internal
 #' @noRd
-meta_artefact_files <- function(studies, keys, inference_detail,
+meta_artefact_files_resolve <- function(studies, keys, inference_detail,
                                 artefact = c("inference", "enrichment"),
                                 enrichment_package = NULL,
                                 pvalue_column = "PVALUE_ADJ_ALL_BH",

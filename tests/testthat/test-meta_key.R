@@ -119,7 +119,7 @@ test_that("the space is the strict intersection, and what strictness costs is re
     C = .keys(shared)
   )
 
-  out <- SEMseeker:::meta_key_space(key_sets)
+  out <- SEMseeker:::meta_key_space_build(key_sets)
 
   # Only the class all three declared.
   expect_equal(nrow(out$space), 1L)
@@ -139,11 +139,11 @@ test_that("an empty intersection stops, and one study is not a meta analysis", {
     A = .keys(c("MUTATIONS", "HYPO", "GENE", "WHOLE")),
     B = .keys(c("DELTAS", "HYPER", "ISLAND", "WHOLE"))
   )
-  expect_error(SEMseeker:::meta_key_space(key_sets), "share no region class")
+  expect_error(SEMseeker:::meta_key_space_build(key_sets), "share no region class")
 
-  expect_error(SEMseeker:::meta_key_space(list(A = .keys(c("M", "F", "A", "S")))),
+  expect_error(SEMseeker:::meta_key_space_build(list(A = .keys(c("M", "F", "A", "S")))),
                "at least two studies")
-  expect_error(SEMseeker:::meta_key_space(list(.keys(c("M", "F", "A", "S")),
+  expect_error(SEMseeker:::meta_key_space_build(list(.keys(c("M", "F", "A", "S")),
                                                .keys(c("M", "F", "A", "S")))),
                "named by study")
 })
@@ -153,7 +153,7 @@ test_that("classes shared by every study all survive, so the intersection is not
     A = .keys(c("MUTATIONS", "HYPO", "GENE", "WHOLE"), c("MUTATIONS", "HYPER", "GENE", "TSS200")),
     B = .keys(c("MUTATIONS", "HYPER", "GENE", "TSS200"), c("MUTATIONS", "HYPO", "GENE", "WHOLE"))
   )
-  out <- SEMseeker:::meta_key_space(same)
+  out <- SEMseeker:::meta_key_space_build(same)
   expect_equal(nrow(out$space), 2L)
   expect_equal(nrow(out$excluded), 0L)
 })
@@ -248,7 +248,7 @@ test_that("a study holding the request's file passes, and one that does not is n
   dir.create(dirname(wanted), recursive = TRUE, showWarnings = FALSE)
   writeLines("AREA;SUBAREA", wanted)
 
-  err <- tryCatch(SEMseeker:::meta_artefact_files(studies, keys, detail),
+  err <- tryCatch(SEMseeker:::meta_artefact_files_resolve(studies, keys, detail),
                   error = function(e) conditionMessage(e))
   expect_match(err, "without_it")
   expect_match(err, "MUTATIONS")
@@ -260,7 +260,7 @@ test_that("a study holding the request's file passes, and one that does not is n
                                                  skip_dir_create = TRUE)
   dir.create(dirname(wanted_b), recursive = TRUE, showWarnings = FALSE)
   writeLines("AREA;SUBAREA", wanted_b)
-  files <- SEMseeker:::meta_artefact_files(studies, keys, detail)
+  files <- SEMseeker:::meta_artefact_files_resolve(studies, keys, detail)
   expect_equal(nrow(files), 2L)                  # two studies, one marker
   expect_setequal(files$STUDY, c("with_it", "without_it"))
   expect_true(all(file.exists(files$PATH)))
@@ -285,9 +285,9 @@ test_that("a file present for one marker does not satisfy the check for another"
   dir.create(dirname(wanted), recursive = TRUE, showWarnings = FALSE)
   writeLines("AREA;SUBAREA", wanted)
 
-  expect_equal(nrow(SEMseeker:::meta_artefact_files(
+  expect_equal(nrow(SEMseeker:::meta_artefact_files_resolve(
     studies, .keys(c("MUTATIONS", "HYPO", "GENE", "WHOLE")), detail)), 1L)
-  expect_error(SEMseeker:::meta_artefact_files(
+  expect_error(SEMseeker:::meta_artefact_files_resolve(
     studies, .keys(c("DELTAS", "HYPO", "GENE", "WHOLE")), detail), "DELTAS")
 })
 
@@ -295,7 +295,7 @@ test_that("empty keys are refused rather than passing vacuously", {
   empty <- data.frame(MARKER = character(), FIGURE = character(),
                       AREA = character(), SUBAREA = character(),
                       stringsAsFactors = FALSE)
-  expect_error(SEMseeker:::meta_artefact_files(
+  expect_error(SEMseeker:::meta_artefact_files_resolve(
     data.frame(STUDY = "A", STUDY_FOLDER = ".", stringsAsFactors = FALSE),
     empty, .inference_detail()), "keys is empty")
 })
