@@ -106,7 +106,7 @@ io_pivot_ensure <- function(marker, figure, area = "POSITION", subarea = "WHOLE"
     # producer this replaced already avoided. The extra artefacts are small and
     # are the cache for the next request.
     aggregations <- tryCatch(
-      unique(c(agg, util_aggregations_allowed(marker, figure, default = FALSE,
+      unique(c(agg, util_aggregation_allowed_get(marker, figure, default = FALSE,
                                               scope = scope, area = area))),
       error = function(e) agg)
     # The two modes need the whole distribution per group and are handled R-side;

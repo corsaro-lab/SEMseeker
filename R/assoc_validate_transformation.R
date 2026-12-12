@@ -85,7 +85,7 @@ assoc_validate_transformation <- function(inference_details) {
     if (is.null(value)) next
     # Positional against covariates, so duplicates are kept: "exp + exp" is two
     # entries and dropping one would shift every entry after it.
-    each <- util_split_and_clean(value[z], unique_values = FALSE)
+    each <- util_string_split_clean(value[z], unique_values = FALSE)
     for (one in each) {
       if (identical(trimws(one), "factor"))
         refuse(z, "covariates_transformation", one,

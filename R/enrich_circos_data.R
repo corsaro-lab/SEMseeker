@@ -26,7 +26,7 @@
 
   column_of_id <- as.character(rules$column_of_id)
   column_of_description <- as.character(rules$column_of_description)
-  gene_columns <- util_split_and_clean(as.character(rules$column_of_genes))
+  gene_columns <- util_string_split_clean(as.character(rules$column_of_genes))
 
   declared <- c(column_of_id, column_of_description, gene_columns)
   absent <- setdiff(declared, colnames(report))

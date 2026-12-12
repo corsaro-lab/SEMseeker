@@ -13,7 +13,7 @@
 #' refused here rather than answered with an empty result.
 #'
 #' The check lives here and not inside [io_feature_colname()] on purpose: the
-#' registry ([util_aggregations_allowed()]) says what is legal, the compositor
+#' registry ([util_aggregation_allowed_get()]) says what is legal, the compositor
 #' says how it is named. Making the compositor validate would couple naming to
 #' the domain vocabulary and would break the callers that legitimately compose
 #' hypothetical names - the scope probe does exactly that to find out which
@@ -61,7 +61,7 @@ assoc_validate_aggregation <- function(inference_details, keys = NULL) {
   impossible <- logical(nrow(inference_details))
 
   # Spell-check only: the semantic check against the keys of the run is below.
-  legal <- util_aggregation_vocabulary()
+  legal <- util_aggregation_vocabulary_get()
 
   for (z in seq_len(nrow(inference_details))) {
     detail <- inference_details[z, ]
@@ -100,7 +100,7 @@ assoc_validate_aggregation <- function(inference_details, keys = NULL) {
     # differently.
     scope <- io_scope_validate(detail$scope)
     admitted <- vapply(seq_len(nrow(keys)), function(i)
-      requested %in% util_aggregations_allowed(keys$MARKER[i], keys$FIGURE[i],
+      requested %in% util_aggregation_allowed_get(keys$MARKER[i], keys$FIGURE[i],
                                                discrete = isTRUE(keys$DISCRETE[i]),
                                                default  = FALSE,
                                                scope    = scope),

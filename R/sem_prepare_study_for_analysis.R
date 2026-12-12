@@ -7,7 +7,7 @@
 #'
 #' @param inference_detail single-row data.frame.
 #' @param study_summary data.frame returned by sem_study_summary_get().
-#' @param family_test character. Already util_split_and_clean'd.
+#' @param family_test character. Already util_string_split_clean'd.
 #' @return list(study_summary, covariates, sample_names, independent_variable,
 #'   transformation_y, inference_detail, file_result_prefix)
 #'   OR NULL if the job must be skipped (logged via core_log_event_write).
@@ -44,7 +44,7 @@ sem_prepare_study_for_analysis <- function(inference_detail, study_summary, fami
   if (family_test == "binomial" || family_test == "wilcoxon" || family_test == "t.test")
     study_summary[, independent_variable] <- factor(
       as.character(study_summary[, independent_variable]),
-      levels = util_level_order(study_summary[, independent_variable],
+      levels = util_level_order_get(study_summary[, independent_variable],
                                 inference_detail$independent_variable_order))
 
   file_result_prefix <- as.character(independent_variable)

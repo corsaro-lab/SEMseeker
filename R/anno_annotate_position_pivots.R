@@ -39,7 +39,7 @@ anno_annotate_position_pivots <- function ()
   # to annotate. Avoids the unconditional anno_probe_features_get() load of the
   # Illumina manifest (~10-30s) and the spurious log line on resume.
   wanted <- lapply(seq_len(nrow(localKeys)), function(i)
-    util_aggregations_allowed(localKeys[i, "MARKER"], localKeys[i, "FIGURE"],
+    util_aggregation_allowed_get(localKeys[i, "MARKER"], localKeys[i, "FIGURE"],
                               discrete = isTRUE(localKeys[i, "DISCRETE"]),
                               default  = TRUE,
                               scope    = "INSTANCE",

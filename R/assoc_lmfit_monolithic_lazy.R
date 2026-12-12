@@ -67,7 +67,7 @@ assoc_lmfit_monolithic_lazy <- function(pivot_lazy,
   }
   rm(pivot_df)
   gc(verbose = FALSE)
-  y_mat <- util_absent_as_zero(y_mat, key$MARKER)
+  y_mat <- assoc_pivot_empty_cell_fill(y_mat, key$MARKER)
 
   core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
             " assoc_lmfit_monolithic_lazy [", key$MARKER, "/", key$FIGURE, "/",

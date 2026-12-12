@@ -195,7 +195,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
       stop("The pivot ", pivot_filename,
            " has non-numeric columns besides AREA: ",
            paste(not_numeric, collapse = ", "), ".", call. = FALSE)
-    tempDataFrame[value_cols] <- util_absent_as_zero(tempDataFrame[value_cols], key$MARKER)
+    tempDataFrame[value_cols] <- assoc_pivot_empty_cell_fill(tempDataFrame[value_cols], key$MARKER)
 
     # filter by selected_areas (range or list)
     if (length(selected_areas_temp) > 0) {
@@ -346,7 +346,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
       !any(nzchar(as.character(requested))))
     stop("inference_details$aggregation is required: name which aggregation of ",
          "the feature to test. Legal names: ",
-         paste(util_aggregation_vocabulary(), collapse = ", "), ".",
+         paste(util_aggregation_vocabulary_get(), collapse = ", "), ".",
          call. = FALSE)
 
   requested <- core_name_clean(as.character(requested)[1])
@@ -365,7 +365,7 @@ assoc_run_marker <- function(prep, marker, family_test, fileNameResults,
     return("VALUE")
   }
 
-  admissible <- util_aggregations_allowed(key$MARKER, key$FIGURE,
+  admissible <- util_aggregation_allowed_get(key$MARKER, key$FIGURE,
                                           discrete = isTRUE(key$DISCRETE),
                                           default  = FALSE,
                                           scope    = scope,

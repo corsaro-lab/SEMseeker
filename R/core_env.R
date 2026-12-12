@@ -120,7 +120,7 @@
                    "io_dump_sample_as_bed_file", "sem_delta_single_sample",
                    "io_dir_check_and_create", "io_file_path_build",
                    "sem_analyze_single_sample_both", "anno_sort_by_chr_and_start",
-                   "util_test_match_order", "sem_lesions_get", "sem_mutations_get")
+                   "util_order_match_check", "sem_lesions_get", "sem_mutations_get")
 
 .core_env_defaults_apply <- function(arguments, defaults) {
   for (key in names(defaults)) {

@@ -58,7 +58,7 @@ assoc_validate_scope <- function(inference_details) {
                         stop("inference_details row ", z, ": ",
                              conditionMessage(e), call. = FALSE))
 
-    family_test <- util_split_and_clean(inference_details$family_test[z])
+    family_test <- util_string_split_clean(inference_details$family_test[z])
     if (identical(scope, "SAMPLE") && any(grepl("^(limma|voom)_", family_test)))
       stop("inference_details row ", z, ": family_test = '",
            paste(family_test, collapse = ", "), "' cannot be fitted at ",

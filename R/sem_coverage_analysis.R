@@ -2,7 +2,7 @@
 #' @param keys data.frame of AREA / SUBAREA (optionally COMBINED) to report on.
 #'   Defaults to the areas selected for the run. The mandatory coverage gate passes the FULL
 #'   annotation set here: `areas` defaults to POSITION only
-#'   (util_keys_create.R:83) and this function skips POSITION and PROBE, so on
+#'   (in util_keys_create()) and this function skips POSITION and PROBE, so on
 #'   a default run the session keys are empty and no chart was ever produced.
 #'   The coverage picture must not depend on which areas the run analyses.
 #' @keywords internal

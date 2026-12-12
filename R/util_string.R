@@ -31,7 +31,7 @@
 #'
 #' @keywords internal
 #' @noRd
-util_split_and_clean <- function(x, split = "\\+", unique_values = TRUE) {
+util_string_split_clean <- function(x, split = "\\+", unique_values = TRUE) {
   # unique_values = FALSE for a vector that is paired with another by POSITION,
   # where duplicates are normal and dropping one shifts every entry after it:
   # "exp + exp + none" for three covariates is three entries, not two.

@@ -29,11 +29,11 @@ test_that("an explicit filter_p_value is honoured", {
 # the field, which is 1 for NA, so a request without a samples condition wrote
 # its results under a folder named NA.
 test_that("a request without samples_sql_condition names no condition folder", {
-  expect_false(SEMseeker:::util_condition_given(NA))
-  expect_false(SEMseeker:::util_condition_given(NULL))
-  expect_false(SEMseeker:::util_condition_given(character(0)))
-  expect_false(SEMseeker:::util_condition_given("  "))
-  expect_true(SEMseeker:::util_condition_given("Sample_Group = 'Case'"))
+  expect_false(SEMseeker:::util_condition_is_given(NA))
+  expect_false(SEMseeker:::util_condition_is_given(NULL))
+  expect_false(SEMseeker:::util_condition_is_given(character(0)))
+  expect_false(SEMseeker:::util_condition_is_given("  "))
+  expect_true(SEMseeker:::util_condition_is_given("Sample_Group = 'Case'"))
 
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
@@ -64,16 +64,16 @@ test_that("a request without samples_sql_condition names no condition folder", {
 # and meta-analysis path built with core_name_clean() on an optional
 # condition: core_name_clean(NA) is NA, and file.path() writes it out.
 test_that("an absent condition adds no folder segment, a given one adds one", {
-  expect_identical(SEMseeker:::util_condition_folder(NA), character(0))
-  expect_identical(SEMseeker:::util_condition_folder(NULL), character(0))
-  expect_identical(SEMseeker:::util_condition_folder(""), character(0))
-  expect_identical(SEMseeker:::util_condition_folder(NA_character_), character(0))
-  expect_identical(SEMseeker:::util_condition_folder("Sample_Group = 'Case'"),
+  expect_identical(SEMseeker:::util_condition_folder_get(NA), character(0))
+  expect_identical(SEMseeker:::util_condition_folder_get(NULL), character(0))
+  expect_identical(SEMseeker:::util_condition_folder_get(""), character(0))
+  expect_identical(SEMseeker:::util_condition_folder_get(NA_character_), character(0))
+  expect_identical(SEMseeker:::util_condition_folder_get("Sample_Group = 'Case'"),
                    SEMseeker:::core_name_clean("Sample_Group = 'Case'"))
 
   base <- file.path(tempdir(), "condition_folder")
   # The callers build the path from c(): there the empty segment disappears.
-  expect_identical(SEMseeker:::io_dir_check_and_create(base, c("COMPARISON", SEMseeker:::util_condition_folder(NA))),
+  expect_identical(SEMseeker:::io_dir_check_and_create(base, c("COMPARISON", SEMseeker:::util_condition_folder_get(NA))),
                    normalizePath(file.path(base, "COMPARISON"), mustWork = FALSE))
   unlink(base, recursive = TRUE)
 })

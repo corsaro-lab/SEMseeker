@@ -37,7 +37,7 @@
 #' @param aggregations character vector; defaults to everything admissible for
 #'   the artefact. The algebraic ones are computed by the data engine, which
 #'   copies the result to parquet without bringing it into R; the two modes are
-#'   handled column by column in R (see [util_signal_descriptors()]), and are
+#'   handled column by column in R (see [util_signal_descriptors_compute()]), and are
 #'   admissible only at `SCOPE = SAMPLE`.
 #' @return named character vector of written paths, one per aggregation.
 #' @keywords internal
@@ -49,18 +49,18 @@ io_pivot_build <- function(marker, figure, scope, area, subarea,
   ssEnv <- core_env_get()
 
   if (is.null(aggregations))
-    aggregations <- util_aggregations_allowed(marker, figure, default = FALSE,
+    aggregations <- util_aggregation_allowed_get(marker, figure, default = FALSE,
                                               scope = scope, area = area)
   aggregations <- unique(core_name_clean(as.character(aggregations)))
 
   illegal <- setdiff(aggregations,
-                     util_aggregations_allowed(marker, figure, default = FALSE,
+                     util_aggregation_allowed_get(marker, figure, default = FALSE,
                                                scope = scope, area = area))
   if (length(illegal) > 0)
     stop("io_pivot_build(): aggregation(s) ", paste(illegal, collapse = ", "),
          " are not admissible for ", marker, "/", figure, " at scope ", scope,
          " on ", area, "_", subarea, ". Admissible: ",
-         paste(util_aggregations_allowed(marker, figure, default = FALSE,
+         paste(util_aggregation_allowed_get(marker, figure, default = FALSE,
                                          scope = scope, area = area),
                collapse = ", "), ".", call. = FALSE)
 
@@ -315,7 +315,7 @@ key_col_value <- function(aggregation) {
 #'
 #' They have no lazy form: the estimate needs the whole distribution of
 #' the group. Admissible only at `SCOPE = SAMPLE` - see
-#' [util_aggregations_allowed()] - where a group is one sample, so this walks one
+#' [util_aggregation_allowed_get()] - where a group is one sample, so this walks one
 #' column at a time and never materialises the matrix.
 #'
 #' @param grouped the masked pivot, as returned by .io_pivot_masked_lazy()
@@ -337,7 +337,7 @@ key_col_value <- function(aggregation) {
   values <- lapply(stats::setNames(modes, modes), function(x) numeric(0))
   for (cl in sample_cols) {
     v <- as.data.frame(dplyr::collect(dplyr::select(grouped$lazy, dplyr::all_of(cl))))[[1]]
-    d <- util_signal_descriptors(v[is.finite(v)], beta = TRUE)
+    d <- util_signal_descriptors_compute(v[is.finite(v)], beta = TRUE)
     for (m in modes)
       values[[m]] <- c(values[[m]], if (is.null(d[[m]])) NA_real_ else d[[m]])
   }

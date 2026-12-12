@@ -1,3 +1,65 @@
+#' Reduce a set of values to one number, by aggregation name (internal)
+#'
+#' Written when the aggregation became explicit, revised by the taxonomy
+#' unification. The other half of the AGGREGATION axis:
+#' [util_aggregation_allowed_get()] declares which names are legal for an artefact,
+#' this one is the only place that says what each name *computes*. Keeping the
+#' two together in one vocabulary is what stops a column called `MEDIAN` from
+#' holding a mean.
+#'
+#' `VALUE` is the identity - the block is already a single position, there is
+#' nothing to reduce. It is not a degenerate `SUM`: naming it `SUM` would invite
+#' the reader to believe a reduction happened.
+#'
+#' `MODELOW` / `MODEHIGH` are the only distribution-shape operators: they
+#' estimate the highest density peak on each side of 0.5, so they need the whole
+#' distribution rather than a streaming reduce, and enough of it - they delegate
+#' to [util_signal_descriptors_compute()], which refuses below a minimum numerosity.
+#'
+#' The taxonomy unification removed the `N_PROBES` branch that used to live here. The number of
+#' usable positions is a property of the **imputation** - how many probes of that
+#' sample survived the treatment of missing values - not an aggregation of a
+#' marker, and it belongs in `SAMPLE_SHEET_RESULT` with the other descriptive
+#' properties of the sample. Note that nothing is lost for the density: the
+#' `MEAN` of a binary marker *is* the density, denominator included.
+#'
+#' @param values numeric vector. Non-finite values are dropped.
+#' @param aggregation one name from [util_aggregation_vocabulary_get()].
+#' @return a single numeric, `NA_real_` when the values do not support it.
+#' @keywords internal
+#' @noRd
+util_aggregation_apply <- function(values, aggregation) {
+
+  aggregation <- toupper(as.character(aggregation))
+  values <- as.numeric(values)
+  values <- values[is.finite(values)]
+
+  if (length(values) == 0L)
+    return(NA_real_)
+
+  if (identical(aggregation, "VALUE")) {
+    if (length(values) > 1L)
+      stop("util_aggregation_apply(): aggregation 'VALUE' means the block holds ",
+           "a single position, but ", length(values), " values were passed. ",
+           "Name the reduction that produced the one number.", call. = FALSE)
+    return(values)
+  }
+
+  switch(
+    aggregation,
+    SUM       = sum(values),
+    MEAN      = mean(values),
+    MEDIAN    = stats::median(values),
+    VARIANCE  = stats::var(values),
+    IQR       = stats::IQR(values),
+    MODELOW   = util_signal_descriptors_compute(values, beta = TRUE)$MODELOW,
+    MODEHIGH  = util_signal_descriptors_compute(values, beta = TRUE)$MODEHIGH,
+    stop("util_aggregation_apply(): unknown aggregation '", aggregation,
+         "'. Legal names: ",
+         paste(util_aggregation_vocabulary_get(), collapse = ", "), ".")
+  )
+}
+
 #' Aggregations admissible for an artefact (internal)
 #'
 #' Written when the aggregation became explicit, extended by the taxonomy
@@ -24,7 +86,7 @@
 #'    of it. Per instance there are ~19 probes in a gene and often 2-5 in a
 #'    TSS200 window: the estimate would be dominated by the bandwidth and would
 #'    return a plausible-looking number instead of refusing - see
-#'    [util_signal_descriptors()], which now also guards on numerosity.
+#'    [util_signal_descriptors_compute()], which now also guards on numerosity.
 #' 3. **The two modes exist only on the bounded scale**, `SIGNAL` with figure
 #'    `BETA`. On M-values the distribution is unimodal and the split around 0.5
 #'    carries no meaning.
@@ -45,7 +107,7 @@
 #' @return character vector of aggregation names.
 #' @keywords internal
 #' @noRd
-util_aggregations_allowed <- function(marker, figure = NULL, discrete = TRUE,
+util_aggregation_allowed_get <- function(marker, figure = NULL, discrete = TRUE,
                                       default = TRUE, scope = "SAMPLE",
                                       area = NULL) {
 
@@ -92,4 +154,37 @@ util_aggregations_allowed <- function(marker, figure = NULL, discrete = TRUE,
   # changing any existing number - the historical mean keeps its value and
   # merely gains the _MEAN suffix.
   setdiff(admissible, "SUM")
+}
+
+#' Every aggregation name the taxonomy knows (internal)
+#'
+#' Written when the aggregation became explicit, extended by the taxonomy
+#' unification. The full vocabulary of the AGGREGATION axis,
+#' independent of any artefact: every name that is a name at all.
+#'
+#' This answers a different question from [util_aggregation_allowed_get()], and the
+#' two must not be confused. This one is a **spell-check**: is the string the
+#' caller wrote the name of an aggregation, or a typo? The other one is the
+#' **semantic** check: is this operator meaningful for *this* artefact. A
+#' validator needs both, in that order - a helpful error for `"MEDAIN"` ("not a
+#' name we know") is not the same as the error for `MODELOW` per instance ("a
+#' real name, wrong scope").
+#'
+#' It exists as its own function because the callers used to obtain the union by
+#' asking `util_aggregation_allowed_get("SIGNAL", "BETA", ...)` - the one pair that
+#' happens to admit everything. That worked, but it read as an assumption about
+#' the scale of the session, which it never was.
+#'
+#' @return character vector of aggregation names.
+#' @keywords internal
+#' @noRd
+util_aggregation_vocabulary_get <- function() {
+  # The union over both classes, plus the identity. SIGNAL/BETA at SAMPLE scope
+  # is what widens the set - it is the only combination carrying the two modes -
+  # but here it names the axis, not the run: the vocabulary of a language does
+  # not depend on the sentence.
+  c(unique(unlist(lapply(c(TRUE, FALSE), function(discrete)
+      util_aggregation_allowed_get("SIGNAL", "BETA", discrete = discrete,
+                                default = FALSE, scope = "SAMPLE")))),
+    "VALUE")
 }

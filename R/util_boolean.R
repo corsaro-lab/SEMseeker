@@ -10,12 +10,12 @@
 #' @return A single logical value (\code{TRUE} or \code{FALSE}).
 #'
 #' @examples
-#' SEMseeker:::util_boolean_check("TRUE")   # TRUE
-#' SEMseeker:::util_boolean_check("false")  # FALSE
-#' SEMseeker:::util_boolean_check(1)        # TRUE
-#' SEMseeker:::util_boolean_check(NA)       # FALSE
+#' SEMseeker:::util_boolean_coerce("TRUE")   # TRUE
+#' SEMseeker:::util_boolean_coerce("false")  # FALSE
+#' SEMseeker:::util_boolean_coerce(1)        # TRUE
+#' SEMseeker:::util_boolean_coerce(NA)       # FALSE
 #'
-util_boolean_check <- function(x)
+util_boolean_coerce <- function(x)
 {
   if (is.na(x) || x=="" || is.null(x))
     return(FALSE)

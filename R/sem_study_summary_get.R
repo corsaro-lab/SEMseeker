@@ -86,7 +86,7 @@ sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
     for (i in seq_len(nrow(keys))) {
       marker <- as.character(keys$MARKER[i])
       figure <- as.character(keys$FIGURE[i])
-      aggs <- util_aggregations_allowed(marker, figure,
+      aggs <- util_aggregation_allowed_get(marker, figure,
                                         discrete = isTRUE(keys$DISCRETE[i]),
                                         default  = TRUE,
                                         scope    = "SAMPLE",

@@ -214,7 +214,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
     # validated at the door, so there is nothing to check and nothing to
     # skip here. The `next` this replaces is the reason a malformed request
     # could produce a complete-looking file.
-    family_test <- util_split_and_clean(inference_detail$family_test)
+    family_test <- util_string_split_clean(inference_detail$family_test)
 
     # the models read artefacts, not columns - assoc_run_marker() opens
     # the pivot for every key, collapsed or not. So what this needs from the
@@ -229,7 +229,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
     study_summary <- sem_study_summary_get(inference_detail$samples_sql_condition,
                                            with_sample_stats = FALSE)
     wanted_cols <- c(gsub(" ", "", as.character(inference_detail$independent_variable)),
-                     util_split_and_clean(inference_detail$covariates))
+                     util_string_split_clean(inference_detail$covariates))
     wanted_cols <- wanted_cols[nzchar(wanted_cols) & !is.na(wanted_cols)]
     if (!is.null(study_summary) && !all(wanted_cols %in% colnames(study_summary))) {
       core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
@@ -297,7 +297,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
       )
     }
 
-    util_finalize_job_results(last_results, prep$inference_detail, family_test,
+    assoc_job_results_finalize(last_results, prep$inference_detail, family_test,
       filter_p_value, last_filename, start_time, processed_items)
   }
 

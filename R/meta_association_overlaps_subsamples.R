@@ -273,8 +273,8 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
           categories <- ifelse(categories == "", "ALL", categories)
           if(length(categories)<2)
             next
-          # 2026-06-09: use shared `util_pretty_label()` helper.
-          categories <- util_pretty_label(categories)
+          # 2026-06-09: use shared `util_label_format()` helper.
+          categories <- util_label_format(categories)
           dest_folder <- io_dir_check_and_create(ssEnv$result_folderChart,c("ASSOCIATION_CROSS_SAMPLE_ANALYSIS",core_name_clean(unique(inference_details$association_results_sql_condition),"ALL"), core_name_clean(paste(family_test, pvalue_column, run_prefix))))
           filename <-
             paste(
@@ -333,8 +333,8 @@ meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05,
             next
           # remove from column name _PVALUE_ADJ
           to_remove <- paste0("_",pvalue_column)
-          # 2026-06-09: use shared `util_pretty_label()` helper.
-          categories <- util_pretty_label(categories)
+          # 2026-06-09: use shared `util_label_format()` helper.
+          categories <- util_label_format(categories)
           colnames(area_set) <- gsub(to_remove, "", colnames(area_set))
           colnames(area_set) <- gsub("_", " ", colnames(area_set))
           missed_columns <- setdiff(categories, colnames(area_set))

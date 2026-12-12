@@ -131,7 +131,7 @@ assoc_validate_family <- function(inference_details) {
   for (z in seq_len(nrow(inference_details))) {
     # Same cleaning the loop applies, so the door judges the value the loop
     # would have used and not a different one.
-    family_test <- util_split_and_clean(inference_details$family_test[z])
+    family_test <- util_string_split_clean(inference_details$family_test[z])
 
     if (length(family_test) == 0)
       stop("inference_details row ", z, ": 'family_test' is required. Name the ",

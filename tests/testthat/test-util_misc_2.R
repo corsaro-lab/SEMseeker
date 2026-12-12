@@ -6,9 +6,9 @@
 # skip_if_not_installed() because they read Bioconductor Suggests data.
 #
 # Covered:
-#   util_pretty_label()                     underscore->space display labels
-#   util_test_match_order()                 same-order equality of two vectors
-#   util_test_match_order_by_rownames()     same-rowname-order of two frames
+#   util_label_format()                     underscore->space display labels
+#   util_order_match_check()                 same-order equality of two vectors
+#   util_order_match_rownames_check()     same-rowname-order of two frames
 #   enrich_find_unique_gene_sets()          per-group unique set-difference
 #   enrich_wrap_it()                        fixed-width string wrapping
 #   .core_blas_info_get()                       BLAS flavour introspection
@@ -17,48 +17,48 @@
 #   .anno_pkg_load_table/_probe_ids/_to_df  Illumina anno-package readers
 
 # ---------------------------------------------------------------------------
-# util_pretty_label
+# util_label_format
 # ---------------------------------------------------------------------------
 
-test_that("util_pretty_label turns UPPER_SNAKE into spaced labels", {
-  expect_equal(SEMseeker:::util_pretty_label("TUMOUR_STAGE_N"),   "TUMOUR STAGE N")
-  expect_equal(SEMseeker:::util_pretty_label("PVALUE_ADJ_ALL_FDR"), "PVALUE ADJ ALL FDR")
+test_that("util_label_format turns UPPER_SNAKE into spaced labels", {
+  expect_equal(SEMseeker:::util_label_format("TUMOUR_STAGE_N"),   "TUMOUR STAGE N")
+  expect_equal(SEMseeker:::util_label_format("PVALUE_ADJ_ALL_FDR"), "PVALUE ADJ ALL FDR")
 })
 
-test_that("util_pretty_label collapses repeated separators and trims", {
-  expect_equal(SEMseeker:::util_pretty_label("A__B"), "A B")     # double underscore
-  expect_equal(SEMseeker:::util_pretty_label("_A_"),  "A")       # leading/trailing
+test_that("util_label_format collapses repeated separators and trims", {
+  expect_equal(SEMseeker:::util_label_format("A__B"), "A B")     # double underscore
+  expect_equal(SEMseeker:::util_label_format("_A_"),  "A")       # leading/trailing
 })
 
-test_that("util_pretty_label passes NA and empty through, preserves length", {
-  expect_equal(SEMseeker:::util_pretty_label(c("DELTARP_GENE_TSS200", NA, "")),
+test_that("util_label_format passes NA and empty through, preserves length", {
+  expect_equal(SEMseeker:::util_label_format(c("DELTARP_GENE_TSS200", NA, "")),
                c("DELTARP GENE TSS200", NA, ""))
-  expect_equal(SEMseeker:::util_pretty_label(character(0)), character(0))
+  expect_equal(SEMseeker:::util_label_format(character(0)), character(0))
 })
 
 # ---------------------------------------------------------------------------
-# util_test_match_order / util_test_match_order_by_rownames
+# util_order_match_check / util_order_match_rownames_check
 # ---------------------------------------------------------------------------
 
-test_that("util_test_match_order is TRUE only for identical same-order vectors", {
-  expect_true (SEMseeker:::util_test_match_order(c(1, 2, 3), c(1, 2, 3)))
-  expect_true (SEMseeker:::util_test_match_order(c("a", "b"), c("a", "b")))
-  expect_false(SEMseeker:::util_test_match_order(c(1, 2, 3), c(3, 2, 1)))  # same set, wrong order
-  expect_false(SEMseeker:::util_test_match_order(c(1, 2, 3), c(4, 5, 6)))  # disjoint
+test_that("util_order_match_check is TRUE only for identical same-order vectors", {
+  expect_true (SEMseeker:::util_order_match_check(c(1, 2, 3), c(1, 2, 3)))
+  expect_true (SEMseeker:::util_order_match_check(c("a", "b"), c("a", "b")))
+  expect_false(SEMseeker:::util_order_match_check(c(1, 2, 3), c(3, 2, 1)))  # same set, wrong order
+  expect_false(SEMseeker:::util_order_match_check(c(1, 2, 3), c(4, 5, 6)))  # disjoint
 })
 
-test_that("util_test_match_order returns FALSE on NULL input", {
-  expect_false(SEMseeker:::util_test_match_order(NULL, c(1, 2, 3)))
-  expect_false(SEMseeker:::util_test_match_order(c(1, 2, 3), NULL))
+test_that("util_order_match_check returns FALSE on NULL input", {
+  expect_false(SEMseeker:::util_order_match_check(NULL, c(1, 2, 3)))
+  expect_false(SEMseeker:::util_order_match_check(c(1, 2, 3), NULL))
 })
 
-test_that("util_test_match_order_by_rownames compares rowname order", {
+test_that("util_order_match_rownames_check compares rowname order", {
   a <- data.frame(v = 1:3, row.names = c("p1", "p2", "p3"))
   b <- data.frame(v = 4:6, row.names = c("p1", "p2", "p3"))
   c <- data.frame(v = 7:9, row.names = c("p3", "p2", "p1"))
-  expect_true (SEMseeker:::util_test_match_order_by_rownames(a, b))
-  expect_false(SEMseeker:::util_test_match_order_by_rownames(a, c))
-  expect_false(SEMseeker:::util_test_match_order_by_rownames(NULL, a))
+  expect_true (SEMseeker:::util_order_match_rownames_check(a, b))
+  expect_false(SEMseeker:::util_order_match_rownames_check(a, c))
+  expect_false(SEMseeker:::util_order_match_rownames_check(NULL, a))
 })
 
 # ---------------------------------------------------------------------------

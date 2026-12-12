@@ -143,7 +143,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
   y_mat <- as.matrix(vapply(td[, probe_cols, drop = FALSE], as.integer, integer(nrow(td))))
   if (!is.matrix(y_mat)) y_mat <- matrix(y_mat, ncol = length(probe_cols))
   colnames(y_mat) <- probe_cols
-  y_mat <- util_absent_as_zero(y_mat, key$MARKER)
+  y_mat <- assoc_pivot_empty_cell_fill(y_mat, key$MARKER)
   storage.mode(y_mat) <- "integer"
 
   n_probes <- length(probe_cols)

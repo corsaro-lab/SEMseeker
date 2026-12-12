@@ -42,20 +42,20 @@ test_that("io_feature_colname drops the axes that do not apply", {
 # ---------------------------------------------------------------------------
 
 test_that("the two modes are admissible only on the bounded scale", {
-  admissible_beta <- SEMseeker:::util_aggregations_allowed("SIGNAL", "BETA",
+  admissible_beta <- SEMseeker:::util_aggregation_allowed_get("SIGNAL", "BETA",
                                                            default = FALSE)
-  admissible_mval <- SEMseeker:::util_aggregations_allowed("SIGNAL", "MVALUE",
+  admissible_mval <- SEMseeker:::util_aggregation_allowed_get("SIGNAL", "MVALUE",
                                                            default = FALSE)
   expect_true(all(c("MODELOW", "MODEHIGH") %in% admissible_beta))
   expect_false(any(c("MODELOW", "MODEHIGH") %in% admissible_mval))
   # an unbounded marker has no bimodal split to speak of either
   expect_false(any(c("MODELOW", "MODEHIGH") %in%
-                     SEMseeker:::util_aggregations_allowed("MUTATIONS", "HYPER",
+                     SEMseeker:::util_aggregation_allowed_get("MUTATIONS", "HYPER",
                                                            default = FALSE)))
 })
 
 test_that("a 0/1 marker admits only the two aggregations that carry information", {
-  admissible <- SEMseeker:::util_aggregations_allowed("MUTATIONS", "HYPER",
+  admissible <- SEMseeker:::util_aggregation_allowed_get("MUTATIONS", "HYPER",
                                                       discrete = TRUE, default = FALSE)
   # the burden, and the burden per position — the density, which is what makes
   # regions of different size comparable
@@ -65,11 +65,11 @@ test_that("a 0/1 marker admits only the two aggregations that carry information"
 })
 
 test_that("the continuous markers are one class: DELTAS and DELTAR match SIGNAL", {
-  signal <- SEMseeker:::util_aggregations_allowed("SIGNAL", "MVALUE",
+  signal <- SEMseeker:::util_aggregation_allowed_get("SIGNAL", "MVALUE",
                                                   discrete = FALSE, default = FALSE)
-  deltas <- SEMseeker:::util_aggregations_allowed("DELTAS", "HYPER",
+  deltas <- SEMseeker:::util_aggregation_allowed_get("DELTAS", "HYPER",
                                                   discrete = FALSE, default = FALSE)
-  deltar <- SEMseeker:::util_aggregations_allowed("DELTAR", "HYPO",
+  deltar <- SEMseeker:::util_aggregation_allowed_get("DELTAR", "HYPO",
                                                   discrete = FALSE, default = FALSE)
   expect_setequal(deltas, signal)
   expect_setequal(deltar, signal)
@@ -78,11 +78,11 @@ test_that("the continuous markers are one class: DELTAS and DELTAR match SIGNAL"
 
 test_that("what is produced by default is narrower than what is admissible", {
   # a count of epimutations is a burden, and the burden is its sum
-  expect_equal(SEMseeker:::util_aggregations_allowed("MUTATIONS", "HYPER"), "SUM")
+  expect_equal(SEMseeker:::util_aggregation_allowed_get("MUTATIONS", "HYPER"), "SUM")
   # every continuous marker carries the whole descriptor set: adding them does
   # not change the historical mean, it only gives it a suffix
   for (marker in c("SIGNAL", "DELTAS", "DELTAR")) {
-    produced <- SEMseeker:::util_aggregations_allowed(marker, "HYPER",
+    produced <- SEMseeker:::util_aggregation_allowed_get(marker, "HYPER",
                                                       discrete = FALSE)
     expect_true(all(c("MEAN", "MEDIAN", "VARIANCE", "IQR") %in% produced),
                 info = marker)
@@ -94,44 +94,44 @@ test_that("what is produced by default is narrower than what is admissible", {
 # what each aggregation computes
 # ---------------------------------------------------------------------------
 
-test_that("util_aggregate_values computes what the name says", {
+test_that("util_aggregation_apply computes what the name says", {
   set.seed(3L)
   values <- stats::rnorm(500, mean = 2, sd = 3)
 
-  expect_equal(SEMseeker:::util_aggregate_values(values, "SUM"), sum(values))
-  expect_equal(SEMseeker:::util_aggregate_values(values, "MEAN"), mean(values))
-  expect_equal(SEMseeker:::util_aggregate_values(values, "MEDIAN"),
+  expect_equal(SEMseeker:::util_aggregation_apply(values, "SUM"), sum(values))
+  expect_equal(SEMseeker:::util_aggregation_apply(values, "MEAN"), mean(values))
+  expect_equal(SEMseeker:::util_aggregation_apply(values, "MEDIAN"),
                stats::median(values))
-  expect_equal(SEMseeker:::util_aggregate_values(values, "VARIANCE"),
+  expect_equal(SEMseeker:::util_aggregation_apply(values, "VARIANCE"),
                stats::var(values))
-  expect_equal(SEMseeker:::util_aggregate_values(values, "IQR"), stats::IQR(values))
+  expect_equal(SEMseeker:::util_aggregation_apply(values, "IQR"), stats::IQR(values))
   # VALUE is the identity, and it is only meaningful on a single
   # position — asking it of a set is a request that contradicts itself.
-  expect_equal(SEMseeker:::util_aggregate_values(0.42, "VALUE"), 0.42)
-  expect_error(SEMseeker:::util_aggregate_values(values, "VALUE"),
+  expect_equal(SEMseeker:::util_aggregation_apply(0.42, "VALUE"), 0.42)
+  expect_error(SEMseeker:::util_aggregation_apply(values, "VALUE"),
                "single position")
   # N_PROBES left the taxonomy: it is a property of the imputation, not an
   # aggregation of a marker.
-  expect_error(SEMseeker:::util_aggregate_values(values, "N_PROBES"),
+  expect_error(SEMseeker:::util_aggregation_apply(values, "N_PROBES"),
                "unknown aggregation")
 })
 
-test_that("util_aggregate_values finds the two peaks of a bimodal sample", {
+test_that("util_aggregation_apply finds the two peaks of a bimodal sample", {
   set.seed(11L)
   values <- c(stats::rbeta(3000, 2, 40), stats::rbeta(3000, 40, 2))
-  low  <- SEMseeker:::util_aggregate_values(values, "MODELOW")
-  high <- SEMseeker:::util_aggregate_values(values, "MODEHIGH")
+  low  <- SEMseeker:::util_aggregation_apply(values, "MODELOW")
+  high <- SEMseeker:::util_aggregation_apply(values, "MODEHIGH")
   expect_lt(low, 0.5)
   expect_gt(high, 0.5)
 })
 
-test_that("util_aggregate_values degrades instead of inventing a number", {
-  expect_true(is.na(SEMseeker:::util_aggregate_values(numeric(0), "MEDIAN")))
-  expect_true(is.na(SEMseeker:::util_aggregate_values(numeric(0), "MEAN")))
+test_that("util_aggregation_apply degrades instead of inventing a number", {
+  expect_true(is.na(SEMseeker:::util_aggregation_apply(numeric(0), "MEDIAN")))
+  expect_true(is.na(SEMseeker:::util_aggregation_apply(numeric(0), "MEAN")))
   # non-finite values are not data: the mean of c(1, NA, Inf, 3) is the mean of
   # the two numbers that are.
-  expect_equal(SEMseeker:::util_aggregate_values(c(1, NA, Inf, 3), "MEAN"), 2)
-  expect_error(SEMseeker:::util_aggregate_values(1:10, "AVERAGE"), "unknown aggregation")
+  expect_equal(SEMseeker:::util_aggregation_apply(c(1, NA, Inf, 3), "MEAN"), 2)
+  expect_error(SEMseeker:::util_aggregation_apply(1:10, "AVERAGE"), "unknown aggregation")
 })
 
 # ---------------------------------------------------------------------------
@@ -217,7 +217,7 @@ test_that("the artefact key is injective over the closed vocabularies", {
     area        = c("PROBE", "POSITION", "GENE", "ISLAND", "CHR"),
     subarea     = c("WHOLE", "TSS200", "TSS1500", "BODY", "OPENSEA",
                     "N_SHORE", "S_SHORE", "N_SHELF", "S_SHELF"),
-    aggregation = SEMseeker:::util_aggregation_vocabulary(),
+    aggregation = SEMseeker:::util_aggregation_vocabulary_get(),
     stringsAsFactors = FALSE)
 
   keys <- vapply(seq_len(nrow(grid)), function(i)

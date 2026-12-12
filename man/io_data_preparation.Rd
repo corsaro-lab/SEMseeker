@@ -43,7 +43,7 @@ transformed upstream, in assoc_predictors_prepare(), into a column of its own.
 Kept so the callers' signature does not change.}
 
 \item{independent_variable_order}{optional order of the levels of an ordinal
-independent variable, "+"-separated. See util_level_order().
+independent variable, "+"-separated. See util_level_order_get().
 before the fit; "none" leaves it untouched}
 }
 \value{
