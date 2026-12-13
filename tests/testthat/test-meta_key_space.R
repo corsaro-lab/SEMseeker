@@ -242,7 +242,7 @@ test_that("a study holding the request's file passes, and one that does not is n
   studies <- SEMseeker:::meta_studies_normalise(c(a, b))
 
   # Only the first study gets the file the request names.
-  wanted <- SEMseeker:::io_inference_file_name(detail, "MUTATIONS",
+  wanted <- SEMseeker:::io_file_name_inference_compose(detail, "MUTATIONS",
                                                file.path(a, "Inference"),
                                                skip_dir_create = TRUE)
   dir.create(dirname(wanted), recursive = TRUE, showWarnings = FALSE)
@@ -255,7 +255,7 @@ test_that("a study holding the request's file passes, and one that does not is n
   expect_false(grepl("with_it /", err))
 
   # Give the second one its file too and the check passes.
-  wanted_b <- SEMseeker:::io_inference_file_name(detail, "MUTATIONS",
+  wanted_b <- SEMseeker:::io_file_name_inference_compose(detail, "MUTATIONS",
                                                  file.path(b, "Inference"),
                                                  skip_dir_create = TRUE)
   dir.create(dirname(wanted_b), recursive = TRUE, showWarnings = FALSE)
@@ -279,7 +279,7 @@ test_that("a file present for one marker does not satisfy the check for another"
   a <- .fake_study(root, "one_marker_only")
   studies <- SEMseeker:::meta_studies_normalise(a)
 
-  wanted <- SEMseeker:::io_inference_file_name(detail, "MUTATIONS",
+  wanted <- SEMseeker:::io_file_name_inference_compose(detail, "MUTATIONS",
                                                file.path(a, "Inference"),
                                                skip_dir_create = TRUE)
   dir.create(dirname(wanted), recursive = TRUE, showWarnings = FALSE)

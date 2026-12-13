@@ -117,8 +117,8 @@
 )
 
 .SS_FN_EXPORT <- c("sem_analyze_single_sample","sem_deltar_single_sample",
-                   "io_dump_sample_as_bed_file", "sem_delta_single_sample",
-                   "io_dir_check_and_create", "io_file_path_build",
+                   "io_bed_sample_write", "sem_delta_single_sample",
+                   "io_folder_create", "io_file_path_build",
                    "sem_analyze_single_sample_both", "anno_sort_by_chr_and_start",
                    "util_order_match_check", "sem_lesions_get", "sem_mutations_get")
 
@@ -187,7 +187,7 @@
     ssEnv <- list()
   }
   ssEnv$session_id <- if (is.null(ssEnv$session_id)) 0 else ssEnv$session_id + 1
-  ssEnv$session_folder <- io_dir_check_and_create(result_folder, c("Log"))
+  ssEnv$session_folder <- io_folder_create(result_folder, c("Log"))
   ssEnv$seed <- 7658776
   core_env_update(ssEnv)
   ssEnv
@@ -213,11 +213,11 @@
                                sep = "")
   ssEnv$result_folder <- result_folder
   # The process that opened the session. Multisession workers receive a copy of
-  # the session and compare it with their own id: io_engine_connection() gives
+  # the session and compare it with their own id: io_engine_connection_get() gives
   # a worker a share of the memory limit and one thread.
   ssEnv$main_process_id <- Sys.getpid()
   for (key in names(.SS_FOLDERS))
-    ssEnv[[key]] <- io_dir_check_and_create(result_folder, .SS_FOLDERS[[key]])
+    ssEnv[[key]] <- io_folder_create(result_folder, .SS_FOLDERS[[key]])
   ssEnv
 }
 
@@ -445,7 +445,7 @@ core_env_close <- function()
   # that no loop can need them, and while the log can still say if one stays.
   .core_search_path_restore()
   # Before the temporary folder goes: the data engine spills inside it.
-  io_engine_disconnect()
+  io_engine_connection_close()
   unlink(ssEnv$temp_folder,recursive=TRUE)
   core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"), " Job Completed !")
   core_log_event_write("DEBUG: --------------------------------------------------------------")

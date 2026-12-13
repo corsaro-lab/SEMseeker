@@ -5,11 +5,11 @@
 
 #' Write one per-sample bed file where the pipeline would have written it.
 #'
-#' @param sample_id the sample, used by io_bed_file_name() for the path
+#' @param sample_id the sample, used by io_file_name_bed_compose() for the path
 #' @param sample_group its group, which is part of the path
 #' @param positions data.frame with CHR, START, END and value
 .write_sample_bed <- function(sample_id, sample_group, positions) {
-  bed_path <- SEMseeker:::io_bed_file_name(sample_id, sample_group, "MUTATIONS", "HYPER")
+  bed_path <- SEMseeker:::io_file_name_bed_compose(sample_id, sample_group, "MUTATIONS", "HYPER")
   bed_connection <- if (grepl("\\.gz$", bed_path)) gzfile(bed_path, "w") else file(bed_path, "w")
   utils::write.table(positions, bed_connection, sep = "\t", row.names = FALSE, col.names = FALSE, quote = FALSE)
   close(bed_connection)
@@ -28,7 +28,7 @@ test_that("a second call merges new samples into the existing position pivot", {
   # S3 found nothing and wrote no bed file: it must still get its column.
   SEMseeker:::anno_create_position_pivots(data.frame(Sample_ID = c("S1", "S3"), Sample_Group = "Case"), keys)
 
-  pivot_path <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS", "HYPER", "POSITION", "WHOLE")
+  pivot_path <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS", "HYPER", "POSITION", "WHOLE")
   first_pivot <- as.data.frame(nanoparquet::read_parquet(pivot_path))
   expect_identical(colnames(first_pivot), c("CHR", "START", "END", "S1", "S3"))
   expect_identical(first_pivot$CHR, c("1", "2"))

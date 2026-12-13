@@ -39,7 +39,7 @@
   folder <- file.path(tempdir(), name)
   unlink(folder, recursive = TRUE)
   SEMseeker:::core_env_init(result_folder = folder, start_fresh = TRUE, multiple_test_adj = "BH")
-  result_file <- SEMseeker:::io_inference_file_name(.volcano_request("INSTANCE", "MEAN"), "DELTARP",
+  result_file <- SEMseeker:::io_file_name_inference_compose(.volcano_request("INSTANCE", "MEAN"), "DELTARP",
                                                     SEMseeker:::core_env_get()$result_folderInference)
   utils::write.csv2(.volcano_results(), result_file, row.names = FALSE)
   folder

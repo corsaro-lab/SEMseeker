@@ -19,7 +19,7 @@
 #' now carry the aggregation, so what is written says which operator produced it.
 #'
 #' This pass is a convenience, not a requirement: anything it does not
-#' materialise is built on first read by [io_read_pivot()].
+#' materialise is built on first read by [io_pivot_read()].
 #'
 #' @return nothing
 #' @importFrom doRNG %dorng%
@@ -47,7 +47,7 @@ anno_annotate_position_pivots <- function ()
 
   all_dest_exist <- all(vapply(seq_len(nrow(localKeys)), function(i)
     all(vapply(wanted[[i]], function(agg)
-      file.exists(io_pivot_file_name_parquet(
+      file.exists(io_file_name_pivot_parquet_compose(
         localKeys[i, "MARKER"], localKeys[i, "FIGURE"],
         localKeys[i, "AREA"],   localKeys[i, "SUBAREA"],
         aggregation = agg, scope = "INSTANCE")), logical(1))),
@@ -73,7 +73,7 @@ anno_annotate_position_pivots <- function ()
     area    <- as.character(localKeys[i, "AREA"])
 
     missing_aggs <- Filter(function(agg)
-      !file.exists(io_pivot_file_name_parquet(marker, figure, area, subarea,
+      !file.exists(io_file_name_pivot_parquet_compose(marker, figure, area, subarea,
                                               aggregation = agg,
                                               scope = "INSTANCE")),
       wanted[[i]])

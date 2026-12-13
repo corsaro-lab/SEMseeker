@@ -8,7 +8,7 @@ test_that("semeeker", {
   # "sequential" so the test works under devtools::load_all() too. The
   # "multisession" strategy from setup.R only resolves SEMseeker::: against
   # the INSTALLED package, which makes load_all-time test runs fail on
-  # post-merge signature changes (e.g. io_bed_file_name(skip_dir_create)).
+  # post-merge signature changes (e.g. io_file_name_bed_compose(skip_dir_create)).
   # Same rationale as test-e2e_association_analysis.R.
   SEMseeker::semseeker(reference_mode = "all",
     input         = signal_data,
@@ -38,7 +38,7 @@ test_that("semeeker", {
     area <- as.character(key$AREA)
     subarea <- as.character(key$SUBAREA)
 
-    mutations_pivot_file_name <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS",figure,area,subarea)
+    mutations_pivot_file_name <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS",figure,area,subarea)
     # NOTE: silent next preserved on purpose. The iteration builds
     # MUTATIONS_<figure> for EVERY figure in keys (including SIGNAL_MEAN),
     # so a hard expect_true(file.exists(...)) here fires false positives for
@@ -46,18 +46,18 @@ test_that("semeeker", {
     # iteration to filter only (HYPER, HYPO) figures + comparable markers
     # is still to be reworked.
     if(file.exists(mutations_pivot_file_name))
-      mutations_pivot <- as.data.frame(SEMseeker:::io_read_parquet_frame(mutations_pivot_file_name))
+      mutations_pivot <- as.data.frame(SEMseeker:::io_engine_parquet_read(mutations_pivot_file_name))
     else
       next
 
-    io_pivot_file_name <- SEMseeker:::io_pivot_file_name_parquet(marker,figure,area,subarea)
+    io_file_name_pivot_compose <- SEMseeker:::io_file_name_pivot_parquet_compose(marker,figure,area,subarea)
     # derived markers (LESIONS, DELTA*) may not exist when mutations are too
     # sparse for that figure × area × subarea combo: still to rework
     # the iteration so we can hard-assert presence on the combos that ARE
     # supposed to exist.
-    if(!file.exists(io_pivot_file_name))
+    if(!file.exists(io_file_name_pivot_compose))
       next
-    pivot <- as.data.frame(SEMseeker:::io_read_parquet_frame(io_pivot_file_name))
+    pivot <- as.data.frame(SEMseeker:::io_engine_parquet_read(io_file_name_pivot_compose))
 
     pivot <- pivot[,-c(1:3)]
     mutations_pivot <- mutations_pivot[,-c(1:3)]
@@ -92,7 +92,7 @@ test_that("semeeker", {
     }
 
     # Per-sample BED presence is NOT a valid invariant for derived markers.
-    # By design (long-reads readiness) io_dump_sample_as_bed_file() skips
+    # By design (long-reads readiness) io_bed_sample_write() skips
     # writing when the per-sample data has 0 rows — DELTAS/DELTAR/LESIONS
     # can legitimately be empty for a given (sample, figure) even when
     # MUTATIONS is not. The pivot-level expectations above (cols match,

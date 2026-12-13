@@ -1,7 +1,7 @@
 # =============================================================================
 # transformation_x reaches the model, and the burden columns are found by name.
 #
-# transformation_x used to be applied in io_data_preparation() and lost there:
+# transformation_x used to be applied in io_data_prepare() and lost there:
 # the transformed values were written into the table, and the table was then
 # rebuilt from a copy taken before the transformation. Only "scale" worked, by
 # another road (a <IV>_SCALED column made upstream). It is now applied upstream
@@ -78,7 +78,7 @@ test_that("a single burden column keeps its name", {
   df <- data.frame(AGE = c(30, 40, 50, 60, 70), MEDIAN = c(1, 3, 2, 5, 4))
   key <- data.frame(MARKER = "SIGNAL", FIGURE = "BETA", AREA = "PROBE", SUBAREA = "WHOLE")
 
-  out <- SEMseeker:::io_data_preparation("spearman", "none", df, "AGE", 2L, 2L,
+  out <- SEMseeker:::io_data_prepare("spearman", "none", df, "AGE", 2L, 2L,
                                          NULL, key)
   expect_equal(colnames(out$tempDataFrame), c("AGE", "MEDIAN"))
   expect_equal(out$burden_columns, "MEDIAN")
@@ -91,7 +91,7 @@ test_that("a layout that does not match g_start:g_end is refused", {
   key <- data.frame(MARKER = "MUTATIONS", FIGURE = "HYPO", AREA = "GENE", SUBAREA = "WHOLE")
 
   expect_error(
-    SEMseeker:::io_data_preparation("gaussian", "none", df, "AGE", 2L, 3L, "BMI", key),
+    SEMseeker:::io_data_prepare("gaussian", "none", df, "AGE", 2L, 3L, "BMI", key),
     "g_start:g_end points at")
 })
 
@@ -107,7 +107,7 @@ test_that("NaN in a burden is found also when the independent variable is a fact
   key <- data.frame(MARKER = "MUTATIONS", FIGURE = "HYPO", AREA = "GENE", SUBAREA = "WHOLE")
 
   out <- suppressWarnings(
-    SEMseeker:::io_data_preparation("kruskal.test", "log", df, "GROUP", 2L, 3L, NULL, key))
+    SEMseeker:::io_data_prepare("kruskal.test", "log", df, "GROUP", 2L, 3L, NULL, key))
   expect_true(is.factor(out$tempDataFrame$GROUP))
   expect_false(any(is.nan(out$tempDataFrame$GENE1)))
   expect_length(list.files(ssEnv$session_folder, pattern = "^lost_data_"), 1L)

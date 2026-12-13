@@ -65,7 +65,7 @@ test_that("util_level_order_get: a declared level absent from the subset is drop
 
 # ---- the order reaches the data ---------------------------------------------
 
-test_that("io_data_preparation: a grouping family gets the declared levels", {
+test_that("io_data_prepare: a grouping family gets the declared levels", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -75,7 +75,7 @@ test_that("io_data_preparation: a grouping family gets the declared levels", {
     BURDEN = as.numeric(seq_len(18)),
     stringsAsFactors = FALSE)
 
-  out <- SEMseeker:::io_data_preparation(
+  out <- SEMseeker:::io_data_prepare(
     family_test = "kruskal.test", transformation_y = "none",
     tempDataFrame = df, independent_variable = "STAGE",
     g_start = 2L, g_end = 2L, covariates = character(0),
@@ -89,7 +89,7 @@ test_that("io_data_preparation: a grouping family gets the declared levels", {
   expect_equal(levels(iv)[1], "riferimento")
 })
 
-test_that("io_data_preparation: a regression family codes the labels by their declared position", {
+test_that("io_data_prepare: a regression family codes the labels by their declared position", {
   # Without a declared order the whole frame is coerced with as.numeric, so a
   # labelled variable became NA here and the caller had to add a second column
   # holding the same thing as a number. This is that column becoming unnecessary.
@@ -102,7 +102,7 @@ test_that("io_data_preparation: a regression family codes the labels by their de
     BURDEN = as.numeric(seq_len(18)),
     stringsAsFactors = FALSE)
 
-  with_order <- SEMseeker:::io_data_preparation(
+  with_order <- SEMseeker:::io_data_prepare(
     family_test = "kendall", transformation_y = "none",
     tempDataFrame = df, independent_variable = "STAGE",
     g_start = 2L, g_end = 2L, covariates = character(0),
@@ -117,7 +117,7 @@ test_that("io_data_preparation: a regression family codes the labels by their de
   expect_equal(unique(iv[df$STAGE == "riferimento"]), 1)
   expect_equal(unique(iv[df$STAGE == "IV"]), 6)
 
-  without_order <- SEMseeker:::io_data_preparation(
+  without_order <- SEMseeker:::io_data_prepare(
     family_test = "kendall", transformation_y = "none",
     tempDataFrame = df, independent_variable = "STAGE",
     g_start = 2L, g_end = 2L, covariates = character(0),

@@ -58,14 +58,14 @@ test_that("sem_deltar_single_sample",{
 
     mb <- SEMseeker:::sem_analyze_single_sample_both(sample_detail,"MUTATIONS")
 
-    result_folderData  <-  SEMseeker:::io_dir_check_and_create(tempFolder, "Data")
-    outputFolder <- SEMseeker:::io_dir_check_and_create(result_folderData,c(sample_detail$Sample_Group,"MUTATIONS_HYPER"))
+    result_folderData  <-  SEMseeker:::io_folder_create(tempFolder, "Data")
+    outputFolder <- SEMseeker:::io_folder_create(result_folderData,c(sample_detail$Sample_Group,"MUTATIONS_HYPER"))
     fileName <- SEMseeker:::io_file_path_build(outputFolder,c(sample_id,"MUTATIONS","HYPER"), "bed", add_gz = TRUE)
     mutations <- read.table(fileName)
 
 
-    result_folderData  <-  SEMseeker:::io_dir_check_and_create(tempFolder, "Data")
-    outputFolder <- SEMseeker:::io_dir_check_and_create(result_folderData,c(sample_detail$Sample_Group,"DELTAR_HYPER"))
+    result_folderData  <-  SEMseeker:::io_folder_create(tempFolder, "Data")
+    outputFolder <- SEMseeker:::io_folder_create(result_folderData,c(sample_detail$Sample_Group,"DELTAR_HYPER"))
     fileName <- SEMseeker:::io_file_path_build(outputFolder,c(sample_id,"DELTAR","HYPER"), "bedgraph", add_gz = TRUE)
     deltar <- read.table(gzfile(fileName))
     # deltar <- read.csv(fileName, sep="\t")
@@ -74,7 +74,7 @@ test_that("sem_deltar_single_sample",{
 
     ####################################################################################
 
-    outputFolder <- SEMseeker:::io_dir_check_and_create(result_folderData,c(sample_detail$Sample_Group,"DELTAS_HYPER"))
+    outputFolder <- SEMseeker:::io_folder_create(result_folderData,c(sample_detail$Sample_Group,"DELTAS_HYPER"))
     fileName <- SEMseeker:::io_file_path_build(outputFolder,c(sample_id,"DELTAS","HYPER"), "bedgraph", add_gz = TRUE)
     deltas <- read.table(fileName)
     testthat::expect_true(nrow(deltas)>0)
@@ -86,12 +86,12 @@ test_that("sem_deltar_single_sample",{
 
     ####################################################################################
 
-    outputFolder <- SEMseeker:::io_dir_check_and_create(result_folderData,c(sample_detail$Sample_Group,"DELTAR_HYPER"))
+    outputFolder <- SEMseeker:::io_folder_create(result_folderData,c(sample_detail$Sample_Group,"DELTAR_HYPER"))
     fileName <- SEMseeker:::io_file_path_build(outputFolder,c(sample_id,"DELTAR","HYPER"), "bedgraph", add_gz = TRUE)
     deltar <- read.table(fileName)
     testthat::expect_true(nrow(deltar)>0)
 
-    outputFolder <- SEMseeker:::io_dir_check_and_create(result_folderData,c(sample_detail$Sample_Group,"DELTAS_HYPER"))
+    outputFolder <- SEMseeker:::io_folder_create(result_folderData,c(sample_detail$Sample_Group,"DELTAS_HYPER"))
     fileName <- SEMseeker:::io_file_path_build(outputFolder,c(sample_id,"DELTAS","HYPER"), "bedgraph", add_gz = TRUE)
     deltas <- read.table(fileName)
 

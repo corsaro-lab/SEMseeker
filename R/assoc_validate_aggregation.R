@@ -12,7 +12,7 @@
 #' marker of this run admits it. Asking for the median of a 0/1 marker is
 #' refused here rather than answered with an empty result.
 #'
-#' The check lives here and not inside [io_feature_colname()] on purpose: the
+#' The check lives here and not inside [io_colname_feature_compose()] on purpose: the
 #' registry ([util_aggregation_allowed_get()]) says what is legal, the compositor
 #' says how it is named. Making the compositor validate would couple naming to
 #' the domain vocabulary and would break the callers that legitimately compose

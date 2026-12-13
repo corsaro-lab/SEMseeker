@@ -12,7 +12,7 @@
 #'   `NA`, `""` or `NULL`. Only the first element is read.
 #' @return the cleaned condition, ready to be a path component, or
 #'   `character(0)` when no condition was given, so that `c()` drops the
-#'   segment. Pass it inside `c()`, as `io_dir_check_and_create()` callers do:
+#'   segment. Pass it inside `c()`, as `io_folder_create()` callers do:
 #'   given directly to `file.path()`, a `character(0)` argument makes the
 #'   whole result `character(0)`.
 #' @keywords internal

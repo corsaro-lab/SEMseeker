@@ -2,7 +2,7 @@
 ##
 ## Covered:
 ##   .core_bulk_model_memory_check()   pure memory-budget decision (no deps)
-##   io_plot_file_name()              plot-path assembly (session)
+##   io_file_name_plot_compose()              plot-path assembly (session)
 ##   assoc_results_save()             write inference CSV to canonical path
 ##   util_exploratory_analysis_run()      end-to-end exploratory report (215 lines)
 ##
@@ -37,10 +37,10 @@ test_that(".core_bulk_model_memory_check escalates away from monolithic when hug
 })
 
 # ---------------------------------------------------------------------------
-# io_plot_file_name  (session)
+# io_file_name_plot_compose  (session)
 # ---------------------------------------------------------------------------
 
-test_that("io_plot_file_name builds a marker/figure plot path", {
+test_that("io_file_name_plot_compose builds a marker/figure plot path", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -53,7 +53,7 @@ test_that("io_plot_file_name builds a marker/figure plot path", {
   )
   key <- list(AREA = "GENE", SUBAREA = "TSS200", MARKER = "MUTATIONS", FIGURE = "HYPER")
 
-  path <- SEMseeker:::io_plot_file_name(detail, folder = tf, key = key)
+  path <- SEMseeker:::io_file_name_plot_compose(detail, folder = tf, key = key)
 
   expect_type(path, "character")
   # DEPTH left the path with the concept it named.

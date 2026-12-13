@@ -56,7 +56,7 @@ sem_deltaX_get <- function(markers = NULL) {
   area    <- "POSITION"
   subarea <- "WHOLE"
 
-  connection <- io_engine_connection()
+  connection <- io_engine_connection_get()
   # Paths and sample ids are free text and enter the SQL quoted. path: a file
   # path; name: a column name.
   quote_text <- function(path) DBI::dbQuoteString(connection, path)
@@ -91,10 +91,10 @@ sem_deltaX_get <- function(markers = NULL) {
     mar   <- as.character(key$MARKER)
     Q_val <- as.integer(key$Q)
 
-    dest_h <- io_pivot_file_name_parquet(mar, "HYPER", area, subarea)
-    dest_o <- io_pivot_file_name_parquet(mar, "HYPO",  area, subarea)
-    src_h  <- io_pivot_file_name_parquet(src, "HYPER", area, subarea)
-    src_o  <- io_pivot_file_name_parquet(src, "HYPO",  area, subarea)
+    dest_h <- io_file_name_pivot_parquet_compose(mar, "HYPER", area, subarea)
+    dest_o <- io_file_name_pivot_parquet_compose(mar, "HYPO",  area, subarea)
+    src_h  <- io_file_name_pivot_parquet_compose(src, "HYPER", area, subarea)
+    src_o  <- io_file_name_pivot_parquet_compose(src, "HYPO",  area, subarea)
 
     if (file.exists(dest_h) && file.exists(dest_o)) {
       core_log_event_write("INFO: ", Sys.time(),

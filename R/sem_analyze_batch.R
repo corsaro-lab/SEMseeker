@@ -51,7 +51,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   # read via unified dispatcher. CASE 2 (streaming merge) lets
   # the SEM step pick up raw bed/bedgraph files when the SIGNAL
   # pivot has not been materialised yet.
-  signal_pivot_path <- io_pivot_ensure("SIGNAL", io_signal_figure(), "POSITION", "WHOLE")
+  signal_pivot_path <- io_pivot_ensure("SIGNAL", io_signal_figure_get(), "POSITION", "WHOLE")
   resume_mode  <- !is.null(signal_pivot_path)
 
   if (resume_mode) {
@@ -62,14 +62,14 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     # pivot, before the join with the probe annotation: the sample columns
     # are the same on both sides of the join, and counting after it would
     # run the join.
-    connection <- io_engine_connection()
+    connection <- io_engine_connection_get()
     pivot_source <- sprintf("read_parquet(%s)", DBI::dbQuoteString(connection, signal_pivot_path))
     schema_cols_position <- DBI::dbGetQuery(connection, paste("DESCRIBE SELECT * FROM", pivot_source))$column_name
     n_probes <- as.integer(DBI::dbGetQuery(connection, paste("SELECT count(*) AS row_count FROM", pivot_source))$row_count)
     sample_cols <- setdiff(schema_cols_position,
                            c("CHR", "START", "END", "PROBE"))
 
-    signal_pivot <- io_scan_parquet(signal_pivot_path)
+    signal_pivot <- io_engine_parquet_scan(signal_pivot_path)
     if ("CHR" %in% schema_cols_position) {
       signal_lazy <- anno_position_pivot_to_probe(signal_pivot)
     } else {
@@ -121,7 +121,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     sem_coverage_gate(probe_ids_vec)
 
     if (ssEnv$tech %in% c("WGBS", "LONGREAD")) {
-      probe_features <- io_coord_probe_features(probe_ids_vec)
+      probe_features <- io_coord_probe_features_build(probe_ids_vec)
     } else {
       probe_features <- anno_probe_features_get("PROBE")
       core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
@@ -269,7 +269,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
                                            signal_data = signal_data)$signal_data
 
   # Transparent conversion: WGBS/LONGREAD coordinate input → synthetic probe IDs
-  signal_data <- io_normalize_signal_input(signal_data)
+  signal_data <- io_signal_input_normalize(signal_data)
   signal_data <- util_infinite_values_replace(signal_data)
   signal_data <- sem_inpute_missing_values(signal_data)
   signal_data <- as.data.frame(signal_data)
@@ -293,7 +293,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   # 2026-06-09: single source of truth for input → annotation
   # alignment. sem_prepare_batch_signal() centralises:
   #   - tech-specific probe_features build (manifest for Illumina,
-  #     io_coord_probe_features for WGBS / LONGREAD)
+  #     io_coord_probe_features_build for WGBS / LONGREAD)
   #   - duplicate-PROBE collapse
   #   - intersection with input rownames
   #   - uniform sex-chromosome removal across all techs
@@ -443,5 +443,5 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   sem_reference_bias_report(reference_matrix, two_role_ids,
                             reference_mode = if (is.null(ssEnv$reference_mode)) "all" else ssEnv$reference_mode,
                             iqr_times = as.numeric(ssEnv$iqrTimes),
-                            beta_scale = identical(io_signal_figure(), "BETA"))
+                            beta_scale = identical(io_signal_figure_get(), "BETA"))
 }

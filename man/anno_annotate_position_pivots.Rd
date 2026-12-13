@@ -23,7 +23,7 @@ asking for `MEDIAN` on `GENE_TSS1500` returned the mean, silently. The keys
 now carry the aggregation, so what is written says which operator produced it.
 
 This pass is a convenience, not a requirement: anything it does not
-materialise is built on first read by [io_read_pivot()].}
+materialise is built on first read by [io_pivot_read()].}
 \usage{
 anno_annotate_position_pivots()
 }
@@ -52,5 +52,5 @@ asking for `MEDIAN` on `GENE_TSS1500` returned the mean, silently. The keys
 now carry the aggregation, so what is written says which operator produced it.
 
 This pass is a convenience, not a requirement: anything it does not
-materialise is built on first read by [io_read_pivot()].
+materialise is built on first read by [io_pivot_read()].
 }

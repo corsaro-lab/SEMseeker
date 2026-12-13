@@ -47,7 +47,7 @@
 #'
 #' @return an open DBIConnection to an in-memory DuckDB database
 #' @noRd
-io_engine_connection <- function() {
+io_engine_connection_get <- function() {
   ssEnv <- tryCatch(core_env_get(), error = function(e) list())
   temp_folder <- if (is.null(ssEnv$temp_folder)) file.path(tempdir(), "semseeker_engine") else ssEnv$temp_folder
 
@@ -59,7 +59,7 @@ io_engine_connection <- function() {
   # A connection cached by another process (the parent whose session a worker
   # received) is left alone: it is not this process's to close.
   if (!is.null(connection) && identical(.pkgglobalenv$engine_process_id, Sys.getpid()))
-    io_engine_disconnect()
+    io_engine_connection_close()
 
   memory_limit <- if (is.null(ssEnv$memory_limit)) .SS_DEFAULTS$memory_limit$value else ssEnv$memory_limit
   worker_count <- if (is.null(ssEnv$parallel$nCore)) 1L else as.integer(ssEnv$parallel$nCore)
@@ -85,7 +85,7 @@ io_engine_connection <- function() {
     set_value("temp_directory", spill_directory)
     set_value("memory_limit", memory_limit)
     if (is_worker && worker_count > 1L)
-      set_value("memory_limit", sprintf("%.0fB", io_engine_amount_bytes(read_value("memory_limit")) / worker_count))
+      set_value("memory_limit", sprintf("%.0fB", io_engine_amount_bytes_parse(read_value("memory_limit")) / worker_count))
     set_value("threads", thread_count)
   }, error = function(e) {
     DBI::dbDisconnect(connection, shutdown = TRUE)
@@ -116,7 +116,7 @@ io_engine_connection <- function() {
 #'
 #' @return NULL, invisibly
 #' @noRd
-io_engine_disconnect <- function() {
+io_engine_connection_close <- function() {
   connection <- .pkgglobalenv$engine_connection
   if (!is.null(connection) && identical(.pkgglobalenv$engine_process_id, Sys.getpid()) && DBI::dbIsValid(connection))
     DBI::dbDisconnect(connection, shutdown = TRUE)
@@ -134,7 +134,7 @@ io_engine_disconnect <- function() {
 #' @param amount_text text such as "32.0 GiB", "500.0 MiB" or "0 bytes"
 #' @return the amount in bytes, as a double
 #' @noRd
-io_engine_amount_bytes <- function(amount_text) {
+io_engine_amount_bytes_parse <- function(amount_text) {
   parts <- strsplit(trimws(amount_text), " +")[[1]]
   unit_bytes <- c(bytes = 1, KiB = 1024, MiB = 1024^2, GiB = 1024^3, TiB = 1024^4, PiB = 1024^5)
   if (length(parts) != 2L || !(parts[2] %in% names(unit_bytes)))
@@ -152,8 +152,8 @@ io_engine_amount_bytes <- function(amount_text) {
 #'   they must share their columns
 #' @return a tbl_lazy on the connection of this process
 #' @noRd
-io_scan_parquet <- function(parquet_paths) {
-  connection <- io_engine_connection()
+io_engine_parquet_scan <- function(parquet_paths) {
+  connection <- io_engine_connection_get()
   path_list <- paste(DBI::dbQuoteString(connection, normalizePath(parquet_paths, mustWork = TRUE)), collapse = ", ")
   dplyr::tbl(connection, dbplyr::sql(sprintf("SELECT * FROM read_parquet([%s])", path_list)))
 }
@@ -167,8 +167,8 @@ io_scan_parquet <- function(parquet_paths) {
 #' @param frame a data.frame
 #' @return a tbl_lazy on the connection of this process
 #' @noRd
-io_register_frame <- function(frame) {
-  connection <- io_engine_connection()
+io_engine_frame_register <- function(frame) {
+  connection <- io_engine_connection_get()
   view_name <- paste0("frame_", gsub("[^A-Za-z0-9]", "", basename(tempfile(""))))
   duckdb::duckdb_register(connection, view_name, as.data.frame(frame))
   dplyr::tbl(connection, view_name)
@@ -184,7 +184,7 @@ io_register_frame <- function(frame) {
 #' @param parquet_path the file to write; an existing file is replaced
 #' @return parquet_path, invisibly
 #' @noRd
-io_sink_parquet <- function(lazy_table, parquet_path) {
+io_engine_parquet_sink <- function(lazy_table, parquet_path) {
   connection <- dbplyr::remote_con(lazy_table)
   query_text <- dbplyr::sql_render(lazy_table)
   DBI::dbExecute(connection, sprintf("COPY (%s) TO %s (FORMAT parquet, COMPRESSION zstd)",
@@ -203,8 +203,8 @@ io_sink_parquet <- function(lazy_table, parquet_path) {
 #' @param parquet_path the file to write; an existing file is replaced
 #' @return parquet_path, invisibly
 #' @noRd
-io_write_frame_parquet <- function(frame, parquet_path) {
-  connection <- io_engine_connection()
+io_engine_frame_parquet_write <- function(frame, parquet_path) {
+  connection <- io_engine_connection_get()
   view_name <- paste0("frame_", gsub("[^A-Za-z0-9]", "", basename(tempfile(""))))
   duckdb::duckdb_register(connection, view_name, as.data.frame(frame))
   on.exit(duckdb::duckdb_unregister(connection, view_name), add = TRUE)
@@ -221,8 +221,8 @@ io_write_frame_parquet <- function(frame, parquet_path) {
 #' @param parquet_path the file to read
 #' @return a data.frame
 #' @noRd
-io_read_parquet_frame <- function(parquet_path) {
-  connection <- io_engine_connection()
+io_engine_parquet_read <- function(parquet_path) {
+  connection <- io_engine_connection_get()
   DBI::dbGetQuery(connection, sprintf("SELECT * FROM read_parquet(%s)", DBI::dbQuoteString(connection, parquet_path)))
 }
 
@@ -239,8 +239,8 @@ io_read_parquet_frame <- function(parquet_path) {
 #' @param csv_path the file to read
 #' @return a data.frame
 #' @noRd
-io_read_csv2_frame <- function(csv_path) {
-  connection <- io_engine_connection()
+io_engine_csv2_read <- function(csv_path) {
+  connection <- io_engine_connection_get()
   DBI::dbGetQuery(connection, sprintf(
     "SELECT * FROM read_csv(%s, delim = ';', decimal_separator = ',', nullstr = 'NA', header = true, sample_size = 100000)",
     DBI::dbQuoteString(connection, csv_path)))

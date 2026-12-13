@@ -1,8 +1,8 @@
 ## taxonomy SCOPE x MARKER x FIGURE x AGGREGATION.
 ##
 ## Contracts:
-##   1. exactly two compositors — one for column names (io_feature_colname),
-##      one for file names (io_pivot_file_name*); nothing else pastes names;
+##   1. exactly two compositors — one for column names (io_colname_feature_compose),
+##      one for file names (io_file_name_pivot_compose*); nothing else pastes names;
 ##   2. the aggregation vocabulary is declared in one place and computed in one
 ##      place, so a column called MEDIAN cannot hold a mean;
 ##   3. the FIGURE of SIGNAL is the scale, not an aggregation.
@@ -11,30 +11,30 @@
 # column names
 # ---------------------------------------------------------------------------
 
-test_that("io_feature_colname carries the four axes in order", {
+test_that("io_colname_feature_compose carries the four axes in order", {
   expect_equal(
-    SEMseeker:::io_feature_colname("SAMPLE", "SIGNAL", "BETA", "MEDIAN"),
+    SEMseeker:::io_colname_feature_compose("SAMPLE", "SIGNAL", "BETA", "MEDIAN"),
     "SAMPLE_SIGNAL_BETA_MEDIAN")
   expect_equal(
-    SEMseeker:::io_feature_colname("GENE_TSS1500", "MUTATIONS", "HYPER", "SUM"),
+    SEMseeker:::io_colname_feature_compose("GENE_TSS1500", "MUTATIONS", "HYPER", "SUM"),
     "GENE_TSS1500_MUTATIONS_HYPER_SUM")
   expect_equal(
-    SEMseeker:::io_feature_colname("SAMPLE", "SIGNAL", "MVALUE", "IQR"),
+    SEMseeker:::io_colname_feature_compose("SAMPLE", "SIGNAL", "MVALUE", "IQR"),
     "SAMPLE_SIGNAL_MVALUE_IQR")
 })
 
-test_that("io_feature_colname drops the axes that do not apply", {
+test_that("io_colname_feature_compose drops the axes that do not apply", {
   # the number of positions is a property of the scope, not an aggregation of a
   # marker: no marker, no figure
   expect_equal(
-    SEMseeker:::io_feature_colname("SAMPLE", aggregation = "N_PROBES"),
+    SEMseeker:::io_colname_feature_compose("SAMPLE", aggregation = "N_PROBES"),
     "SAMPLE_N_PROBES")
   expect_equal(
-    SEMseeker:::io_feature_colname("GENE_TSS1500", aggregation = "N_PROBES"),
+    SEMseeker:::io_colname_feature_compose("GENE_TSS1500", aggregation = "N_PROBES"),
     "GENE_TSS1500_N_PROBES")
   # a scope is mandatory: an unscoped column would be ambiguous in the file
-  expect_error(SEMseeker:::io_feature_colname(""), "scope")
-  expect_error(SEMseeker:::io_feature_colname(NULL), "scope")
+  expect_error(SEMseeker:::io_colname_feature_compose(""), "scope")
+  expect_error(SEMseeker:::io_colname_feature_compose(NULL), "scope")
 })
 
 # ---------------------------------------------------------------------------
@@ -138,11 +138,11 @@ test_that("util_aggregation_apply degrades instead of inventing a number", {
 # the figure of SIGNAL is the scale
 # ---------------------------------------------------------------------------
 
-test_that("io_signal_figure reports the scale, not an aggregation", {
-  expect_equal(SEMseeker:::io_signal_figure(beta = TRUE), "BETA")
-  expect_equal(SEMseeker:::io_signal_figure(beta = FALSE), "MVALUE")
+test_that("io_signal_figure_get reports the scale, not an aggregation", {
+  expect_equal(SEMseeker:::io_signal_figure_get(beta = TRUE), "BETA")
+  expect_equal(SEMseeker:::io_signal_figure_get(beta = FALSE), "MVALUE")
   # a session that has not seen the data yet defaults to the bounded scale
-  expect_equal(SEMseeker:::io_signal_figure(beta = NA), "BETA")
+  expect_equal(SEMseeker:::io_signal_figure_get(beta = NA), "BETA")
 })
 
 # ---------------------------------------------------------------------------
@@ -159,22 +159,22 @@ test_that("the pivot name carries the aggregation, and the scale for SIGNAL", {
                             areas = c("POSITION"), markers = c("MUTATIONS"),
                             start_fresh = TRUE, showprogress = FALSE, verbosity = 1)
 
-  burden <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS", "HYPER", "ISLAND",
+  burden <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS", "HYPER", "ISLAND",
                                                    "N_SHORE", aggregation = "SUM")
   expect_match(basename(burden),
                "^MUTATIONS_HYPER_INSTANCE_ISLAND_N_SHORE_SUM_HG19\\.parquet$",
                ignore.case = TRUE)
 
-  beta_mean <- SEMseeker:::io_pivot_file_name_parquet("SIGNAL", "BETA", "CHR",
+  beta_mean <- SEMseeker:::io_file_name_pivot_parquet_compose("SIGNAL", "BETA", "CHR",
                                                       "WHOLE", aggregation = "MEAN")
-  mval_mean <- SEMseeker:::io_pivot_file_name_parquet("SIGNAL", "MVALUE", "CHR",
+  mval_mean <- SEMseeker:::io_file_name_pivot_parquet_compose("SIGNAL", "MVALUE", "CHR",
                                                       "WHOLE", aggregation = "MEAN")
   # the two scales must not overwrite each other in the same folder
   expect_false(identical(beta_mean, mval_mean))
 
   # omitting the aggregation resolves to VALUE where the block is a
   # single position — the identity now has a name instead of being an absence.
-  position <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS", "HYPER",
+  position <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS", "HYPER",
                                                      "POSITION", "WHOLE")
   expect_match(basename(position),
                "^MUTATIONS_HYPER_INSTANCE_POSITION_WHOLE_VALUE_HG19\\.parquet$",
@@ -183,12 +183,12 @@ test_that("the pivot name carries the aggregation, and the scale for SIGNAL", {
   # ... and stays an error where it is not, because a block holding many
   # positions was reduced somehow and the name has to say how.
   expect_error(
-    SEMseeker:::io_pivot_file_name_parquet("MUTATIONS", "HYPER", "GENE", "WHOLE"),
+    SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS", "HYPER", "GENE", "WHOLE"),
     "aggregation is required")
 
   # the same region class collapsed to one number per sample is a different
   # artefact, and says so in one token
-  collapsed <- SEMseeker:::io_pivot_file_name_parquet(
+  collapsed <- SEMseeker:::io_file_name_pivot_parquet_compose(
     "MUTATIONS", "HYPER", "GENE", "WHOLE", aggregation = "SUM", scope = "SAMPLE")
   expect_match(basename(collapsed),
                "^MUTATIONS_HYPER_SAMPLE_GENE_WHOLE_SUM_HG19\\.parquet$",
@@ -213,7 +213,7 @@ test_that("the artefact key is injective over the closed vocabularies", {
   grid <- expand.grid(
     marker      = c("SIGNAL", "MUTATIONS", "DELTAS", "DELTAR", "DELTARP"),
     figure      = c("HYPER", "HYPO", "BETA", "MVALUE"),
-    scope       = SEMseeker:::io_scope_vocabulary(),
+    scope       = SEMseeker:::io_scope_vocabulary_get(),
     area        = c("PROBE", "POSITION", "GENE", "ISLAND", "CHR"),
     subarea     = c("WHOLE", "TSS200", "TSS1500", "BODY", "OPENSEA",
                     "N_SHORE", "S_SHORE", "N_SHELF", "S_SHELF"),
@@ -221,7 +221,7 @@ test_that("the artefact key is injective over the closed vocabularies", {
     stringsAsFactors = FALSE)
 
   keys <- vapply(seq_len(nrow(grid)), function(i)
-    SEMseeker:::io_artefact_key(grid$marker[i], grid$figure[i], grid$scope[i],
+    SEMseeker:::io_artefact_key_compose(grid$marker[i], grid$figure[i], grid$scope[i],
                                 grid$area[i], grid$subarea[i],
                                 grid$aggregation[i]),
     character(1))
@@ -239,7 +239,7 @@ test_that("every coordinate of the key is required", {
                             start_fresh = TRUE, showprogress = FALSE, verbosity = 1)
 
   expect_error(
-    SEMseeker:::io_artefact_key("MUTATIONS", "HYPER", "INSTANCE", "GENE", "WHOLE", ""),
+    SEMseeker:::io_artefact_key_compose("MUTATIONS", "HYPER", "INSTANCE", "GENE", "WHOLE", ""),
     "every coordinate is required")
   expect_error(SEMseeker:::io_scope_validate("DEPTH2"), "is not a scope")
 })
@@ -357,9 +357,9 @@ test_that("two aggregations of the same artefact are two different numbers", {
                    END   = c(101L, 201L, 301L, 401L),
                    S1 = s1, S2 = s2)
 
-  base <- SEMseeker:::io_pivot_file_name_parquet("SIGNAL", "BETA", "POSITION", "WHOLE")
+  base <- SEMseeker:::io_file_name_pivot_parquet_compose("SIGNAL", "BETA", "POSITION", "WHOLE")
   dir.create(dirname(base), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::io_write_frame_parquet(df, base)
+  SEMseeker:::io_engine_frame_parquet_write(df, base)
 
   written <- SEMseeker:::io_pivot_build("SIGNAL", "BETA", scope = "SAMPLE",
                                         area = "PROBE", subarea = "WHOLE",
@@ -367,10 +367,10 @@ test_that("two aggregations of the same artefact are two different numbers", {
   expect_length(written, 2L)
 
   read_one <- function(agg) {
-    p <- SEMseeker:::io_pivot_file_name_parquet("SIGNAL", "BETA", "PROBE", "WHOLE",
+    p <- SEMseeker:::io_file_name_pivot_parquet_compose("SIGNAL", "BETA", "PROBE", "WHOLE",
                                                 aggregation = agg, scope = "SAMPLE")
     expect_true(file.exists(p))
-    as.data.frame(SEMseeker:::io_read_parquet_frame(p))
+    as.data.frame(SEMseeker:::io_engine_parquet_read(p))
   }
 
   got_mean   <- read_one("MEAN")
@@ -562,20 +562,20 @@ test_that("VALUE carries the per-position values, unreduced", {
                    END   = c(101L, 201L, 301L),
                    S1 = s1, S2 = s2)
 
-  p <- SEMseeker:::io_pivot_file_name_parquet("SIGNAL", "BETA", "POSITION", "WHOLE")
+  p <- SEMseeker:::io_file_name_pivot_parquet_compose("SIGNAL", "BETA", "POSITION", "WHOLE")
   dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::io_write_frame_parquet(df, p)
+  SEMseeker:::io_engine_frame_parquet_write(df, p)
 
   # The name resolves to VALUE on its own: at a single position there is nothing
   # to reduce, so the identity is the only meaningful operator.
   expect_match(basename(p), "_VALUE_", fixed = TRUE)
 
-  masked <- SEMseeker:::.io_pivot_masked_lazy("SIGNAL", "BETA", "INSTANCE",
+  masked <- SEMseeker:::.io_pivot_masked_lazy_build("SIGNAL", "BETA", "INSTANCE",
                                               "POSITION", "WHOLE")
   got <- as.data.frame(dplyr::collect(masked$lazy))
 
   # One row per position, nothing aggregated, and the three coordinates composed
-  # into ONE identifier - the form io_probe_id_to_coord() splits back.
+  # into ONE identifier - the form io_coord_probe_id_parse() splits back.
   expect_equal(nrow(got), length(s1))
   expect_equal(got$AREA, paste(df$CHR, df$START, sep = "_"))
   expect_equal(got$S1, s1)

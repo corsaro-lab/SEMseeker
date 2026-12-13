@@ -449,7 +449,7 @@ assoc_analysis_save_results <- function(results=NULL,fileNameResults, family_tes
     return(results)
 
   # An empty SUBAREA has always meant "the whole area" - the same normalisation
-  # io_pivot_file_name() applies. Settle it before the check, so the convention
+  # io_file_name_pivot_compose() applies. Settle it before the check, so the convention
   # is honoured and what remains missing is genuinely missing.
   if ("SUBAREA" %in% present) {
     blank <- is.na(results$SUBAREA) | !nzchar(trimws(as.character(results$SUBAREA)))

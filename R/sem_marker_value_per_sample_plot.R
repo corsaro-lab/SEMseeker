@@ -78,7 +78,7 @@ sem_marker_value_per_sample_plot <- function(marker, figure, probe,
     on.exit(core_env_close(), add = TRUE)
   ssEnv <- core_env_get()
 
-  chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
+  chart_folder <- io_folder_create(ssEnv$result_folderChart,
                                           "MARKER_VALUE_PER_SAMPLE")
   filename <- io_file_path_build(
     chart_folder,
@@ -153,7 +153,7 @@ sem_marker_value_per_sample_plot <- function(marker, figure, probe,
 .sem_probe_row_get <- function(marker, figure, probe,
                                samples_selection = NULL) {
 
-  pivot_lazy <- io_read_pivot(marker, figure, area = "PROBE", subarea = "WHOLE")
+  pivot_lazy <- io_pivot_read(marker, figure, area = "PROBE", subarea = "WHOLE")
   if (is.null(pivot_lazy))
     return(NULL)
 

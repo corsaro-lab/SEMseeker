@@ -33,7 +33,7 @@
 #' Fit limma::lmFit one chromosome at a time on a lazy pivot
 #'
 #' @param pivot_lazy lazy table of the data engine (`tbl_lazy`) already filtered for
-#'   `area_to_remove` and transformed by `io_data_preparation_lazy()`.
+#'   `area_to_remove` and transformed by `io_data_lazy_prepare()`.
 #'   First column MUST be `AREA` (probe / position identifier); the
 #'   remaining columns are samples.
 #' @param sample_cols_kept Character vector - sample column names that

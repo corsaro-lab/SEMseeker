@@ -36,7 +36,7 @@ util_keys_create <- function(ssEnv, arguments)
   # the key unique. The scale is unknown at init (no data read yet), so this is
   # the bounded default; core_meth_tech_get() realigns it via
   # util_keys_signal_figure_refresh() as soon as the first batch is seen.
-  keys_figures_default_continuos_mono_figure <-  data.frame("FIGURE"=c(io_signal_figure()))
+  keys_figures_default_continuos_mono_figure <-  data.frame("FIGURE"=c(io_signal_figure_get()))
   keys_markers_default_continuos_mono_figure <-  data.frame("MARKER"=c("SIGNAL"))
   keys_markers_default_continuos_mono_figure$SUFFIX <-  c("")
   # keys_markers_default$SUFFIX <-  c("","","","", ssEnv$epiquantile ,"",ssEnv$epiquantile)
@@ -179,7 +179,7 @@ util_keys_create <- function(ssEnv, arguments)
 #' Realign the SIGNAL keys to the scale of the data (internal)
 #'
 #' The figure of `SIGNAL` is the scale of the value (`BETA` / `MVALUE`,
-#' see [io_signal_figure()]), but the keys are built by `util_keys_create()`
+#' see [io_signal_figure_get()]), but the keys are built by `util_keys_create()`
 #' inside `core_env_init()`, before any data has been read - at that point the
 #' scale is unknown and the bounded one is assumed.
 #'
@@ -197,7 +197,7 @@ util_keys_create <- function(ssEnv, arguments)
 #' @noRd
 util_keys_signal_figure_refresh <- function(ssEnv) {
 
-  figure <- io_signal_figure(ssEnv$beta)
+  figure <- io_signal_figure_get(ssEnv$beta)
   stale  <- c("MEAN", setdiff(c("BETA", "MVALUE"), figure))
 
   realign <- function(keys) {

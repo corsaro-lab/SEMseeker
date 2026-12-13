@@ -28,7 +28,7 @@ assoc_data_extractor <- function(inference_details,destination_folder="", result
 
       keys <- localKeys[localKeys$MARKER==markers[a],]
       keys <- unique(keys)
-      fileNameResults <- io_inference_file_name(inference_detail, markers[a], ssEnv$result_folderInference)
+      fileNameResults <- io_file_name_inference_compose(inference_detail, markers[a], ssEnv$result_folderInference)
       if (file.exists(fileNameResults))
       {
         results_inference <- utils::read.csv2(fileNameResults, header  =  TRUE)

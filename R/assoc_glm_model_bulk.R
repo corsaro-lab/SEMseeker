@@ -8,7 +8,7 @@
 #     (~5 ms per fit × 600k  probes x 4 inference cycles ≈ hours).
 #   - Rfast::glm_logistic is a C++ Newton-Raphson implementation,
 #     ~10-20× faster than stats::glm; combined with the
-#     degenerate-burden filter in io_data_preparation (~92% of LESIONS
+#     degenerate-burden filter in io_data_prepare (~92% of LESIONS
 #     probes removed before reaching here) we get ~2-3 min total
 #     instead of ~60 min for the scheda 3a-NEW binomial dispatch.
 #
@@ -37,7 +37,7 @@
 #' @param transformation_y character; passed through to the output.
 #' @param session_folder character; ignored (kept for caller-symmetry).
 #' @param independent_variable character; single column name (factor IV).
-#' @param samples_sql_condition character; passed to io_data_preparation().
+#' @param samples_sql_condition character; passed to io_data_prepare().
 #' @param ... ignored.
 #'
 #' @return data.frame with one row per kept probe, schema as above.
@@ -67,7 +67,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
     return(NULL)
   }
 
-  # 1. io_data_preparation: factors the IV (assoc_is_family_dicotomic branch),
+  # 1. io_data_prepare: factors the IV (assoc_is_family_dicotomic branch),
   # then runs the universal degenerate-burden filter - so by the
   # time we get back, tempDataFrame only contains informative probes.
   # inference_detail now arrives as an argument. It used to be looked up with
@@ -81,7 +81,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
     as.character(inference_detail$transformation_x) else "none"
   level_order_local <- if (!is.null(inference_detail$independent_variable_order))
     as.character(inference_detail$independent_variable_order) else NULL
-  prepared <- io_data_preparation(family_test, transformation_y, tempDataFrame,
+  prepared <- io_data_prepare(family_test, transformation_y, tempDataFrame,
                                 independent_variable, g_start, ncol(tempDataFrame),
                                 covariates, key,
                                 transformation_x = transformation_x_local,
@@ -89,11 +89,11 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
   tempDataFrame <- prepared$tempDataFrame
   iv_levels <- prepared$independent_variableLevels
 
-  # The burden columns by name, as io_data_preparation() found and checked them.
+  # The burden columns by name, as io_data_prepare() found and checked them.
   probe_cols <- prepared$burden_columns
   if (length(probe_cols) == 0L) {
     core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
-              " assoc_glm_model_bulk: no probes survived io_data_preparation - returning NULL.")
+              " assoc_glm_model_bulk: no probes survived io_data_prepare - returning NULL.")
     return(NULL)
   }
 
@@ -176,7 +176,7 @@ assoc_glm_model_bulk <- function(tempDataFrame, g_start, family_test,
     na_vec <- c(rep(NA_real_, ncoef_local), rep(NA_real_, ncoef_local),
                 rep(NA_real_, n_metrics))
     y <- y_mat[, j]
-    # Skip degenerate Y (safety net - io_data_preparation should have caught it).
+    # Skip degenerate Y (safety net - io_data_prepare should have caught it).
     if (length(unique(y)) < 2L) return(na_vec)
     f <- tryCatch(
       Rfast::glm_logistic(x = X_design, y = y),

@@ -3,7 +3,7 @@
 # Covered:
 #  - util_boolean_coerce()          string/logical/NA → logical coercion
 #  - io_file_path_build()        path construction helper
-#  - io_name_composer()          filename fragment assembler
+#  - io_file_name_compose()          filename fragment assembler
 #  - util_data_frame_column_add()  safe column add/update on data.frames
 #  - assoc_filter_sql()             SQL-condition row filter (runs in DuckDB)
 
@@ -79,37 +79,37 @@ test_that("io_file_path_build avoids double dots", {
 })
 
 # ---------------------------------------------------------------------------
-# 3. io_name_composer
+# 3. io_file_name_compose
 # ---------------------------------------------------------------------------
 
-test_that("io_name_composer joins fragments with underscore", {
-  result <- SEMseeker:::io_name_composer("a", "b", "c")
+test_that("io_file_name_compose joins fragments with underscore", {
+  result <- SEMseeker:::io_file_name_compose("a", "b", "c")
   expect_equal(result, "a_b_c")
 })
 
-test_that("io_name_composer replaces spaces with underscore", {
-  result <- SEMseeker:::io_name_composer("hello world", "foo")
+test_that("io_file_name_compose replaces spaces with underscore", {
+  result <- SEMseeker:::io_file_name_compose("hello world", "foo")
   expect_false(grepl(" ", result))
   expect_true(grepl("_", result))
 })
 
-test_that("io_name_composer replaces colons with underscore", {
-  result <- SEMseeker:::io_name_composer("key:value")
+test_that("io_file_name_compose replaces colons with underscore", {
+  result <- SEMseeker:::io_file_name_compose("key:value")
   expect_false(grepl(":", result))
 })
 
-test_that("io_name_composer collapses double underscores", {
-  result <- SEMseeker:::io_name_composer("a", "", "b")
+test_that("io_file_name_compose collapses double underscores", {
+  result <- SEMseeker:::io_file_name_compose("a", "", "b")
   expect_false(grepl("__", result))
 })
 
-test_that("io_name_composer avoids double dots", {
-  result <- SEMseeker:::io_name_composer("file.name", ".csv")
+test_that("io_file_name_compose avoids double dots", {
+  result <- SEMseeker:::io_file_name_compose("file.name", ".csv")
   expect_false(grepl("\\.\\.", result))
 })
 
-test_that("io_name_composer handles a single fragment", {
-  result <- SEMseeker:::io_name_composer("single")
+test_that("io_file_name_compose handles a single fragment", {
+  result <- SEMseeker:::io_file_name_compose("single")
   expect_equal(result, "single")
 })
 
@@ -370,7 +370,7 @@ test_that("the filter does not load tcltk", {
 
 test_that("the filter leaves no table registered on the engine", {
   filter_sql_session()
-  connection <- SEMseeker:::io_engine_connection()
+  connection <- SEMseeker:::io_engine_connection_get()
   tables_before <- DBI::dbListTables(connection)
   SEMseeker:::assoc_filter_sql("x > 1", data.frame(x = 1:3))
   try(SEMseeker:::assoc_filter_sql("no_such_column > 1", data.frame(x = 1:3)), silent = TRUE)

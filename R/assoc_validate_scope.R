@@ -37,7 +37,7 @@ assoc_validate_scope <- function(inference_details) {
   if (is.null(inference_details) || nrow(inference_details) == 0)
     return(inference_details)
 
-  legal <- io_scope_vocabulary()
+  legal <- io_scope_vocabulary_get()
 
   for (z in seq_len(nrow(inference_details))) {
     requested <- inference_details$scope[z]

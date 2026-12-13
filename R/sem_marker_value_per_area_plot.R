@@ -24,7 +24,7 @@
 #' @section What it could not do before:
 #' The old function could never draw anything, for reasons that compounded:
 #' \itemize{
-#'   \item it called `io_pivot_to_long_format()` with four arguments where six
+#'   \item it called `io_pivot_long_get()` with four arguments where six
 #'     are required - `phenotype_column` and `sample_sheet` have no defaults and
 #'     are used - so it stopped there, before any drawing;
 #'   \item it read `pivot_data[, area]`, but the long frame names that column
@@ -111,7 +111,7 @@ sem_marker_value_per_area_plot <- function(marker, figure, area, subarea,
     on.exit(core_env_close(), add = TRUE)
   ssEnv <- core_env_get()
 
-  chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
+  chart_folder <- io_folder_create(ssEnv$result_folderChart,
                                           "MARKER_VALUE_PER_AREA")
   # The coordinates are in the name, so two markers or two figures of the same
   # class do not overwrite each other in the same folder.
@@ -127,7 +127,7 @@ sem_marker_value_per_area_plot <- function(marker, figure, area, subarea,
     return(invisible(filename))
   }
 
-  pivot_data <- io_pivot_to_long_format(marker, figure, area, subarea,
+  pivot_data <- io_pivot_long_get(marker, figure, area, subarea,
                                         phenotype_column, sample_sheet,
                                         areas_selection,
                                         aggregation = aggregation)

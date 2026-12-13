@@ -15,14 +15,14 @@
 # naming helpers (pure)
 # ---------------------------------------------------------------------------
 
-test_that("io_scope_name derives the scope from (area, subarea) alone", {
+test_that("io_colname_scope_features_get derives the scope from (area, subarea) alone", {
   # the producer writes every scope
   # once, so it names them from the pair alone.
-  expect_equal(SEMseeker:::io_scope_name(area = "GENE", subarea = "TSS1500"),
+  expect_equal(SEMseeker:::io_colname_scope_features_get(area = "GENE", subarea = "TSS1500"),
                "GENE_TSS1500")
-  expect_equal(SEMseeker:::io_scope_name(area = "GENE"), "GENE")
-  expect_equal(SEMseeker:::io_scope_name(), "SAMPLE")
-  expect_equal(SEMseeker:::io_scope_name(area = "", subarea = "TSS1500"), "SAMPLE")
+  expect_equal(SEMseeker:::io_colname_scope_features_get(area = "GENE"), "GENE")
+  expect_equal(SEMseeker:::io_colname_scope_features_get(), "SAMPLE")
+  expect_equal(SEMseeker:::io_colname_scope_features_get(area = "", subarea = "TSS1500"), "SAMPLE")
 })
 
 # ---------------------------------------------------------------------------
@@ -133,12 +133,12 @@ test_that("semseeker() writes the statistics sibling and leaves the sample sheet
   descriptor_cols <- character(0)
   expect_false("SAMPLE_N_PROBES" %in% colnames(stats))
   signal_cols <- vapply(c("MEDIAN", "MEAN", "VARIANCE", "IQR", "MODELOW", "MODEHIGH"),
-                        function(a) SEMseeker:::io_feature_colname("SAMPLE", "SIGNAL", "BETA", a),
+                        function(a) SEMseeker:::io_colname_feature_compose("SAMPLE", "SIGNAL", "BETA", a),
                         character(1))
   burden_cols <- c(
-    SEMseeker:::io_feature_colname("SAMPLE", "MUTATIONS", c("HYPER", "HYPO"), "SUM"),
-    SEMseeker:::io_feature_colname("SAMPLE", "DELTAP", c("HYPER", "HYPO"), "SUM"),
-    SEMseeker:::io_feature_colname("SAMPLE", "DELTAS", c("HYPER", "HYPO"), "MEAN"))
+    SEMseeker:::io_colname_feature_compose("SAMPLE", "MUTATIONS", c("HYPER", "HYPO"), "SUM"),
+    SEMseeker:::io_colname_feature_compose("SAMPLE", "DELTAP", c("HYPER", "HYPO"), "SUM"),
+    SEMseeker:::io_colname_feature_compose("SAMPLE", "DELTAS", c("HYPER", "HYPO"), "MEAN"))
   expect_true(all(descriptor_cols %in% colnames(stats)),
               info = paste("missing:",
                            paste(setdiff(descriptor_cols, colnames(stats)), collapse = ", ")))
@@ -185,7 +185,7 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
     probe_features = probe_features,
     sample_sheet   = mySampleSheet,
     signal_data    = signal_data)
-  scope <- SEMseeker:::io_scope_name(area = "GENE", subarea = "TSS1500")
+  scope <- SEMseeker:::io_colname_scope_features_get(area = "GENE", subarea = "TSS1500")
 
   # The classes this run declares, named once and reused by the run and by every
   # reopen below: a reopen that leaves a class out gets the default vocabulary,
@@ -225,15 +225,15 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
 
   # the region class is asked for at read time, not declared before the
   # run. This is the whole point — no rerun to change your mind.
-  cls     <- function(subarea) SEMseeker:::io_scope_name(area = "GENE", subarea = subarea)
+  cls     <- function(subarea) SEMseeker:::io_colname_scope_features_get(area = "GENE", subarea = subarea)
   classes <- vapply(declared, cls, character(1), USE.NAMES = FALSE)
 
   stats <- SEMseeker:::sem_study_summary_get(regions = c("SAMPLE", classes))
   skip_if_not(!is.null(stats) && nrow(stats) > 0,
               "downstream assertions need the composed statistics")
 
-  scope_cols <- SEMseeker:::io_feature_colname(scope, "MUTATIONS", c("HYPER", "HYPO"), "SUM")
-  whole_cols <- SEMseeker:::io_feature_colname("SAMPLE", "MUTATIONS", c("HYPER", "HYPO"), "SUM")
+  scope_cols <- SEMseeker:::io_colname_feature_compose(scope, "MUTATIONS", c("HYPER", "HYPO"), "SUM")
+  whole_cols <- SEMseeker:::io_colname_feature_compose("SAMPLE", "MUTATIONS", c("HYPER", "HYPO"), "SUM")
   expect_true(all(scope_cols %in% colnames(stats)),
               info = paste("missing:",
                            paste(setdiff(scope_cols, colnames(stats)), collapse = ", ")))
@@ -245,7 +245,7 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
 
   # asking for SIGNAL gives its descriptors on the scope too: this is
   # the per-sample median restricted to a region class
-  scope_median <- SEMseeker:::io_feature_colname(scope, "SIGNAL", "BETA", "MEDIAN")
+  scope_median <- SEMseeker:::io_colname_feature_compose(scope, "SIGNAL", "BETA", "MEDIAN")
   expect_true(scope_median %in% colnames(stats),
               info = paste("missing:", scope_median))
   expect_true(all(stats[[scope_median]] >= 0 & stats[[scope_median]] <= 1, na.rm = TRUE))
@@ -284,7 +284,7 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
   # sample. Without this the block could pass again on an unrestricted mask.
   expect_lt(nrow(mask_df), nrow(SEMseeker:::anno_probe_features_get("GENE_TSS1500")))
 
-  pivot <- SEMseeker:::io_read_pivot("MUTATIONS", "HYPER", "POSITION", "WHOLE")
+  pivot <- SEMseeker:::io_pivot_read("MUTATIONS", "HYPER", "POSITION", "WHOLE")
   pivot_df <- as.data.frame(dplyr::collect(pivot))
   pivot_df$CHR   <- sub("^(?i)chr", "", as.character(pivot_df$CHR), perl = TRUE)
   pivot_df$START <- as.integer(pivot_df$START)
@@ -293,7 +293,7 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
   sample_columns <- setdiff(colnames(masked), c("CHR", "START", "END"))
   expected <- colSums(masked[, sample_columns, drop = FALSE], na.rm = TRUE)
 
-  observed <- stats[[SEMseeker:::io_feature_colname(scope, "MUTATIONS", "HYPER", "SUM")]]
+  observed <- stats[[SEMseeker:::io_colname_feature_compose(scope, "MUTATIONS", "HYPER", "SUM")]]
   names(observed) <- stats$Sample_ID
   common <- intersect(names(expected), names(observed))
   expect_gt(length(common), 0)
@@ -329,7 +329,7 @@ test_that("a region scope reaches the sibling and the collapsed inference", {
   # upstream - and a first exon outside that span would turn that one inequality
   # round with nothing miscounted. These fixtures are array ones.
   col <- function(region, figure)
-    SEMseeker:::io_feature_colname(region, "MUTATIONS", figure, "SUM")
+    SEMseeker:::io_colname_feature_compose(region, "MUTATIONS", figure, "SUM")
 
   for (figure in c("HYPER", "HYPO")) {
 

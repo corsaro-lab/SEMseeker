@@ -17,9 +17,9 @@ sem_analyze_single_sample <- function(values, thresholds, figure, sample_detail)
   if (nrow(mutation_annotated_sorted_to_save) != 0)
     mutation_annotated_sorted_to_save$VALUE <- 1
 
-  folder_to_save <- io_dir_check_and_create(ssEnv$result_folderData,c(as.character(sample_detail$Sample_Group),paste0("MUTATIONS","_", figure, sep = "")))
+  folder_to_save <- io_folder_create(ssEnv$result_folderData,c(as.character(sample_detail$Sample_Group),paste0("MUTATIONS","_", figure, sep = "")))
   core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),  "sem_analyze_single_sample:",folder_to_save)
-  io_dump_sample_as_bed_file(
+  io_bed_sample_write(
     data_to_dump = mutation_annotated_sorted_to_save,
     fileName = io_file_path_build(folder_to_save,c(sample_detail$Sample_ID,"MUTATIONS",figure),"bed", add_gz=TRUE)
   )
@@ -28,8 +28,8 @@ sem_analyze_single_sample <- function(values, thresholds, figure, sample_detail)
   if(nrow(lesionWeighted) != 0)
     lesionWeighted$VALUE <- 1
 
-  folder_to_save <- io_dir_check_and_create(ssEnv$result_folderData,c(as.character(sample_detail$Sample_Group),paste0("LESIONS","_", figure, sep = "")))
-  io_dump_sample_as_bed_file(
+  folder_to_save <- io_folder_create(ssEnv$result_folderData,c(as.character(sample_detail$Sample_Group),paste0("LESIONS","_", figure, sep = "")))
+  io_bed_sample_write(
     data_to_dump = lesionWeighted,
     fileName = io_file_path_build(folder_to_save,c(sample_detail$Sample_ID,"LESIONS",figure),"bed", add_gz=TRUE)
   )

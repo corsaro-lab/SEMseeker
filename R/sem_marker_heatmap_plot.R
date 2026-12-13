@@ -98,7 +98,7 @@ sem_marker_heatmap_plot <- function(marker, figure, area, subarea,
     on.exit(core_env_close(), add = TRUE)
   ssEnv <- core_env_get()
 
-  chart_folder <- io_dir_check_and_create(ssEnv$result_folderChart,
+  chart_folder <- io_folder_create(ssEnv$result_folderChart,
                                           "MARKER_HEATMAP")
   filename <- io_file_path_build(
     chart_folder,
@@ -112,7 +112,7 @@ sem_marker_heatmap_plot <- function(marker, figure, area, subarea,
     return(invisible(filename))
   }
 
-  pivot_data <- io_pivot_to_long_format(marker, figure, area, subarea,
+  pivot_data <- io_pivot_long_get(marker, figure, area, subarea,
                                         phenotype_column, sample_sheet,
                                         areas_selection,
                                         aggregation = aggregation)

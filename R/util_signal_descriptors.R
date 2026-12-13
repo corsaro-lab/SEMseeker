@@ -5,7 +5,7 @@
 #' `SAMPLE`); the region scopes reuse it unchanged on the subset of positions of
 #' an area/subarea.
 #'
-#' The returned keys are built from [io_signal_stats()] rather than written out
+#' The returned keys are built from [io_signal_stats_get()] rather than written out
 #' here, so the computed statistics and the vocabulary declared to the consumer
 #' cannot diverge. A statistic this function does not fill stays `NA`.
 #'
@@ -13,7 +13,7 @@
 #' peaks near 0 (unmethylated) and near 1 (methylated), so the highest density
 #' peak on each side of 0.5 is the natural estimate of each mode. On M-values the
 #' distribution is unimodal and the split is meaningless, which is why
-#' [io_signal_stats()] does not declare the mode columns there.
+#' [io_signal_stats_get()] does not declare the mode columns there.
 #'
 #' **The numerosity guard.** The old guard asked only for two distinct
 #' points, which is what `density()` needs to run - not what the estimate needs
@@ -26,18 +26,18 @@
 #'
 #' @param values numeric vector, already filtered to finite values.
 #' @param beta logical. TRUE when the signal is on the [0,1] beta scale.
-#' @return named list of statistics, one element per [io_signal_stats()] entry.
+#' @return named list of statistics, one element per [io_signal_stats_get()] entry.
 #' @keywords internal
 #' @noRd
 util_signal_descriptors_compute <- function(values, beta = TRUE) {
 
-  wanted <- io_signal_stats(beta)
+  wanted <- io_signal_stats_get(beta)
   out    <- stats::setNames(vector("list", length(wanted)), wanted)
   out[]  <- NA_real_
 
   # N_PROBES describes the INPUT - how many finite values were reduced -
   # and is reported here for callers that want it. It is deliberately not in
-  # io_signal_stats(), which is the vocabulary of columns an artefact carries,
+  # io_signal_stats_get(), which is the vocabulary of columns an artefact carries,
   # because no artefact carries it any more: it is a property of the imputation
   # and it travels on the sample sheet.
   out$N_PROBES <- length(values)

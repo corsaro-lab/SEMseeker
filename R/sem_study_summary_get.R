@@ -59,7 +59,7 @@ sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
 #'
 #' Each artefact is one row wide as the study; transposing it gives one
 #' column per `(region, marker, figure, aggregation)`, which is exactly what a
-#' model wants. Missing artefacts are built by [io_read_pivot()] on the way in.
+#' model wants. Missing artefacts are built by [io_pivot_read()] on the way in.
 #'
 #' Silent no-op when nothing can be produced (e.g. a session that only ran the
 #' exploratory step): the sample sheet is perfectly usable on its own, and
@@ -142,7 +142,7 @@ sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
 .sem_scope_column_get <- function(marker, figure, aggregation, region) {
 
   lazy <- tryCatch(
-    io_read_pivot(marker, figure, area = region$area, subarea = region$subarea,
+    io_pivot_read(marker, figure, area = region$area, subarea = region$subarea,
                   aggregation = aggregation, scope = "SAMPLE"),
     error = function(e) {
       core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),
@@ -164,7 +164,7 @@ sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
   out <- data.frame(Sample_ID = sample_cols,
                     value = as.numeric(row[1, sample_cols]),
                     stringsAsFactors = FALSE)
-  colnames(out)[2] <- io_feature_colname(region$name, marker, figure, aggregation)
+  colnames(out)[2] <- io_colname_feature_compose(region$name, marker, figure, aggregation)
   out
 }
 

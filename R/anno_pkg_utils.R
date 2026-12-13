@@ -58,7 +58,7 @@ anno_probe_id_has_suffix <- function(probe_ids) {
 #' Whether row ids are genomic coordinates rather than probe ids
 #'
 #' Coordinate input is keyed by synthetic ids "<chr>_<start>" (see
-#' io_coord_to_semseeker()). An underscore alone does not tell them apart from
+#' io_coord_semseeker_convert()). An underscore alone does not tell them apart from
 #' Illumina ids since the EPIC v2 suffix ("cg25324105_BC11") carries one too, so
 #' the whole id is matched.
 #'

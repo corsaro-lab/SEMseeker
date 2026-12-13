@@ -69,7 +69,7 @@
                               "DELTAS", "DELTAR")
 # the burden lives in the statistics sibling under the SAMPLE scope,
 # so the column names carry the scope prefix. Composed here the same way
-# io_burden_colname() composes them on the package side.
+# io_colname_burden_compose() composes them on the package side.
 # the name carries the aggregation, and which one is produced by
 # default depends on the class of the marker — a count is summed, a continuous
 # deviation carries the descriptor set (of which MEAN is the historical value).

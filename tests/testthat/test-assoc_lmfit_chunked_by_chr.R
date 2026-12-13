@@ -38,7 +38,7 @@ test_that("limma chunked per chr is bit-equal to monolithic (+ global eBayes)", 
   # Lazy pivot in the schema: AREA + sample cols.
   df <- data.frame(AREA = probe_ids, Y, check.names = FALSE,
                     stringsAsFactors = FALSE)
-  pivot_lazy <- SEMseeker:::io_register_frame(df)
+  pivot_lazy <- SEMseeker:::io_engine_frame_register(df)
 
   # Same design for both paths.
   design <- cbind(`(Intercept)` = 1, IV_1 = iv)

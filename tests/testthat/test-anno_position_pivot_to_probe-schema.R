@@ -59,7 +59,7 @@ test_that("sample columns extracted from raw POSITION pivot match the PROBE pivo
     stringsAsFactors = FALSE
   )
   for (s in sample_names) pivot_df[[s]] <- runif(nrow(anno))
-  pivot_lazy <- SEMseeker:::io_register_frame(pivot_df)
+  pivot_lazy <- SEMseeker:::io_engine_frame_register(pivot_df)
 
   testthat::local_mocked_bindings(
     anno_probe_annotation_build = function(tech) anno,
@@ -120,7 +120,7 @@ test_that("schema extraction from raw POSITION pivot does NOT depend on anno_pos
     S002  = c(0.6, 0.7, 0.8, 0.9, 1.0),
     stringsAsFactors = FALSE
   )
-  pivot_lazy <- SEMseeker:::io_register_frame(pivot_df)
+  pivot_lazy <- SEMseeker:::io_engine_frame_register(pivot_df)
 
   testthat::local_mocked_bindings(
     anno_probe_annotation_build = function(tech) anno,

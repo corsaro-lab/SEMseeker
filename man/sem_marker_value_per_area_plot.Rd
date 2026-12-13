@@ -83,7 +83,7 @@ and the subject the chart holds fixed is an argument.
 
 The old function could never draw anything, for reasons that compounded:
 \itemize{
-  \item it called `io_pivot_to_long_format()` with four arguments where six
+  \item it called `io_pivot_long_get()` with four arguments where six
     are required - `phenotype_column` and `sample_sheet` have no defaults and
     are used - so it stopped there, before any drawing;
   \item it read `pivot_data[, area]`, but the long frame names that column

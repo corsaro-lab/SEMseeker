@@ -87,7 +87,7 @@ assoc_multinomial_model <- function (family_test, tempDataFrame, sig.formula , t
   rownames(res) <- NULL
   if(plot)
   {
-    chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,c("FITTED_MODEL", util_condition_folder_get(samples_sql_condition)))
+    chartFolder <- io_folder_create(ssEnv$result_folderChart,c("FITTED_MODEL", util_condition_folder_get(samples_sql_condition)))
 
     if(is.null(covariates) || length(covariates)  ==  0)
       file_suffix <- ""

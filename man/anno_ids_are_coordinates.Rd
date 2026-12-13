@@ -15,7 +15,7 @@ read.}
 }
 \description{
 Coordinate input is keyed by synthetic ids "<chr>_<start>" (see
-io_coord_to_semseeker()). An underscore alone does not tell them apart from
+io_coord_semseeker_convert()). An underscore alone does not tell them apart from
 Illumina ids since the EPIC v2 suffix ("cg25324105_BC11") carries one too, so
 the whole id is matched.
 }

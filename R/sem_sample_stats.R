@@ -80,7 +80,7 @@ sem_sample_stats_build <- function() {
 .sem_sample_n_probes <- function() {
 
   pivot <- tryCatch(
-    io_read_pivot("SIGNAL", io_signal_figure(), "POSITION", "WHOLE",
+    io_pivot_read("SIGNAL", io_signal_figure_get(), "POSITION", "WHOLE",
                   aggregation = "VALUE", scope = "INSTANCE", build = FALSE),
     error = function(e) NULL)
   if (is.null(pivot))

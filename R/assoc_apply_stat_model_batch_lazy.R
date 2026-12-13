@@ -94,17 +94,17 @@ assoc_apply_stat_model_batch_lazy <- function(pivot_lazy,
 
   # 2026-06-09: apply transformation_y + universal
   # degenerate-burden filter LAZILY before materialisation. Before this
-  # change the lazy path silently skipped io_data_preparation() entirely,
+  # change the lazy path silently skipped io_data_prepare() entirely,
   # so any `transformation_y` ≠ "none" on a limma_/voom_ inference_detail
   # produced a CSV with UN-transformed values (silent bug), and rows with
   # var(Y) == 0 made it through to lmFit producing NaN t-stats. See
-  # `io_data_preparation_lazy()` for the data-engine equivalent of the
-  # R-side `io_data_preparation()` Y-side transformations + filter.
+  # `io_data_lazy_prepare()` for the data-engine equivalent of the
+  # R-side `io_data_prepare()` Y-side transformations + filter.
   # Unifying the two paths into one API is still to be done.
   schema_pre <- colnames(pivot_lazy)
   sample_cols_pre <- setdiff(schema_pre, c("AREA", "PROBE", "CHR", "START", "END",
                                             anno_array_flag_columns()))
-  pivot_lazy <- io_data_preparation_lazy(
+  pivot_lazy <- io_data_lazy_prepare(
     pivot_lazy        = pivot_lazy,
     sample_cols       = sample_cols_pre,
     transformation_y  = transformation_y,

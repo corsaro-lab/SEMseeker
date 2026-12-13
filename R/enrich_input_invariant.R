@@ -73,7 +73,7 @@ enrich_input_assert <- function(inference_details, ssEnv = NULL) {
 
   for (z in seq_len(nrow(inference_details))) {
     for (marker in markers) {
-      f <- io_inference_file_name(inference_details[z, ], marker,
+      f <- io_file_name_inference_compose(inference_details[z, ], marker,
                                   ssEnv$result_folderInference)
       if (!file.exists(f) || file.info(f)$size <= 10) next
 
@@ -87,7 +87,7 @@ enrich_input_assert <- function(inference_details, ssEnv = NULL) {
       hit <- tryCatch({
         # Every column is read as text: only SCOPE and AREA are compared, so
         # the decimal comma of the numeric columns never has to be parsed.
-        connection <- io_engine_connection()
+        connection <- io_engine_connection_get()
         nrow(DBI::dbGetQuery(connection, sprintf(
           "SELECT 1 FROM read_csv(%s, delim = ';', header = true, all_varchar = true) WHERE SCOPE = %s AND AREA = %s LIMIT 1",
           DBI::dbQuoteString(connection, f), DBI::dbQuoteString(connection, want$scope), DBI::dbQuoteString(connection, want$area))))

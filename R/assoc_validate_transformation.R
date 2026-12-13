@@ -21,7 +21,7 @@
 #' refusal has to happen before that, which means here.
 #'
 #' @section What is checked:
-#' Every value is a name [io_transform_known()] recognises, which includes the
+#' Every value is a name [io_transform_is_known()] recognises, which includes the
 #' parameterised families `pow_<n>` and `quantile_<n>`. `"factor"` is refused for
 #' a covariate and the message says what to use instead: `covariates_dummy`
 #' encodes a categorical covariate, which relabelling it as a factor does not.
@@ -39,7 +39,7 @@ assoc_validate_transformation <- function(inference_details) {
   if (is.null(inference_details) || nrow(inference_details) == 0)
     return(inference_details)
 
-  legal <- paste0(paste(io_transform_vocabulary(), collapse = ", "),
+  legal <- paste0(paste(io_transform_vocabulary_get(), collapse = ", "),
                   ", pow_<n>, quantile_<n>")
 
   refuse <- function(z, field, value, extra = "") {
@@ -57,7 +57,7 @@ assoc_validate_transformation <- function(inference_details) {
       value <- inference_details[[field]]
       if (is.null(value)) next
       value <- trimws(as.character(value[z]))
-      if (!io_transform_known(value)) refuse(z, field, value)
+      if (!io_transform_is_known(value)) refuse(z, field, value)
     }
 
     # transformation_x = "factor" asks for a categorical independent variable.
@@ -92,7 +92,7 @@ assoc_validate_transformation <- function(inference_details) {
                paste0("  \"factor\" is not one of them here: a categorical ",
                       "covariate goes in covariates_dummy, which encodes it, ",
                       "rather than being relabelled.\n"))
-      if (!io_transform_known(one)) refuse(z, "covariates_transformation", one)
+      if (!io_transform_is_known(one)) refuse(z, "covariates_transformation", one)
     }
   }
 

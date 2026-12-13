@@ -49,7 +49,7 @@ test_that("sem_deltaX_get", {
 
   # BED file names go through io_file_path_build() -> core_name_clean() which
   # uppercases sample IDs; pivot column names are derived from BED basenames
-  # via io_stream_merge_bed(). So pivot colnames are uppercase regardless of
+  # via io_bed_stream_merge(). So pivot colnames are uppercase regardless of
   # whether the pipeline went through analyze_batch.
   cleaned_sample_ids <- SEMseeker:::core_name_clean(mySampleSheet$Sample_ID)
 
@@ -70,17 +70,17 @@ test_that("sem_deltaX_get", {
     area <- as.character(key$AREA)
     subarea <- as.character(key$SUBAREA)
 
-    mutations_pivot_file_name <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS",figure,area,subarea)
+    mutations_pivot_file_name <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS",figure,area,subarea)
     if(file.exists(mutations_pivot_file_name))
       mutations_pivot <- as.data.frame(nanoparquet::read_parquet(mutations_pivot_file_name))
     else
       next
 
-    io_pivot_file_name <- SEMseeker:::io_pivot_file_name_parquet(marker,figure,area,subarea)
+    io_file_name_pivot_compose <- SEMseeker:::io_file_name_pivot_parquet_compose(marker,figure,area,subarea)
     # derived markers may not exist with sparse synthetic data
-    if(!file.exists(io_pivot_file_name))
+    if(!file.exists(io_file_name_pivot_compose))
       next
-    pivot <- as.data.frame(nanoparquet::read_parquet(io_pivot_file_name))
+    pivot <- as.data.frame(nanoparquet::read_parquet(io_file_name_pivot_compose))
 
     pivot <- pivot[,-c(1:3)]
     mutations_pivot <- mutations_pivot[,-c(1:3)]
@@ -114,7 +114,7 @@ test_that("sem_deltaX_get", {
     }
 
     # Per-sample BED presence is NOT a valid invariant for derived markers.
-    # By design (long-reads readiness) io_dump_sample_as_bed_file() skips
+    # By design (long-reads readiness) io_bed_sample_write() skips
     # writing when the per-sample data has 0 rows — DELTAS/DELTAR/LESIONS
     # can legitimately be empty for a given (sample, figure) even when
     # MUTATIONS is not. Pivot-level expectations above are authoritative.

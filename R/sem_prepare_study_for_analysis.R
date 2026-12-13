@@ -37,7 +37,7 @@ sem_prepare_study_for_analysis <- function(inference_detail, study_summary, fami
   }
 
   # transform independent variable as factor for dichotomous families.
-  # The order comes from the same helper io_data_preparation() uses: the two
+  # The order comes from the same helper io_data_prepare() uses: the two
   # places convert on DIFFERENT family lists - kruskal.test is factored there and
   # not here - so an order imposed in one of them alone would disagree with the
   # other for every family the two lists do not share.

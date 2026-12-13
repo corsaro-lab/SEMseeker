@@ -64,7 +64,7 @@ diagnostic_performance <-
     for (a in seq_along(markers))
     {
       # a <- 2
-      dest_path <- io_dir_check_and_create(ssEnv$result_folderEuristic, samples_sql_selection)
+      dest_path <- io_folder_create(ssEnv$result_folderEuristic, samples_sql_selection)
       fileNameResults <- io_file_path_build(baseFolder =  dest_path,detailsFilename =  c( as.character(markers[a]),independent_variable, "sensitivity_specificity_analisys"),extension = "csv")
       fileNameResultsTemp <- io_file_path_build(baseFolder =  dest_path,detailsFilename =  c( as.character(markers[a]),independent_variable,"sensitivity_specificity_analisys","tmp"),extension = "csv")
 
@@ -100,7 +100,7 @@ diagnostic_performance <-
                                                    default  = TRUE,
                                                    scope    = "INSTANCE",
                                                    area     = key$AREA)[1]
-          fname <- io_pivot_file_name_parquet(key$MARKER, key$FIGURE, key$AREA,
+          fname <- io_file_name_pivot_parquet_compose(key$MARKER, key$FIGURE, key$AREA,
                                               key$SUBAREA,
                                               aggregation = aggregation,
                                               scope = "INSTANCE")
@@ -111,14 +111,14 @@ diagnostic_performance <-
               " Starting to read pivot:",
               fname,
               ".")
-            # pivot <- readr::read_delim(io_pivot_file_name,
+            # pivot <- readr::read_delim(io_file_name_pivot_compose,
             #   col_types = readr::cols(
             #     .default = readr::col_double(),
             #     AREA = readr::col_character(),
             #   ),
             #   show_col_types=FALSE, progress=FALSE)
             # read via unified dispatcher.
-            ss_pivot_lazy <- io_read_pivot(key$MARKER, key$FIGURE, key$AREA, key$SUBAREA)
+            ss_pivot_lazy <- io_pivot_read(key$MARKER, key$FIGURE, key$AREA, key$SUBAREA)
             tempDataFrame <- as.data.frame(dplyr::collect(ss_pivot_lazy))
             row.names(tempDataFrame) <- tempDataFrame$AREA
             if (length(areas_selection) > 0)

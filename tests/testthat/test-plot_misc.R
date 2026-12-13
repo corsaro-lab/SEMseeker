@@ -74,7 +74,7 @@ test_that(".plot_comparison_pvalue_label returns NA for an unsupported family", 
 test_that(".assoc_volcano_marker_from_name reads the marker off the leading token", {
   f <- SEMseeker:::.assoc_volcano_marker_from_name
 
-  # The shape io_inference_file_name() writes: marker, independent variable,
+  # The shape io_file_name_inference_compose() writes: marker, independent variable,
   # transformation, family.
   expect_equal(f("MUTATIONS_AGE_GAUSSIAN.csv"), "MUTATIONS")
   expect_equal(f("DELTAS_TCDD_MOTHER_SCALE_WILCOXON.csv"), "DELTAS")

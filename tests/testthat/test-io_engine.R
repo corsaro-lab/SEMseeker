@@ -37,7 +37,7 @@ engine_session <- function(...) {
 test_that("the memory limit and the threads asked for are the ones in force", {
   ssEnv <- engine_session(memory_limit = "1GiB")
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
-  connection <- SEMseeker:::io_engine_connection()
+  connection <- SEMseeker:::io_engine_connection_get()
 
   expect_identical(engine_setting(connection, "memory_limit"), "1.0 GiB")
   expect_identical(as.integer(engine_setting(connection, "threads")), as.integer(ssEnv$parallel$nCore))
@@ -46,7 +46,7 @@ test_that("the memory limit and the threads asked for are the ones in force", {
 test_that("the default limit is half of the physical memory, read by DuckDB on every system", {
   engine_session()
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
-  connection <- SEMseeker:::io_engine_connection()
+  connection <- SEMseeker:::io_engine_connection_get()
 
   # DuckDB's own default is 80% of the physical memory it detects, so a plain
   # connection gives the denominator without any code specific to one system.
@@ -68,7 +68,7 @@ test_that("the default limit is half of the physical memory, read by DuckDB on e
 test_that("a limit passed to dbConnect(config = ) is not applied, so the check above would catch it", {
   # Seeded defect: the way of opening the connection that the benchmark first
   # used. If DuckDB honoured config here this test would fail, and the reading
-  # back in io_engine_connection() could be simplified.
+  # back in io_engine_connection_get() could be simplified.
   wrong_connection <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE), config = list(memory_limit = "1GiB"))
   on.exit(DBI::dbDisconnect(wrong_connection, shutdown = TRUE), add = TRUE)
 
@@ -78,7 +78,7 @@ test_that("a limit passed to dbConnect(config = ) is not applied, so the check a
 test_that("the spill directory lives inside the session temporary folder", {
   ssEnv <- engine_session()
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
-  connection <- SEMseeker:::io_engine_connection()
+  connection <- SEMseeker:::io_engine_connection_get()
 
   spill_directory <- normalizePath(engine_setting(connection, "temp_directory"), mustWork = FALSE)
   session_temp <- normalizePath(ssEnv$temp_folder, mustWork = FALSE)
@@ -100,7 +100,7 @@ test_that("a data frame written to parquet and read back by a third reader is un
   parquet_file <- tempfile(fileext = ".parquet")
   on.exit(unlink(parquet_file), add = TRUE)
 
-  SEMseeker:::io_sink_parquet(SEMseeker:::io_register_frame(original), parquet_file)
+  SEMseeker:::io_engine_parquet_sink(SEMseeker:::io_engine_frame_register(original), parquet_file)
   # nanoparquet is neither the engine that wrote the file nor polars, which the
   # migration removes: the comparison does not depend on the code under test.
   read_back <- as.data.frame(nanoparquet::read_parquet(parquet_file))
@@ -119,29 +119,29 @@ test_that("a parquet file is scanned lazily and collected unchanged", {
   on.exit(unlink(parquet_file), add = TRUE)
   nanoparquet::write_parquet(original, parquet_file)
 
-  scanned <- SEMseeker:::io_scan_parquet(parquet_file)
+  scanned <- SEMseeker:::io_engine_parquet_scan(parquet_file)
   expect_s3_class(scanned, "tbl_lazy")
   expect_identical(as.data.frame(dplyr::collect(scanned)), original)
 })
 
 test_that("closing twice is not an error, and a closed engine opens again", {
   engine_session()
-  first_connection <- SEMseeker:::io_engine_connection()
+  first_connection <- SEMseeker:::io_engine_connection_get()
 
   SEMseeker:::core_env_close()
   expect_false(DBI::dbIsValid(first_connection))
-  expect_silent(SEMseeker:::io_engine_disconnect())
+  expect_silent(SEMseeker:::io_engine_connection_close())
 
   engine_session()
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
-  second_connection <- SEMseeker:::io_engine_connection()
+  second_connection <- SEMseeker:::io_engine_connection_get()
   expect_true(DBI::dbIsValid(second_connection))
 })
 
 test_that("another process gets its own connection, with its share of the limit and one thread", {
   ssEnv <- engine_session(memory_limit = "1GiB")
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
-  parent_connection <- SEMseeker:::io_engine_connection()
+  parent_connection <- SEMseeker:::io_engine_connection_get()
   # Once the cache points at the simulated worker, nothing closes the parent's.
   on.exit(if (DBI::dbIsValid(parent_connection)) DBI::dbDisconnect(parent_connection, shutdown = TRUE), add = TRUE)
 
@@ -152,7 +152,7 @@ test_that("another process gets its own connection, with its share of the limit 
   assign("engine_process_id", -1L, envir = SEMseeker:::.pkgglobalenv)
   ssEnv$main_process_id <- -1L
   SEMseeker:::core_env_update(ssEnv)
-  worker_connection <- SEMseeker:::io_engine_connection()
+  worker_connection <- SEMseeker:::io_engine_connection_get()
 
   expect_false(identical(worker_connection, parent_connection))
   expect_identical(as.integer(engine_setting(worker_connection, "threads")), 1L)
@@ -168,8 +168,8 @@ test_that("the engine writes nothing in the home directory", {
 
   parquet_file <- tempfile(fileext = ".parquet")
   on.exit(unlink(parquet_file), add = TRUE)
-  SEMseeker:::io_sink_parquet(SEMseeker:::io_register_frame(data.frame(VALUE = 1:3)), parquet_file)
-  dplyr::collect(SEMseeker:::io_scan_parquet(parquet_file))
+  SEMseeker:::io_engine_parquet_sink(SEMseeker:::io_engine_frame_register(data.frame(VALUE = 1:3)), parquet_file)
+  dplyr::collect(SEMseeker:::io_engine_parquet_scan(parquet_file))
 
   expect_false(dir.exists(file.path(fake_home, ".duckdb")))
 })
@@ -190,7 +190,7 @@ test_that("a CSV written by write.csv2 reads back as read.csv2 reads it", {
   on.exit(unlink(csv_file), add = TRUE)
   utils::write.csv2(written, csv_file, row.names = FALSE)
 
-  read_back <- SEMseeker:::io_read_csv2_frame(csv_file)
+  read_back <- SEMseeker:::io_engine_csv2_read(csv_file)
   expect_equal(read_back, utils::read.csv2(csv_file, stringsAsFactors = FALSE), ignore_attr = TRUE)
   expect_equal(read_back$PVALUE[4], 2.52861832797769e-304)
 })

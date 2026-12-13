@@ -12,10 +12,10 @@
 }
 
 .write_probe_pivot_s <- function(figure, probes, ...) {
-  path <- SEMseeker:::io_pivot_file_name_parquet("DELTAS", figure,
+  path <- SEMseeker:::io_file_name_pivot_parquet_compose("DELTAS", figure,
                                                "PROBE", "WHOLE")
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::io_write_frame_parquet(data.frame(AREA = probes, ..., stringsAsFactors = FALSE)
+  SEMseeker:::io_engine_frame_parquet_write(data.frame(AREA = probes, ..., stringsAsFactors = FALSE)
                        , path)
   path
 }

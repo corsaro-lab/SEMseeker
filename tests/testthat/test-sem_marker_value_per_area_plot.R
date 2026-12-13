@@ -72,12 +72,12 @@ test_that("the file name carries the coordinates, so two markers cannot collide"
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
-  orig <- SEMseeker:::io_pivot_to_long_format
-  unlockBinding("io_pivot_to_long_format", asNamespace("SEMseeker"))
-  assign("io_pivot_to_long_format", function(...) .long(), envir = asNamespace("SEMseeker"))
+  orig <- SEMseeker:::io_pivot_long_get
+  unlockBinding("io_pivot_long_get", asNamespace("SEMseeker"))
+  assign("io_pivot_long_get", function(...) .long(), envir = asNamespace("SEMseeker"))
   on.exit({
-    assign("io_pivot_to_long_format", orig, envir = asNamespace("SEMseeker"))
-    lockBinding("io_pivot_to_long_format", asNamespace("SEMseeker"))
+    assign("io_pivot_long_get", orig, envir = asNamespace("SEMseeker"))
+    lockBinding("io_pivot_long_get", asNamespace("SEMseeker"))
   }, add = TRUE)
 
   a <- SEMseeker:::sem_marker_value_per_area_plot("MUTATIONS", "HYPER", "GENE",
@@ -95,12 +95,12 @@ test_that("nothing to draw is a warning and a NULL, not an empty chart", {
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
-  orig <- SEMseeker:::io_pivot_to_long_format
-  unlockBinding("io_pivot_to_long_format", asNamespace("SEMseeker"))
-  assign("io_pivot_to_long_format", function(...) .long()[0, ], envir = asNamespace("SEMseeker"))
+  orig <- SEMseeker:::io_pivot_long_get
+  unlockBinding("io_pivot_long_get", asNamespace("SEMseeker"))
+  assign("io_pivot_long_get", function(...) .long()[0, ], envir = asNamespace("SEMseeker"))
   on.exit({
-    assign("io_pivot_to_long_format", orig, envir = asNamespace("SEMseeker"))
-    lockBinding("io_pivot_to_long_format", asNamespace("SEMseeker"))
+    assign("io_pivot_long_get", orig, envir = asNamespace("SEMseeker"))
+    lockBinding("io_pivot_long_get", asNamespace("SEMseeker"))
   }, add = TRUE)
 
   out <- SEMseeker:::sem_marker_value_per_area_plot("MUTATIONS", "HYPER", "GENE",
@@ -110,7 +110,7 @@ test_that("nothing to draw is a warning and a NULL, not an empty chart", {
 
 # ---------------------------------------------------------------------------
 # End to end, through the REAL reader. The tests above stub
-# io_pivot_to_long_format(), which is what let its defects through: the chart
+# io_pivot_long_get(), which is what let its defects through: the chart
 # was repaired while the only path to a real pivot stayed broken. This one
 # writes a parquet pivot and asserts on the file that comes out.
 # ---------------------------------------------------------------------------
@@ -125,11 +125,11 @@ test_that("the chart is drawn from a real pivot on disk", {
   on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
-  pivot_path <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS", "HYPER",
+  pivot_path <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS", "HYPER",
                                                       "GENE", "WHOLE",
                                                       aggregation = "SUM")
   dir.create(dirname(pivot_path), recursive = TRUE, showWarnings = FALSE)
-  SEMseeker:::io_write_frame_parquet(data.frame(AREA = c("BRCA1", "TP53"),
+  SEMseeker:::io_engine_frame_parquet_write(data.frame(AREA = c("BRCA1", "TP53"),
                                   CASE_1 = c(3, -2), REF_1 = c(0, 1),
                                   stringsAsFactors = FALSE)
                        , pivot_path)

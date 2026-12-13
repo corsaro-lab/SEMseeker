@@ -46,7 +46,7 @@ plot_box_plot <- function (dataFrameToPlot, independent_variable,dependent_varia
   figure <- as.character(key$FIGURE)
 
   ssEnv <- core_env_get()
-  chartFolder <- io_dir_check_and_create(ssEnv$result_folderChart,c("COMPARISON",util_condition_folder_get(samples_sql_condition)))
+  chartFolder <- io_folder_create(ssEnv$result_folderChart,c("COMPARISON",util_condition_folder_get(samples_sql_condition)))
   filename  <-  io_file_path_build(chartFolder,toupper(c("BOX_PLOT",family_test,as.character(transformation_y), independent_variable,"Vs", dependent_variable,area, subarea, marker, figure)),ssEnv$plot_format)
   if(!file.exists(filename))
   {

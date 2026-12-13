@@ -54,22 +54,22 @@ test_that("annotations", {
     area <- key$AREA
     subarea <- key$SUBAREA
 
-    mutations_pivot_file_name_parquet <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS",figure,area,subarea)
+    mutations_pivot_file_name_parquet <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS",figure,area,subarea)
     if(file.exists(mutations_pivot_file_name_parquet))
-      mutations_pivot <- SEMseeker:::io_read_parquet_frame(mutations_pivot_file_name_parquet)|> as.data.frame()
+      mutations_pivot <- SEMseeker:::io_engine_parquet_read(mutations_pivot_file_name_parquet)|> as.data.frame()
     else
       next
 
-    mutations_position_pivot_file_name_parquet <- SEMseeker:::io_pivot_file_name_parquet("MUTATIONS",figure,"POSITION","")
+    mutations_position_pivot_file_name_parquet <- SEMseeker:::io_file_name_pivot_parquet_compose("MUTATIONS",figure,"POSITION","")
     if(file.exists(mutations_position_pivot_file_name_parquet))
-      mutations_position_pivot <- SEMseeker:::io_read_parquet_frame(mutations_position_pivot_file_name_parquet)|> as.data.frame()
+      mutations_position_pivot <- SEMseeker:::io_engine_parquet_read(mutations_position_pivot_file_name_parquet)|> as.data.frame()
     else
       next
 
-    io_pivot_file_name_parquet <- SEMseeker:::io_pivot_file_name_parquet(marker,figure,area,subarea)
-    testthat::expect_true(file.exists(io_pivot_file_name_parquet))
-    if(file.exists(io_pivot_file_name_parquet))
-      pivot <- SEMseeker:::io_read_parquet_frame(io_pivot_file_name_parquet)|> as.data.frame()
+    io_file_name_pivot_parquet_compose <- SEMseeker:::io_file_name_pivot_parquet_compose(marker,figure,area,subarea)
+    testthat::expect_true(file.exists(io_file_name_pivot_parquet_compose))
+    if(file.exists(io_file_name_pivot_parquet_compose))
+      pivot <- SEMseeker:::io_engine_parquet_read(io_file_name_pivot_parquet_compose)|> as.data.frame()
     else
       pivot <- NULL
 

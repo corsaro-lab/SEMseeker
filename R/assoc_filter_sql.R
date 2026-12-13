@@ -78,7 +78,7 @@ assoc_filter_sql <- function(sql_conditions, data_frame)
 #' @noRd
 assoc_filter_sql_run <- function(sql_condition, data_frame)
 {
-  connection <- io_engine_connection()
+  connection <- io_engine_connection_get()
   view_name <- paste0("filter_", gsub("[^A-Za-z0-9]", "", basename(tempfile(""))))
   ordinal_column <- paste0(view_name, "_row")
 

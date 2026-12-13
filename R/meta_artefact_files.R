@@ -66,7 +66,7 @@ meta_artefact_files <- function(studies, keys, inference_detail,
     if (artefact == "inference") {
       # Per marker: the class coordinates are columns inside the file.
       for (marker in unique(as.character(keys$MARKER))) {
-        path <- io_inference_file_name(inference_detail, marker,
+        path <- io_file_name_inference_compose(inference_detail, marker,
                                        file.path(folder, "Inference"),
                                        skip_dir_create = TRUE)
         rows[[length(rows) + 1]] <- data.frame(
@@ -78,7 +78,7 @@ meta_artefact_files <- function(studies, keys, inference_detail,
       # Per class: the coordinates are in the file name, so one file each. Both
       # the folder and the name come from the helpers the writers use, hung off
       # this study's enrichment folder rather than the current session's.
-      base <- io_enrichment_folder(inference_detail, enrichment_package,
+      base <- io_folder_enrichment_get(inference_detail, enrichment_package,
                                    base = file.path(folder, "Enrichment"),
                                    skip_dir_create = TRUE)
       for (k in seq_len(nrow(keys))) {

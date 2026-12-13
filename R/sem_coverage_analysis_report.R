@@ -36,7 +36,7 @@ sem_coverage_analysis_report <- function (signal_data, result_folder, maxResourc
 {
 
   ssEnv <- core_env_init( result_folder =  result_folder, maxResources =  maxResources, ...)
-  # signal_data_path <- io_pivot_file_name_parquet("SIGNAL", io_signal_figure(),"PROBE","WHOLE")
+  # signal_data_path <- io_file_name_pivot_parquet_compose("SIGNAL", io_signal_figure_get(),"PROBE","WHOLE")
   # if (!file.exists(signal_data_path))
   # {
   #   core_log_event_write("ERROR:  ", format(Sys.time(), "%a %b %d %X %Y"), " Signal data is missing")

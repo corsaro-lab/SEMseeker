@@ -35,7 +35,7 @@ test_that("resuming a ctdR result rewrites it with phenotype flags and BH p-valu
   result_paths <- vapply(seq_len(nrow(keys)), function(i) {
     result_name <- SEMseeker:::enrich_phenotype_analysis_name(inference_detail, keys[i, ], prefix = "", suffix = "without_signal_",
                                                                "PVALUE_ADJ_ALL_BH", ssEnv$alpha, TRUE)
-    SEMseeker:::io_file_path_build(SEMseeker:::io_enrichment_folder(inference_detail, "ctdR"), result_name, "csv")
+    SEMseeker:::io_file_path_build(SEMseeker:::io_folder_enrichment_get(inference_detail, "ctdR"), result_name, "csv")
   }, character(1))
   for (result_path in result_paths) {
     dir.create(dirname(result_path), recursive = TRUE, showWarnings = FALSE)
