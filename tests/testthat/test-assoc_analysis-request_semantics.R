@@ -252,11 +252,11 @@ test_that("the enrichment input invariant is declared once, not five times", {
   # stated the invariant and nothing enforced it: a sixth backend asking for
   # ISLAND would have been served, because assoc_results_get() accepts any
   # region class: the cross-study overlaps iterate over all of them.
-  want <- SEMseeker:::enrich_input_invariant()
+  want <- SEMseeker:::enrich_input_invariant_get()
   expect_equal(want$scope, "INSTANCE")
   expect_equal(want$area,  "GENE")
 
-  backends <- c("enrich_ctdR", "enrich_PathfindR", "enrich_phenotype_phenolyzer",
+  backends <- c("enrich_ctdR", "enrich_pathfindR", "enrich_phenolyzer",
                 "enrich_STRINGdb", "enrich_WebGestalt")
   for (b in backends) {
     f <- system.file(paste0("../R/", b, ".R"), package = "SEMseeker")
@@ -267,7 +267,7 @@ test_that("the enrichment input invariant is declared once, not five times", {
                  info = paste(b, "still writes the region class out by hand"))
     expect_false(grepl('scope\\s*=\\s*"INSTANCE"', src),
                  info = paste(b, "still writes the scope out by hand"))
-    expect_true(grepl("enrich_input_invariant\\(\\)", src),
+    expect_true(grepl("enrich_input_invariant_get\\(\\)", src),
                 info = paste(b, "does not read the declared invariant"))
   }
 })

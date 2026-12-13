@@ -9,8 +9,8 @@
 #   util_label_format()                     underscore->space display labels
 #   util_order_match_check()                 same-order equality of two vectors
 #   util_order_match_rownames_check()     same-rowname-order of two frames
-#   enrich_find_unique_gene_sets()          per-group unique set-difference
-#   enrich_wrap_it()                        fixed-width string wrapping
+#   enrich_gene_sets_unique_find()          per-group unique set-difference
+#   enrich_label_wrap()                        fixed-width string wrapping
 #   .core_blas_info_get()                       BLAS flavour introspection
 #   .core_blas_single_thread_warn()         one-shot BLAS warning (no-op log)
 #   .anno_detect_tech_from_anno()           array detection by probe overlap
@@ -62,33 +62,33 @@ test_that("util_order_match_rownames_check compares rowname order", {
 })
 
 # ---------------------------------------------------------------------------
-# enrich_find_unique_gene_sets
+# enrich_gene_sets_unique_find
 # ---------------------------------------------------------------------------
 
-test_that("enrich_find_unique_gene_sets keeps only per-group unique members", {
-  res <- SEMseeker:::enrich_find_unique_gene_sets(
+test_that("enrich_gene_sets_unique_find keeps only per-group unique members", {
+  res <- SEMseeker:::enrich_gene_sets_unique_find(
     list(A = c("g1", "g2", "g3"), B = c("g3", "g4"), C = c("g5")))
   expect_equal(sort(res$A), c("g1", "g2"))
   expect_equal(res$B, "g4")
   expect_equal(res$C, "g5")
 })
 
-test_that("enrich_find_unique_gene_sets drops groups with no unique members", {
-  res <- SEMseeker:::enrich_find_unique_gene_sets(
+test_that("enrich_gene_sets_unique_find drops groups with no unique members", {
+  res <- SEMseeker:::enrich_gene_sets_unique_find(
     list(A = c("g1"), B = c("g1")))
   expect_length(res, 0)
 })
 
 # ---------------------------------------------------------------------------
-# enrich_wrap_it
+# enrich_label_wrap
 # ---------------------------------------------------------------------------
 
-test_that("enrich_wrap_it wraps long strings and leaves short ones intact", {
-  expect_equal(SEMseeker:::enrich_wrap_it("hello", 20), "hello")           # fits
-  wrapped <- SEMseeker:::enrich_wrap_it("aaaa bbbb cccc dddd", 9)
+test_that("enrich_label_wrap wraps long strings and leaves short ones intact", {
+  expect_equal(SEMseeker:::enrich_label_wrap("hello", 20), "hello")           # fits
+  wrapped <- SEMseeker:::enrich_label_wrap("aaaa bbbb cccc dddd", 9)
   expect_match(wrapped, "\n")                                              # broke into lines
-  expect_equal(length(SEMseeker:::enrich_wrap_it(c("a", "b"), 5)), 2L)     # length preserved
-  expect_null(names(SEMseeker:::enrich_wrap_it(c("a", "b"), 5)))           # USE.NAMES = FALSE
+  expect_equal(length(SEMseeker:::enrich_label_wrap(c("a", "b"), 5)), 2L)     # length preserved
+  expect_null(names(SEMseeker:::enrich_label_wrap(c("a", "b"), 5)))           # USE.NAMES = FALSE
 })
 
 # ---------------------------------------------------------------------------

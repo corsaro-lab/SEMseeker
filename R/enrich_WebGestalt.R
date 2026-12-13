@@ -1,4 +1,4 @@
-enrich_WebGestalt <- function(study,
+enrich_WebGestalt_run <- function(study,
   types=c("BP","MF"),  enrich_methods = c("ORA"),
   adjust_per_area = FALSE, adjust_globally = FALSE,adjustment_method = "BH", pvalue_column="PVALUE_ADJ_ALL_BH",
   inference_detail,significance)
@@ -7,7 +7,7 @@ enrich_WebGestalt <- function(study,
   # what an enrichment can be about is declared once, not written
   # out again here. A pathway is a set of genes, so the input is one row
   # per gene (SCOPE = INSTANCE) of the GENE region class.
-  .enrich_in <- enrich_input_invariant()
+  .enrich_in <- enrich_input_invariant_get()
 
   #
   # start_fresh <- FALSE
@@ -39,7 +39,7 @@ enrich_WebGestalt <- function(study,
       type <- types[t]
       for ( em in seq_along(enrich_methods))
       {
-        projectName <- enrich_phenotype_analysis_name( inference_detail = inference_detail,key = keys[i,], prefix="",suffix=""  ,
+        projectName <- enrich_analysis_name_compose( inference_detail = inference_detail,key = keys[i,], prefix="",suffix=""  ,
           pvalue_column=pvalue_column, as.numeric(ssEnv$alpha), significance)
         filenameResult <- io_file_path_build(path,projectName,"csv")
         # if(file.exists(filenameResult))
@@ -104,7 +104,7 @@ enrich_WebGestalt <- function(study,
         core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Number of genes in the gene set: ",nrow(gene_set), " key: ", keys[i,])
         if (nrow(gene_set)==0)
           next
-        projectName <- enrich_phenotype_analysis_name( inference_detail = inference_detail,key = keys[i,], prefix="",suffix= paste(type,enrich_method, sep="_") , pvalue_column=pvalue_column, as.numeric(ssEnv$alpha), significance)
+        projectName <- enrich_analysis_name_compose( inference_detail = inference_detail,key = keys[i,], prefix="",suffix= paste(type,enrich_method, sep="_") , pvalue_column=pvalue_column, as.numeric(ssEnv$alpha), significance)
 
         # entrez <- AnnotationDbi::mapIds(org.Hs.eg.db::org.Hs.eg.db, keys = as.vector(gene_set$AREA_OF_TEST),column = "ENTREZID", keytype = "SYMBOL")
         # entrez <- unique(entrez)
@@ -223,7 +223,7 @@ enrich_WebGestalt <- function(study,
 
     if(exists("enrichResultFinal"))
     {
-      projectName <- enrich_phenotype_analysis_name( inference_detail = inference_detail,key = keys[i,], prefix="",suffix=""  , pvalue_column=pvalue_column, as.numeric(ssEnv$alpha), significance)
+      projectName <- enrich_analysis_name_compose( inference_detail = inference_detail,key = keys[i,], prefix="",suffix=""  , pvalue_column=pvalue_column, as.numeric(ssEnv$alpha), significance)
       filenameResult <- io_file_path_build(path,projectName,"csv")
       enrich_result_save(enrichResultFinal, filenameResult, "WebGestalt", study = study)
       rm(enrichResultFinal)

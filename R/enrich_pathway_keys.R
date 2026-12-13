@@ -24,8 +24,8 @@
 #' @noRd
 enrich_pathway_keys_build <- function(epimutation_direction, gene_region, ssEnv) {
 
-  figures <- util_epimutation_direction_expand(epimutation_direction)
-  windows <- util_gene_region_expand(gene_region)
+  figures <- enrich_hypothesis_direction_expand(epimutation_direction)
+  windows <- enrich_hypothesis_gene_region_expand(gene_region)
 
   registry <- ssEnv$keys_areas_subareas_markers_figures
   if (is.null(registry) || nrow(registry) == 0)
@@ -81,23 +81,4 @@ enrich_pathway_keys_build <- function(epimutation_direction, gene_region, ssEnv)
 
   ssEnv$keys_for_pathway <- keys
   ssEnv
-}
-
-#' The hypothesis this run was given, or a refusal that says how to give one
-#'
-#' @keywords internal
-#' @noRd
-enrich_hypothesis_get <- function(ssEnv = NULL) {
-
-  if (is.null(ssEnv))
-    ssEnv <- core_env_get()
-
-  hypothesis <- ssEnv$enrichment_hypothesis
-  if (is.null(hypothesis))
-    stop("this session carries no enrichment hypothesis. An enrichment is not ",
-         "one analysis but a family of them, and which one you ran is decided ",
-         "by `epimutation_direction` and `gene_region`. Enter through a ",
-         "function that asks for both.", call. = FALSE)
-
-  hypothesis
 }

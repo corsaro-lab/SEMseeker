@@ -1,3 +1,159 @@
+# The pseudo-chromosome the enriched terms are laid out on. A name rather than a
+# literal in three places, because it has to be the same string in the cytoband
+# and in the links or the links land on a sector that does not exist.
+.ENRICH_CIRCOS_TERM_SECTOR <- "term"
+
+#' Circos plot of an enrichment result: the genes of each term, and where they sit
+#'
+#' Draws one circular plot per key of the study: the genome as an ideogram, the
+#' genes an enrichment implicated as labels around it, the enriched terms laid
+#' out on a pseudo-chromosome, and a link from each gene to the term it belongs
+#' to. Which enrichment is read is a parameter, the way it is for
+#' [enrichment_analysis()], so one door covers every enricher whose report
+#' declares where its genes are.
+#'
+#' @section What this replaces, and why one door and not two:
+#' Through 0.99.6 the circos drawing existed twice.
+#' `enrich_pathfindR_circlize()` read a pathfindR report, built the gene-to-term
+#' pairs and drew; `plot_area_plot_circlize()` held the same thirteen drawing
+#' lines and nothing else - it was an extraction of that drawing left half done,
+#' and the frame it drew its links from, `results`, was never assigned and was
+#' never a parameter, so it raised `object 'results' not found` on the line that
+#' chose the link colours. There was no second chart, only a second copy of one.
+#'
+#' Both also drew the ideogram of the wrong genome whenever a study was not
+#' hg19: they called `circlize::read.cytoband()` with no species, and the
+#' session has recorded `genome_build` all along.
+#'
+#' @section The enricher is dispatched through the rules table:
+#' `ssEnv$key_enrichment_format` already says, per enricher, which column of its
+#' report holds the identifier, the description, the adjusted p-value and the
+#' enrichment. It did not say which column holds the **genes**, which is the one
+#' thing a circos needs, because nothing in the package had ever read a gene
+#' list out of any report except pathfindR's. The table now carries
+#' `column_of_genes`, `+`-separated when an enricher splits its genes across
+#' more than one column, as pathfindR does with `Up_regulated` and
+#' `Down_regulated`.
+#'
+#' Six of the seven enrichers have that field empty, and this function
+#' **refuses** them by name rather than drawing an empty circle. Filling one in
+#' is a single table entry, and it should be filled by someone looking at that
+#' enricher's report rather than guessed from its documentation: a chart drawn
+#' from a column that does not exist is a chart of nothing, and an empty circos
+#' looks exactly like a study with no enrichment.
+#'
+#' @param enricher character. The enricher to read, as its `label` appears in
+#'   `ssEnv$key_enrichment_format`, e.g. `"pathfindR"`.
+#' @param inference_details data.frame. One row per request, the same shape
+#'   [association_analysis()] takes. One chart is drawn per row and per key.
+#' @param terms_selection character vector of term identifiers to keep, or
+#'   `NULL` for all of them. A whole-genome circos of every enriched term is
+#'   unreadable, so naming the terms is the normal case rather than the
+#'   exception.
+#' @param statistic_parameter character. As in the enrichment run that produced
+#'   the report, because it is part of the name of the file to read.
+#' @param pvalue_column character. Likewise.
+#' @param significance logical. Likewise.
+#' @param overwrite logical. Redraw when the file exists.
+#' @param result_folder character. The folder a previous `semseeker()` run
+#'   wrote, to reopen its results in a new R session; the chart is written
+#'   under its `Chart/` folder. `NULL` (the default) uses the session already
+#'   open, as right after `semseeker()`. A folder without
+#'   `Log/session_info.rds` is refused.
+#'
+#' @return Invisibly a character vector of the files written, which is empty
+#'   when no report of that enricher was found.
+#'
+#' @examples
+#' # The chart reads an enrichment report, so it needs a result folder where an
+#' # enrichment has already run. Its first argument is the enricher, named as
+#' # the rules table names it:
+#' inference_details <- data.frame(
+#'   independent_variable = "Sample_Group",
+#'   family_test          = "wilcoxon",
+#'   transformation_y     = "none",
+#'   aggregation          = "MEAN",
+#'   scope                = "INSTANCE"
+#' )
+#' \dontrun{
+#' enrich_circos_plot(
+#'   enricher          = "pathfindR",
+#'   inference_details = inference_details,
+#'   terms_selection   = c("hsa04110", "hsa04151")
+#' )
+#' }
+#' @export
+enrich_circos_plot <- function(enricher, inference_details,
+                               terms_selection = NULL,
+                               statistic_parameter = "",
+                               pvalue_column = "PVALUE_ADJ_ALL_BH",
+                               significance = TRUE,
+                               overwrite = FALSE,
+                               result_folder = NULL) {
+
+  if (core_result_folder_open(result_folder))
+    on.exit(core_env_close(), add = TRUE)
+  ssEnv <- core_env_get()
+  rules <- .enrich_rules_get(enricher, ssEnv)
+  # Checked here, before any file is read: an enricher whose genes are not
+  # declared cannot produce a link, and the refusal belongs at the door.
+  .enrich_rules_gene_columns_get(rules, ssEnv)
+
+  keys <- unique(ssEnv$keys_for_pathway)
+  written <- character(0)
+
+  for (request_index in seq_len(nrow(inference_details))) {
+    inference_detail <- inference_details[request_index, ]
+
+    for (key_index in seq_len(nrow(keys))) {
+      key <- keys[key_index, ]
+      suffix <- if (identical(statistic_parameter, "")) "without_signal_" else ""
+      analysis_name <- enrich_analysis_name_compose(
+        inference_detail, key, prefix = "", suffix = suffix,
+        pvalue_column, ssEnv$alpha, significance)
+
+      report_path <- io_file_path_build(
+        io_folder_enrichment_get(inference_detail, enricher), analysis_name, "csv")
+      if (!file.exists(report_path))
+        next
+
+      chart_folder <- io_folder_create(ssEnv$result_folderChart,
+                                              c("CIRCOS", enricher))
+      chart_path <- io_file_path_build(chart_folder, analysis_name,
+                                       ssEnv$plot_format)
+      if (file.exists(chart_path) && !overwrite) {
+        core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
+                  " chart already exists, skipped: ", chart_path)
+        written <- c(written, chart_path)
+        next
+      }
+
+      report <- utils::read.csv2(report_path, header = TRUE,
+                                 stringsAsFactors = FALSE)
+      circos_data <- .enrich_circos_data_build(report, rules, terms_selection,
+                                               ssEnv$tech)
+      if (is.null(circos_data)) {
+        core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
+                  " no gene-to-term pair survived for ", enricher, " / ",
+                  analysis_name, ": nothing drawn.")
+        next
+      }
+
+      .plot_circos_build(
+        labels = circos_data$labels,
+        links_from = circos_data$links_from,
+        links_to = circos_data$links_to,
+        genome_build = ssEnv$genome_build,
+        plot_path = chart_path, plot_format = ssEnv$plot_format,
+        resolution_ppi = ssEnv$plot_resolution_ppi,
+        extra_sector = .ENRICH_CIRCOS_TERM_SECTOR)
+      written <- c(written, chart_path)
+    }
+  }
+
+  invisible(written)
+}
+
 #' Gene-to-term pairs out of an enrichment report
 #'
 #' Reads the columns the rules row names and returns one row per (term, gene)
@@ -164,114 +320,14 @@
   if (is.null(pairs))
     return(NULL)
 
-  pairs$GENE <- .enrich_official_symbols(pairs$GENE)
+  pairs$GENE <- .enrich_gene_symbols_official_get(pairs$GENE)
   pairs <- unique(pairs[!is.na(pairs$GENE), , drop = FALSE])
   if (nrow(pairs) == 0L)
     return(NULL)
 
-  coordinates <- .enrich_gene_coordinates(unique(pairs$GENE), tech)
+  coordinates <- .enrich_gene_coordinates_get(unique(pairs$GENE), tech)
   if (is.null(coordinates))
     return(NULL)
 
   .enrich_circos_layout_build(pairs, coordinates, sector_name, sector_width)
-}
-
-#' Aliases to official symbols
-#'
-#' An enrichment report names genes however its source named them, and the probe
-#' annotation names them officially. Without this step a gene whose report entry
-#' is an alias has no coordinates and silently loses its link, which looks like a
-#' gene the array does not cover.
-#'
-#' When the annotation packages are not installed the names are returned
-#' unchanged rather than the chart refusing: the aliases are a minority, the
-#' packages are suggested, and a chart of the genes that did match is still a
-#' true chart of those genes. The count that could not be normalised is logged.
-#'
-#' @param genes character vector.
-#' @return character vector of the same length, `NA` where nothing matched.
-#'
-#' @keywords internal
-#' @noRd
-.enrich_official_symbols <- function(genes) {
-
-  symbol_package <- anno_organism_get()$symbol_db
-  if (!requireNamespace("AnnotationDbi", quietly = TRUE) ||
-      !requireNamespace(symbol_package, quietly = TRUE)) {
-    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
-              " AnnotationDbi or ", symbol_package, " is not installed: gene aliases",
-              " are not normalised to official symbols, so a gene named by an",
-              " alias in the report will carry no link.")
-    return(genes)
-  }
-
-  entrez <- suppressMessages(AnnotationDbi::mapIds(
-    anno_symbol_db(), keys = as.character(genes),
-    column = "ENTREZID", keytype = "ALIAS", multiVals = "first"))
-
-  resolvable <- !is.na(entrez)
-  official <- as.character(genes)
-  if (any(resolvable)) {
-    symbols <- suppressMessages(AnnotationDbi::mapIds(
-      anno_symbol_db(), keys = as.character(entrez[resolvable]),
-      column = "SYMBOL", keytype = "ENTREZID", multiVals = "first"))
-    official[resolvable] <- as.character(symbols)
-  }
-  if (any(!resolvable))
-    core_log_event_write("INFO: ", format(Sys.time(), "%a %b %d %X %Y"),
-              " ", sum(!resolvable), " of ", length(genes),
-              " gene names did not resolve to an official symbol and are kept",
-              " as the report wrote them.")
-  official
-}
-
-#' The interval a gene occupies, from the probe annotation
-#'
-#' The widest span of the probes annotated to that gene: the smallest start and
-#' the largest end. A gene is not one position and the annotation does not carry
-#' gene bounds, so this is the extent the array actually interrogates, which is
-#' also the honest thing for a chart drawn from array data to show.
-#'
-#' The `chr` prefix is added here. The annotation stores the chromosome without
-#' it and the cytoband expects it; getting that wrong produces no error, only a
-#' circos with every link missing.
-#'
-#' @param genes character vector of official symbols.
-#' @param tech character. Array technology.
-#' @return data.frame with `GENE`, `CHR`, `START`, `END`, or `NULL`.
-#'
-#' @keywords internal
-#' @noRd
-.enrich_gene_coordinates <- function(genes, tech) {
-
-  # GENE_WHOLE is a manifest column only where the manifest labels regions;
-  # elsewhere it is built on the assembly by the area getter.
-  probe_annotation <- if (tech %in% .ANNO_AREAS_FROM_ASSEMBLY) anno_probe_features_get("GENE_WHOLE") else anno_probe_annotation_build(tech)
-  if (is.null(probe_annotation) || nrow(probe_annotation) == 0L)
-    return(NULL)
-
-  on_gene <- probe_annotation[
-    as.character(probe_annotation$GENE_WHOLE) %in% as.character(genes),
-    c("CHR", "START", "END", "GENE_WHOLE"), drop = FALSE]
-  if (nrow(on_gene) == 0L)
-    return(NULL)
-
-  colnames(on_gene)[colnames(on_gene) == "GENE_WHOLE"] <- "GENE"
-  starts <- stats::aggregate(START ~ GENE, data = on_gene, FUN = min)
-  ends   <- stats::aggregate(END ~ GENE, data = on_gene, FUN = max)
-  chromosome <- unique(on_gene[, c("GENE", "CHR")])
-  # A gene appearing on more than one chromosome in the annotation cannot be one
-  # interval; the first is taken and the rest counted, rather than producing two
-  # links for one gene.
-  duplicated_gene <- duplicated(chromosome$GENE)
-  if (any(duplicated_gene))
-    core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
-              " ", sum(duplicated_gene), " gene(s) are annotated on more than",
-              " one chromosome; the first is used.")
-  chromosome <- chromosome[!duplicated_gene, , drop = FALSE]
-
-  coordinates <- merge(merge(chromosome, starts, by = "GENE"), ends,
-                       by = "GENE")
-  coordinates$CHR <- paste0("chr", gsub("^chr", "", as.character(coordinates$CHR)))
-  coordinates[, c("GENE", "CHR", "START", "END")]
 }

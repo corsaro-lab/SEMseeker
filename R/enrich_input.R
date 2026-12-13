@@ -21,7 +21,7 @@
 #' @return list with `scope` and `area`.
 #' @keywords internal
 #' @noRd
-enrich_input_invariant <- function() list(scope = "INSTANCE", area = "GENE")
+enrich_input_invariant_get <- function() list(scope = "INSTANCE", area = "GENE")
 
 #' Refuse an enrichment whose input was never computed
 #'
@@ -56,7 +56,7 @@ enrich_input_invariant <- function() list(scope = "INSTANCE", area = "GENE")
 enrich_input_assert <- function(inference_details, ssEnv = NULL) {
 
   if (is.null(ssEnv)) ssEnv <- core_env_get()
-  want <- enrich_input_invariant()
+  want <- enrich_input_invariant_get()
 
   registry <- ssEnv$keys_areas_subareas
   areas <- if (is.null(registry)) character(0) else

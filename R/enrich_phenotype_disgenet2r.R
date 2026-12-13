@@ -50,9 +50,9 @@
 #       progress_bar(sprintf("Searching for disease using disgsenet2r: %s",keys[i,]$COMBINED))
 #     key <- paste(keys[i,]$FIGURE,keys[i,]$MARKER,keys[i,]$AREA,keys[i,]$SUBAREA, sep="_")
 #
-#     enrich_phenotype_analysis_name <- enrich_phenotype_analysis_name( inference_detail = inference_details,key = keys[i,], prefix="",suffix=disease, pvalue_column=pvalue_column, pvalue, significance)
+#     enrich_analysis_name_compose <- enrich_analysis_name_compose( inference_detail = inference_details,key = keys[i,], prefix="",suffix=disease, pvalue_column=pvalue_column, pvalue, significance)
 #     path <- io_folder_create(ssEnv$result_folderPhenotype,"disgenet")
-#     phenotype_report_path <- io_file_path_build(path,enrich_phenotype_analysis_name,"csv")
+#     phenotype_report_path <- io_file_path_build(path,enrich_analysis_name_compose,"csv")
 #     if(file.exists(phenotype_report_path))
 #       next
 #

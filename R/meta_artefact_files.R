@@ -82,7 +82,7 @@ meta_artefact_files_resolve <- function(studies, keys, inference_detail,
                                    base = file.path(folder, "Enrichment"),
                                    skip_dir_create = TRUE)
       for (k in seq_len(nrow(keys))) {
-        project <- enrich_phenotype_analysis_name(
+        project <- enrich_analysis_name_compose(
           inference_detail = inference_detail, key = keys[k, , drop = FALSE],
           prefix = "", suffix = "", pvalue_column = pvalue_column,
           alpha = alpha, significance = significance)

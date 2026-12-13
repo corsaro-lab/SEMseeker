@@ -1,34 +1,34 @@
 # Tests for enrichment and pathway analysis helpers
 #
 # Covered:
-#  - enrich_analysy_add_category()  category mapping helper (requires session)
-#  - enrich_ctdR()                     graceful return when ctdR not installed
-#  - enrich_WebGestalt()               graceful return when WebGestaltR not installed
-#  - enrich_STRINGdb()                 graceful return when STRINGdb not installed
-#  - enrich_pathfindR()                graceful return when pathfindR not installed
-#  - enrich_ctdR() integration         end-to-end after a full semseeker +
+#  - enrich_result_category_add()  category mapping helper (requires session)
+#  - enrich_ctdR_run()                     graceful return when ctdR not installed
+#  - enrich_WebGestalt_run()               graceful return when WebGestaltR not installed
+#  - enrich_STRINGdb_run()                 graceful return when STRINGdb not installed
+#  - enrich_pathfindR_run()                graceful return when pathfindR not installed
+#  - enrich_ctdR_run() integration         end-to-end after a full semseeker +
 #                                       association_analysis run with real results
 #
 # Note: all "package-not-installed" tests temporarily unload the optional package
 # from the search path so the requireNamespace() guard fires correctly.
 
 # ---------------------------------------------------------------------------
-# 1. enrich_analysy_add_category — category mapping
+# 1. enrich_result_category_add: category mapping
 # ---------------------------------------------------------------------------
 
-test_that("enrich_analysy_add_category returns data unchanged for empty input", {
+test_that("enrich_result_category_add returns data unchanged for empty input", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
-  result <- SEMseeker:::enrich_analysy_add_category("ctdR", data.frame())
+  result <- SEMseeker:::enrich_result_category_add("ctdR", data.frame())
   testthat::expect_equal(nrow(result), 0)
 
   SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
-test_that("enrich_analysy_add_category adds SS_CATEGORY='CHEMICAL' for ctdR source", {
+test_that("enrich_result_category_add adds SS_CATEGORY='CHEMICAL' for ctdR source", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
@@ -50,7 +50,7 @@ test_that("enrich_analysy_add_category adds SS_CATEGORY='CHEMICAL' for ctdR sour
     stringsAsFactors = FALSE
   )
 
-  result <- SEMseeker:::enrich_analysy_add_category("ctdR", fake_result)
+  result <- SEMseeker:::enrich_result_category_add("ctdR", fake_result)
   testthat::expect_true("SS_CATEGORY" %in% colnames(result))
   testthat::expect_true(all(result$SS_CATEGORY == "CHEMICAL"))
 
@@ -58,7 +58,7 @@ test_that("enrich_analysy_add_category adds SS_CATEGORY='CHEMICAL' for ctdR sour
   unlink(tempFolder, recursive = TRUE)
 })
 
-test_that("enrich_analysy_add_category maps GO types for WebGestalt source", {
+test_that("enrich_result_category_add maps GO types for WebGestalt source", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
@@ -78,7 +78,7 @@ test_that("enrich_analysy_add_category maps GO types for WebGestalt source", {
     stringsAsFactors = FALSE
   )
 
-  result <- SEMseeker:::enrich_analysy_add_category("WebGestalt", fake_result)
+  result <- SEMseeker:::enrich_result_category_add("WebGestalt", fake_result)
   testthat::expect_true("SS_CATEGORY" %in% colnames(result))
   # Categories BP/CC/MF should map to GO-BP / GO-CC / GO-MF
   cats <- result$SS_CATEGORY[!is.na(result$SS_CATEGORY)]
@@ -95,7 +95,7 @@ test_that("enrich_analysy_add_category maps GO types for WebGestalt source", {
 #    that it does not throw an unhandled error regardless of package state.
 # ---------------------------------------------------------------------------
 
-test_that("enrich_WebGestalt returns NULL gracefully when WebGestaltR not installed", {
+test_that("enrich_WebGestalt_run returns NULL gracefully when WebGestaltR not installed", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
@@ -117,7 +117,7 @@ test_that("enrich_WebGestalt returns NULL gracefully when WebGestaltR not instal
       stringsAsFactors = FALSE
     )
     testthat::expect_no_error(
-      SEMseeker:::enrich_WebGestalt(
+      SEMseeker:::enrich_WebGestalt_run(
         study           = "test",
         inference_detail = inference_detail,
         significance     = TRUE
@@ -131,7 +131,7 @@ test_that("enrich_WebGestalt returns NULL gracefully when WebGestaltR not instal
   unlink(tempFolder, recursive = TRUE)
 })
 
-test_that("enrich_STRINGdb returns NULL gracefully when STRINGdb not installed", {
+test_that("enrich_STRINGdb_run returns NULL gracefully when STRINGdb not installed", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
@@ -148,7 +148,7 @@ test_that("enrich_STRINGdb returns NULL gracefully when STRINGdb not installed",
       stringsAsFactors = FALSE
     )
     testthat::expect_no_error(
-      SEMseeker:::enrich_STRINGdb(
+      SEMseeker:::enrich_STRINGdb_run(
         study            = "test",
         inference_detail = inference_details
       )
@@ -161,7 +161,7 @@ test_that("enrich_STRINGdb returns NULL gracefully when STRINGdb not installed",
   unlink(tempFolder, recursive = TRUE)
 })
 
-test_that("enrich_pathfindR returns NULL gracefully when pathfindR not installed", {
+test_that("enrich_pathfindR_run returns NULL gracefully when pathfindR not installed", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
@@ -178,7 +178,7 @@ test_that("enrich_pathfindR returns NULL gracefully when pathfindR not installed
       stringsAsFactors = FALSE
     )
     testthat::expect_no_error(
-      SEMseeker:::enrich_pathfindR(
+      SEMseeker:::enrich_pathfindR_run(
         study             = "test",
         path_dbs          = c("KEGG"),
         inference_detail = inference_details,
@@ -194,12 +194,12 @@ test_that("enrich_pathfindR returns NULL gracefully when pathfindR not installed
 })
 
 # ---------------------------------------------------------------------------
-# 3. enrich_ctdR integration — runs after semseeker + association_analysis
+# 3. enrich_ctdR_run integration: runs after semseeker + association_analysis
 #    Requires ctdR to be installed (installed via Remotes in DESCRIPTION).
 #    Uses the same bimodal synthetic data as test-7 to guarantee mutations.
 # ---------------------------------------------------------------------------
 
-test_that("enrich_ctdR runs without error on synthetic association results", {
+test_that("enrich_ctdR_run runs without error on synthetic association results", {
   if (!requireNamespace("ctdR", quietly = TRUE)) {
     testthat::skip("ctdR not installed")
   }
@@ -259,7 +259,7 @@ test_that("enrich_ctdR runs without error on synthetic association results", {
     verbosity          = verbosity
   )
 
-  # ── enrich_ctdR ──────────────────────────────────────────────────────────
+  # ── enrich_ctdR_run ──────────────────────────────────────────────────────────
   # Re-open environment so pathway functions can read ssEnv
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                         markers = c("MUTATIONS"), figures = c("HYPO"),
@@ -267,7 +267,7 @@ test_that("enrich_ctdR runs without error on synthetic association results", {
                         showprogress = showprogress, verbosity = verbosity)
 
   testthat::expect_no_error(
-    SEMseeker:::enrich_ctdR(
+    SEMseeker:::enrich_ctdR_run(
       study            = "test",
       inference_detail = inference_details,
       significance     = FALSE     # include all results, not just significant

@@ -1,3 +1,22 @@
+#' The hypothesis this run was given, or a refusal that says how to give one
+#'
+#' @keywords internal
+#' @noRd
+enrich_hypothesis_get <- function(ssEnv = NULL) {
+
+  if (is.null(ssEnv))
+    ssEnv <- core_env_get()
+
+  hypothesis <- ssEnv$enrichment_hypothesis
+  if (is.null(hypothesis))
+    stop("this session carries no enrichment hypothesis. An enrichment is not ",
+         "one analysis but a family of them, and which one you ran is decided ",
+         "by `epimutation_direction` and `gene_region`. Enter through a ",
+         "function that asks for both.", call. = FALSE)
+
+  hypothesis
+}
+
 #' The two biological questions an enrichment has to answer first (internal)
 #'
 #' An enrichment over genes is not one analysis, it is a family of them,
@@ -52,7 +71,7 @@ NULL
 #' @return character vector of `SUBAREA` values, and the alias as an attribute.
 #' @keywords internal
 #' @noRd
-util_gene_region_expand <- function(gene_region) {
+enrich_hypothesis_gene_region_expand <- function(gene_region) {
 
   if (missing(gene_region) || is.null(gene_region) || !length(gene_region) ||
       !all(nzchar(as.character(gene_region))))
@@ -113,7 +132,7 @@ util_gene_region_expand <- function(gene_region) {
 #' @return character vector of `FIGURE` values, and whether it is a union.
 #' @keywords internal
 #' @noRd
-util_epimutation_direction_expand <- function(epimutation_direction) {
+enrich_hypothesis_direction_expand <- function(epimutation_direction) {
 
   if (missing(epimutation_direction) || is.null(epimutation_direction) ||
       length(epimutation_direction) != 1L ||

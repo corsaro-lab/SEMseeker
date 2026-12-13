@@ -1,4 +1,4 @@
-enrich_phenotype_analysis_name <- function(inference_detail, key,prefix = "", suffix="", pvalue_column, alpha, significance)
+enrich_analysis_name_compose <- function(inference_detail, key,prefix = "", suffix="", pvalue_column, alpha, significance)
 {
   ssEnv <- core_env_get()
 

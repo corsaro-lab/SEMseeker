@@ -34,12 +34,12 @@ combination of genomic area, marker type and sample group that was analysed:
 
 | Function | Backend | Type of analysis |
 |---|---|---|
-| `enrich_WebGestalt()` | WebGestaltR [@WebGestaltR2023] | Gene Ontology ORA / GSEA |
-| `enrich_STRINGdb()` | STRINGdb [@STRINGdb2023] | Protein-protein interaction network |
-| `enrich_pathfindR()` | pathfindR [@pathfindR2019] | Active subnetwork enrichment |
-| `enrich_ctdR()` | ctdR / CTD [@CTD2023] | Chemical-gene-disease associations |
-| `enrich_Phenolyzer_WebGestalt()` | Phenolyzer + WebGestaltR | Disease-prioritised ORA / GSEA |
-| `enrich_Phenolyzer_STRINGdb()` | Phenolyzer + STRINGdb | Disease-prioritised network |
+| `enrich_WebGestalt_run()` | WebGestaltR [@WebGestaltR2023] | Gene Ontology ORA / GSEA |
+| `enrich_STRINGdb_run()` | STRINGdb [@STRINGdb2023] | Protein-protein interaction network |
+| `enrich_pathfindR_run()` | pathfindR [@pathfindR2019] | Active subnetwork enrichment |
+| `enrich_ctdR_run()` | ctdR / CTD [@CTD2023] | Chemical-gene-disease associations |
+| `enrich_phenolyzer_WebGestalt_run()` | Phenolyzer + WebGestaltR | Disease-prioritised ORA / GSEA |
+| `enrich_phenolyzer_STRINGdb_run()` | Phenolyzer + STRINGdb | Disease-prioritised network |
 
 All functions are **session-aware**: they read the active semseeker session
 (initialised by `association_analysis()`) and therefore do **not** require
@@ -91,7 +91,7 @@ remotes::install_github("drake69/ctdR")
 
 <hr>
 
-## 1. `enrich_WebGestalt()` — Gene Ontology ORA and GSEA
+## 1. `enrich_WebGestalt_run()`: Gene Ontology ORA and GSEA
 
 WebGestalt [@WebGestaltR2017; @WebGestaltR2023] runs Over-Representation
 Analysis (ORA) [@ORA-review] or Gene Set Enrichment Analysis (GSEA)
@@ -119,7 +119,7 @@ association_analysis(
 )
 
 # Gene Ontology ORA on Biological Process and Molecular Function
-enrich_WebGestalt(
+enrich_WebGestalt_run(
   study          = "my_study",
   types          = c("BP", "MF"),       # GO namespaces: BP, MF, CC
   enrich_methods = c("ORA"),            # "ORA" or "GSEA"
@@ -129,7 +129,7 @@ enrich_WebGestalt(
 )
 
 # GSEA on KEGG pathways
-enrich_WebGestalt(
+enrich_WebGestalt_run(
   study          = "my_study",
   types          = c("KEGG"),
   enrich_methods = c("GSEA"),
@@ -156,7 +156,7 @@ enrich_WebGestalt(
 ### Output
 
 Results land in `result_folder/Pathway/WebGestalt/` with one CSV per
-analysis key. After `enrich_analysy_add_category()` normalisation, each
+analysis key. After `enrich_result_category_add()` normalisation, each
 result has a unified `SS_CATEGORY` column:
 
 | `SS_CATEGORY` | Source |
@@ -168,14 +168,14 @@ result has a unified `SS_CATEGORY` column:
 
 <hr>
 
-## 2. `enrich_STRINGdb()` — Protein-protein interaction network
+## 2. `enrich_STRINGdb_run()`: Protein-protein interaction network
 
 STRINGdb [@STRINGdb2019; @STRINGdb2023] maps the significant genes onto the
 STRING protein-protein interaction network and identifies enriched functional
 categories, GO terms, KEGG pathways and tissue expressions.
 
 ```{r stringdb, eval=FALSE}
-enrich_STRINGdb(
+enrich_STRINGdb_run(
   study              = "my_study",
   inference_details  = inference_details,
   pvalue_column      = "PVALUE_ADJ_ALL_BH",
@@ -206,7 +206,7 @@ or 700 for higher confidence interactions:
 # Higher confidence network (score >= 700)
 # Modify via the STRINGdb$new() call inside the function — currently fixed at 200
 # Use statistic_parameter to weight genes by their association score:
-enrich_STRINGdb(
+enrich_STRINGdb_run(
   study               = "my_study",
   inference_details   = inference_details,
   statistic_parameter = "SCORE",   # weight by Spearman rho or regression coefficient
@@ -225,7 +225,7 @@ enrich_STRINGdb(
 
 <hr>
 
-## 3. `enrich_pathfindR()` — Active subnetwork enrichment
+## 3. `enrich_pathfindR_run()`: Active subnetwork enrichment
 
 pathfindR [@pathfindR2019] identifies enriched pathways by searching for
 **active subnetworks** in a protein interaction network (PIN) rather than
@@ -233,7 +233,7 @@ simple gene list overlap. This approach captures pathway activity even when
 only a subset of pathway genes pass the significance threshold.
 
 ```{r pathfindr, eval=FALSE}
-enrich_pathfindR(
+enrich_pathfindR_run(
   study              = "my_study",
   path_dbs           = c("KEGG", "Reactome", "GO-BP", "GO-MF", "GO-CC"),
   iterations         = 20,              # number of active subnetwork iterations
@@ -276,15 +276,15 @@ install.packages("pathfindR")
 
 <hr>
 
-## 4. `enrich_ctdR()` — Chemical-gene-disease associations
+## 4. `enrich_ctdR_run()`: Chemical-gene-disease associations
 
-`enrich_ctdR()` uses the **Comparative Toxicogenomics Database** (CTD)
+`enrich_ctdR_run()` uses the **Comparative Toxicogenomics Database** (CTD)
 [@CTD2023] via the `ctdR` package to find chemical compounds and diseases
 associated with the significant genes. This is particularly useful for
 epigenetic studies involving environmental exposures.
 
 ```{r ctdr, eval=FALSE}
-enrich_ctdR(
+enrich_ctdR_run(
   study              = "my_study",
   inference_details  = inference_details,
   pvalue_column      = "PVALUE_ADJ_ALL_BH",
@@ -312,8 +312,8 @@ epigenetic regions to chemical exposures and associated diseases.
 
 ## 5 & 6. Phenolyzer variants — disease-prioritised enrichment
 
-The Phenolyzer variants (`enrich_Phenolyzer_WebGestalt()` and
-`enrich_Phenolyzer_STRINGdb()`) first **prioritise genes** using the
+The Phenolyzer variants (`enrich_phenolyzer_WebGestalt_run()` and
+`enrich_phenolyzer_STRINGdb_run()`) first **prioritise genes** using the
 Phenolyzer disease-gene scoring system and then run enrichment on the
 prioritised list.
 
@@ -322,7 +322,7 @@ enrichment on genes already known to be relevant to that disease:
 
 ```{r phenolyzer, eval=FALSE}
 # Phenolyzer + WebGestalt
-enrich_Phenolyzer_WebGestalt(
+enrich_phenolyzer_WebGestalt_run(
   study            = "my_study",
   disease          = "breast cancer",   # disease name for Phenolyzer prioritisation
   types            = c("BP", "MF"),
@@ -333,7 +333,7 @@ enrich_Phenolyzer_WebGestalt(
 )
 
 # Phenolyzer + STRINGdb
-enrich_Phenolyzer_STRINGdb(
+enrich_phenolyzer_STRINGdb_run(
   study               = "my_study",
   disease             = "breast cancer",
   inference_detail    = inference_details,
@@ -373,22 +373,22 @@ inference_details <- data.frame(
 association_analysis(inference_details, result_folder, markers = "DELTARP")
 
 # 3. Pathway enrichment — run all backends
-enrich_WebGestalt(
+enrich_WebGestalt_run(
   study="study1", types=c("BP","MF","KEGG"), enrich_methods=c("ORA"),
   pvalue_column="PVALUE_ADJ_ALL_BH",
   inference_detail=inference_details[1,], significance=TRUE)
 
-enrich_STRINGdb(
+enrich_STRINGdb_run(
   study="study1", inference_details=inference_details,
   pvalue_column="PVALUE_ADJ_ALL_BH", significance=TRUE,
   stringDBVersion="12.0")
 
-enrich_pathfindR(
+enrich_pathfindR_run(
   study="study1", path_dbs=c("KEGG","Reactome","GO-BP"),
   iterations=20, inference_details=inference_details,
   pvalue_column="PVALUE_ADJ_ALL_BH", significance=TRUE)
 
-enrich_ctdR(
+enrich_ctdR_run(
   study="study1", inference_details=inference_details,
   pvalue_column="PVALUE_ADJ_ALL_BH", significance=TRUE)
 ```
@@ -416,7 +416,7 @@ Pathway/
     └── ...
 ```
 
-Each CSV is processed by `enrich_analysy_add_category()` which:
+Each CSV is processed by `enrich_result_category_add()` which:
 - Normalises category labels to `SS_CATEGORY` (consistent across backends)
 - Adds a `PHENOTYPE` column (`TRUE` if the term matches the study name)
 - Applies multiple testing correction (BH or q-value)
@@ -440,13 +440,13 @@ Each CSV is processed by `enrich_analysy_add_category()` which:
 
 | Scenario | Recommended backend |
 |---|---|
-| First exploratory run, GO + KEGG | `enrich_WebGestalt()` with ORA |
-| Small gene lists (< 20 genes) | `enrich_WebGestalt()` with ORA |
-| Ranked gene lists, pathway activity | `enrich_WebGestalt()` with GSEA |
-| Protein interaction context | `enrich_STRINGdb()` |
-| Partial pathway activation (sparse hits) | `enrich_pathfindR()` |
-| Environmental/chemical exposure study | `enrich_ctdR()` |
-| Known disease hypothesis | `enrich_Phenolyzer_WebGestalt()` or `enrich_Phenolyzer_STRINGdb()` |
+| First exploratory run, GO + KEGG | `enrich_WebGestalt_run()` with ORA |
+| Small gene lists (< 20 genes) | `enrich_WebGestalt_run()` with ORA |
+| Ranked gene lists, pathway activity | `enrich_WebGestalt_run()` with GSEA |
+| Protein interaction context | `enrich_STRINGdb_run()` |
+| Partial pathway activation (sparse hits) | `enrich_pathfindR_run()` |
+| Environmental/chemical exposure study | `enrich_ctdR_run()` |
+| Known disease hypothesis | `enrich_phenolyzer_WebGestalt_run()` or `enrich_phenolyzer_STRINGdb_run()` |
 
 ## Session info
 

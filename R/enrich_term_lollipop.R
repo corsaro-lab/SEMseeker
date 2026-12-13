@@ -25,7 +25,7 @@
 #'   `last_plot()` - whatever had been displayed most recently, which inside that
 #'   loop is nothing or a chart belonging to something else.
 #' * the descriptions were starred with `data_to_plot$by_keyword`, a column
-#'   produced only by `enrich_taxonomies_armonyser()`, which has no callers. The
+#'   produced only by `enrich_taxonomy_harmonise()`, which has no callers. The
 #'   report the live pipeline writes has no such column, so after fixing the
 #'   first defect this one assigned a zero-length vector to a column of n rows.
 #'   The star is now drawn when the column is there and skipped when it is not,
@@ -94,7 +94,7 @@ enrich_term_lollipop_plot <- function(enricher, inference_details,
   if (core_result_folder_open(result_folder))
     on.exit(core_env_close(), add = TRUE)
   ssEnv <- core_env_get()
-  rules <- .enrich_rules_for(enricher, ssEnv)
+  rules <- .enrich_rules_get(enricher, ssEnv)
 
   keys <- unique(ssEnv$keys_for_pathway)
   written <- character(0)
@@ -105,7 +105,7 @@ enrich_term_lollipop_plot <- function(enricher, inference_details,
     for (key_index in seq_len(nrow(keys))) {
       key <- keys[key_index, ]
       suffix <- if (identical(statistic_parameter, "")) "without_signal_" else ""
-      analysis_name <- enrich_phenotype_analysis_name(
+      analysis_name <- enrich_analysis_name_compose(
         inference_detail, key, prefix = "", suffix = suffix,
         pvalue_column, ssEnv$alpha, significance)
 
@@ -116,7 +116,7 @@ enrich_term_lollipop_plot <- function(enricher, inference_details,
 
       report <- utils::read.csv2(report_path, header = TRUE,
                                  stringsAsFactors = FALSE)
-      canonical <- .enrich_report_canonical(report, rules)
+      canonical <- .enrich_report_canonical_get(report, rules)
       if (is.null(canonical))
         next
 
@@ -139,7 +139,7 @@ enrich_term_lollipop_plot <- function(enricher, inference_details,
           next
         }
 
-        plot_object <- .enrich_lollipop_plot_build(
+        plot_object <- .enrich_term_lollipop_build(
           of_category, group_column = group_column,
           sort_column = sort_column, top = top,
           palette = ssEnv$color_palette, alpha = as.numeric(ssEnv$alpha))
@@ -155,45 +155,10 @@ enrich_term_lollipop_plot <- function(enricher, inference_details,
   invisible(written)
 }
 
-# The report with the four columns the chart needs under fixed names, taken from
-# the rules row of the enricher. The report on disk carries the enricher's own
-# names: `highest_p` for pathfindR, `FDR` for WebGestalt, `Score` for
-# phenolyzer. Renaming once here is what lets the drawing below know nothing
-# about which enricher it is drawing.
-.enrich_report_canonical <- function(report, rules) {
-
-  wanted <- c(ID = as.character(rules$column_of_id),
-              Description = as.character(rules$column_of_description),
-              P_Value = as.character(rules$column_of_adj_pvalue),
-              Enrichment = as.character(rules$column_of_enrichment))
-
-  absent <- wanted[!(wanted %in% colnames(report))]
-  if (length(absent) > 0L)
-    stop("the ", as.character(rules$label), " report does not have the ",
-         "column(s) its format declares: ",
-         paste(sprintf("%s (for %s)", absent, names(absent)),
-               collapse = ", "),
-         ". Columns present: ", paste(colnames(report), collapse = ", "))
-
-  for (canonical_name in names(wanted))
-    colnames(report)[colnames(report) == wanted[[canonical_name]]] <-
-      canonical_name
-
-  if (nrow(report) == 0L)
-    return(NULL)
-
-  # A category is needed to split the charts. A report without one is one
-  # category, which is true and keeps the chart drawable.
-  if (!("SS_CATEGORY" %in% colnames(report)))
-    report$SS_CATEGORY <- "ALL"
-
-  report
-}
-
 # The drawing, separated from the door. It returns the object, which is the
 # whole point: the chart this replaces was built and dropped, and ggsave() was
 # left to guess which plot to write from whatever had last been displayed.
-.enrich_lollipop_plot_build <- function(data, group_column, sort_column,
+.enrich_term_lollipop_build <- function(data, group_column, sort_column,
                                         top = 50L, palette,
                                         alpha = 0.05) {
 
