@@ -1,6 +1,6 @@
 #' Compare association results across subsamples of one study
 #'
-#' Same comparison as \code{\link{meta_association_overlaps_studies}} but
+#' Same comparison as \code{\link{meta_association_studies_compare}} but
 #' within a single study, across the subsamples produced by a replication run.
 #' It joins the per-subsample inference results on the area taxonomy and writes,
 #' per area, which subsamples called it significant.
@@ -38,7 +38,7 @@
 #'   scope                = "INSTANCE"
 #' )
 #' \dontrun{
-#' meta_association_overlaps_subsamples(
+#' meta_association_subsamples_compare(
 #'   inference_details   = inference_details,
 #'   statistic_parameter = "PVALUE",
 #'   result_folder       = tempdir()
@@ -46,7 +46,7 @@
 #' }
 #' @keywords internal
 #' @noRd
-meta_association_overlaps_subsamples <- function(inference_details,alpha = 0.05, adjust_per_area = FALSE,
+meta_association_subsamples_compare <- function(inference_details,alpha = 0.05, adjust_per_area = FALSE,
   adjust_globally = FALSE,pvalue_column="PVALUE_ADJ_ALL_BH",statistic_parameter, adjustment_method = "BH",
   old_label = NULL, new_label = NULL, run_prefix = "",
   result_folder, ...)

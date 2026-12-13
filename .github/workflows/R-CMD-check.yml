@@ -228,7 +228,7 @@ jobs:
           # needed for R CMD check and that have repeatedly broken CI.
           #   Rfast     test-assoc_glm_model_bulk.R (binomial_bulk)
           #   mockery   test-assoc_model_limma.R (mocked bindings)
-          #   ggpubr    test-plot_box_plot.R (box plot rendering)
+          #   ggpubr    test-plot_box.R (box plot rendering)
           #   circlize  test-enrich_circos_data.R (the circos drawing itself).
           #             test-coverage.yml already listed it; this file did not,
           #             so the three drawing tests skipped here and the

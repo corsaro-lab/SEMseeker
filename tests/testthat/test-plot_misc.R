@@ -2,14 +2,14 @@
 ## The plot RENDERERS themselves read pipeline pivots / inference files, so they
 ## need full-pipeline fixtures and are not exercised here. The marker-value and
 ## threshold charts are the exception: their drawings take their data as
-## arguments and are covered in test-plot_lollipop_build.R,
+## arguments and are covered in test-plot_lollipop.R,
 ## test-sem_marker_value_per_probe_plot.R, test-sem_marker_value_per_sample_plot.R and
 ## test-sem_signal_threshold_per_sample_plot.R. These two internal helpers are pure and
 ## deterministic.
 ##
 ## Covered:
 ##   .assoc_volcano_pick_estimate_col()  choose the estimate column to plot
-##   .plot_comparison_pvalue_label()     format a group-comparison p-value label
+##   .plot_box_pvalue_label_format()     format a group-comparison p-value label
 
 # ---------------------------------------------------------------------------
 # .assoc_volcano_pick_estimate_col
@@ -37,26 +37,26 @@ test_that(".assoc_volcano_pick_estimate_col matches the estimate whose PVALUE eq
 })
 
 # ---------------------------------------------------------------------------
-# .plot_comparison_pvalue_label
+# .plot_box_pvalue_label_format
 # ---------------------------------------------------------------------------
 
-test_that(".plot_comparison_pvalue_label formats a p-value for supported tests", {
+test_that(".plot_box_pvalue_label_format formats a p-value for supported tests", {
   set.seed(1)
   df <- data.frame(
     VALUE = c(stats::rnorm(10, 0), stats::rnorm(10, 4)),
     GRP   = rep(c("a", "b"), each = 10))
 
   expect_match(
-    SEMseeker:::.plot_comparison_pvalue_label(df, "GRP", "VALUE", "t.test"),
+    SEMseeker:::.plot_box_pvalue_label_format(df, "GRP", "VALUE", "t.test"),
     "^p = ")
   expect_match(
-    SEMseeker:::.plot_comparison_pvalue_label(df, "GRP", "VALUE", "kruskal.test"),
+    SEMseeker:::.plot_box_pvalue_label_format(df, "GRP", "VALUE", "kruskal.test"),
     "^p = ")
 })
 
-test_that(".plot_comparison_pvalue_label returns NA for an unsupported family", {
+test_that(".plot_box_pvalue_label_format returns NA for an unsupported family", {
   df <- data.frame(VALUE = c(1, 2, 3, 4), GRP = c("a", "a", "b", "b"))
-  expect_true(is.na(SEMseeker:::.plot_comparison_pvalue_label(df, "GRP", "VALUE", "nope")))
+  expect_true(is.na(SEMseeker:::.plot_box_pvalue_label_format(df, "GRP", "VALUE", "nope")))
 })
 
 # ---------------------------------------------------------------------------

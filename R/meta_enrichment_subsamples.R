@@ -26,7 +26,7 @@
 #' invisible(NULL)
 #' @keywords internal
 #' @noRd
-meta_enrichment_overlaps_subsamples <- function(inference_details,pathways_sql_selection="",
+meta_enrichment_subsamples_compare <- function(inference_details,pathways_sql_selection="",
   old_label_samples_sql_condition = "", new_label_samples_sql_condition = "",
   old_label_association_results_sql_condition = "", new_label_association_results_sql_condition = "",
   run_prefix = "",pathway_package="", association_pvalue_column = "", significance=TRUE,

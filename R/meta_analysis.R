@@ -47,7 +47,7 @@
 #'
 #' @keywords internal
 #' @noRd
-meta_start <- function(studies, result_folder, inference_detail,
+meta_analysis_open <- function(studies, result_folder, inference_detail,
                        artefact = c("inference", "enrichment"),
                        markers = NULL, figures = NULL, areas = NULL, subareas = NULL,
                        enrichment_package = NULL,
@@ -60,10 +60,10 @@ meta_start <- function(studies, result_folder, inference_detail,
   core_session_metadata_compatibility_check(studies$STUDY_FOLDER)
 
   key_sets <- meta_key_sets_read(studies, ...)
-  space <- meta_key_space(key_sets)
+  space <- meta_key_space_build(key_sets)
   selected <- meta_keys_select(space$space, markers = markers, figures = figures,
                                areas = areas, subareas = subareas)
-  files <- meta_artefact_files(studies, selected$keys, inference_detail,
+  files <- meta_artefact_files_resolve(studies, selected$keys, inference_detail,
                                artefact = artefact,
                                enrichment_package = enrichment_package,
                                pvalue_column = pvalue_column,

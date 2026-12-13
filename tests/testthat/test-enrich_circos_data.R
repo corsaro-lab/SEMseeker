@@ -264,7 +264,7 @@ test_that("the circos is drawn, and the genome build is the one asked for", {
     # The two charts this replaces read the cytoband with no species, which is
     # hg19: a study on hg38 was drawn against the wrong ideogram, with every
     # gene at the wrong cytoband and nothing saying so.
-    expect_silent(SEMseeker:::.plot_circos_links_build(
+    expect_silent(SEMseeker:::.plot_circos_build(
       layout$labels, layout$links_from, layout$links_to,
       genome_build = build, plot_path = path, plot_format = "png",
       resolution_ppi = 150, extra_sector = "term"))
@@ -284,7 +284,7 @@ test_that("the drawing works with no links at all", {
                        stringsAsFactors = FALSE)
   path <- tempfile(fileext = ".png")
   # an ideogram with labels is a usable chart, not a degenerate one.
-  SEMseeker:::.plot_circos_links_build(labels, NULL, NULL, "hg19", path,
+  SEMseeker:::.plot_circos_build(labels, NULL, NULL, "hg19", path,
                                        "png", 150)
   expect_true(file.exists(path))
   expect_gt(file.size(path), 10000)
@@ -301,14 +301,14 @@ test_that("the drawing refuses a malformed request before opening a device", {
   path <- tempfile(fileext = ".png")
 
   # a missing label column
-  expect_error(SEMseeker:::.plot_circos_links_build(
+  expect_error(SEMseeker:::.plot_circos_build(
     labels[, c("CHR", "START", "END")], NULL, NULL, "hg19", path, "png", 150),
     "LABEL")
   # one side of the links only
-  expect_error(SEMseeker:::.plot_circos_links_build(
+  expect_error(SEMseeker:::.plot_circos_build(
     labels, links, NULL, "hg19", path, "png", 150), "pass both or neither")
   # and a row count that cannot pair
-  expect_error(SEMseeker:::.plot_circos_links_build(
+  expect_error(SEMseeker:::.plot_circos_build(
     labels, rbind(links, links), links, "hg19", path, "png", 150),
     "same number of rows")
 

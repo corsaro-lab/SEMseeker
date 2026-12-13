@@ -51,7 +51,7 @@
 #'
 #' @keywords internal
 #' @noRd
-.plot_circos_links_build <- function(labels, links_from, links_to,
+.plot_circos_build <- function(labels, links_from, links_to,
                                      genome_build, plot_path, plot_format,
                                      resolution_ppi,
                                      extra_sector = NULL,
