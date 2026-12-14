@@ -13,8 +13,8 @@
 #   enrich_label_wrap()                        fixed-width string wrapping
 #   .core_blas_info_get()                       BLAS flavour introspection
 #   .core_blas_single_thread_warn()         one-shot BLAS warning (no-op log)
-#   .anno_detect_tech_from_anno()           array detection by probe overlap
-#   .anno_pkg_load_table/_probe_ids/_to_df  Illumina anno-package readers
+#   .anno_manifest_tech_detect()           array detection by probe overlap
+#   .anno_manifest_table_load/_probe_ids/_to_df  Illumina anno-package readers
 
 # ---------------------------------------------------------------------------
 # util_label_format
@@ -117,43 +117,43 @@ test_that(".core_blas_single_thread_warn returns the BLAS info invisibly", {
 })
 
 # ---------------------------------------------------------------------------
-# .anno_detect_tech_from_anno  (deterministic no-overlap path)
+# .anno_manifest_tech_detect  (deterministic no-overlap path)
 # ---------------------------------------------------------------------------
 
-test_that(".anno_detect_tech_from_anno returns '' when nothing overlaps", {
+test_that(".anno_manifest_tech_detect returns '' when nothing overlaps", {
   # No real probe id matches -> every array count is 0 (or no anno pkg) -> "".
-  expect_identical(SEMseeker:::.anno_detect_tech_from_anno("ZZZ_not_a_probe"), "")
-  expect_identical(SEMseeker:::.anno_detect_tech_from_anno(character(0)),      "")
+  expect_identical(SEMseeker:::.anno_manifest_tech_detect("ZZZ_not_a_probe"), "")
+  expect_identical(SEMseeker:::.anno_manifest_tech_detect(character(0)),      "")
 })
 
 # ---------------------------------------------------------------------------
 # .anno_pkg_* readers  (require an Illumina annotation Suggests package)
 # ---------------------------------------------------------------------------
 
-test_that(".anno_pkg_probe_ids / .anno_pkg_load_table expose Illumina probe ids", {
+test_that(".anno_manifest_probe_id_list / .anno_manifest_table_load expose Illumina probe ids", {
   pkg <- "IlluminaHumanMethylation27kanno.ilmn12.hg19"   # smallest array
   skip_if_not_installed(pkg)
 
-  ids <- SEMseeker:::.anno_pkg_probe_ids(pkg)
+  ids <- SEMseeker:::.anno_manifest_probe_id_list(pkg)
   expect_type(ids, "character")
   expect_gt(length(ids), 0L)
   expect_true(any(grepl("^cg", ids)))
 
-  locs <- SEMseeker:::.anno_pkg_load_table(pkg, "Locations")
+  locs <- SEMseeker:::.anno_manifest_table_load(pkg, "Locations")
   expect_s3_class(locs, "data.frame")
   expect_true("chr" %in% colnames(locs))
   expect_setequal(rownames(locs), ids)
 })
 
-test_that(".anno_pkg_to_df combines Locations + Islands + Other for one probe/row", {
+test_that(".anno_manifest_df_convert combines Locations + Islands + Other for one probe/row", {
   # Needs an array that ships the Islands.UCSC sub-table (450k / EPIC; the 27k
-  # array lacks it and the current fallback in .anno_pkg_to_df cannot rebuild a
+  # array lacks it and the current fallback in .anno_manifest_df_convert cannot rebuild a
   # matching-length frame -- tracked separately, not exercised here).
   pkg <- "IlluminaHumanMethylation450kanno.ilmn12.hg19"
   skip_if_not_installed(pkg)
 
-  df  <- SEMseeker:::.anno_pkg_to_df(pkg)
-  ids <- SEMseeker:::.anno_pkg_probe_ids(pkg)
+  df  <- SEMseeker:::.anno_manifest_df_convert(pkg)
+  ids <- SEMseeker:::.anno_manifest_probe_id_list(pkg)
   expect_s3_class(df, "data.frame")
   expect_gt(nrow(df), 0L)
   expect_true(all(c("chr", "Relation_to_Island") %in% colnames(df)))

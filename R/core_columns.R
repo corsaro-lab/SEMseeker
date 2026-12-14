@@ -22,7 +22,7 @@ core_service_columns_get <- function() {
     # probe and area identifiers
     "PROBE", "PROBE_WHOLE", "AREA",
     # array membership flags, in both spellings the manifests use
-    anno_array_flag_columns(),
+    anno_probe_id_flag_column_list(),
     # sample identity
     "Sample_ID", "Sample_Group"
   )

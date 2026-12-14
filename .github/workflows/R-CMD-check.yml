@@ -144,10 +144,10 @@ jobs:
           #   IlluminaHumanMethylation*anno  array tech detection
           #   limma                          lmFit+eBayes batch path
           #                                  (test-assoc_apply_stat_model_batch.R)
-          #   AnnotationHub                  test-anno_area_granges_build.R
+          #   AnnotationHub                  test-anno_area_granges.R
           #   TxDb.Hsapiens.UCSC.hg19.knownGene
-          #                                  test-anno_concordance_report.R,
-          #                                  test-anno_area_granges_build.R (genomic
+          #                                  test-anno_concordance.R,
+          #                                  test-anno_area_granges.R (genomic
           #                                  feature joins)
           # limma FIRST, and on its own. The three Illumina annotation packages
           # load minfi while they install, minfi needs limma, and asking for all
@@ -197,12 +197,12 @@ jobs:
               "org.Mm.eg.db",
               "sesameData",
               # org.Hs.eg.db  NOT optional for the GRanges backend, despite the
-              #          fallback in .anno_entrez_to_symbol(). TxDb keys genes by
+              #          fallback in .anno_entrez_symbol_map(). TxDb keys genes by
               #          Entrez id; without the symbol database the label of a
               #          gene region stays an Entrez id, and that label becomes
               #          AREA in the results. The Illumina path labels with
               #          symbols, so the two backends would key the same gene two
-              #          ways and nothing would join. test-anno_area_granges_build.R
+              #          ways and nothing would join. test-anno_area_granges.R
               "org.Hs.eg.db",
               # qvalue   test-io_misc_2.R: the `q` estimator of
               #          .assoc_adjust_vector(). Without it the test skips, and

@@ -30,16 +30,16 @@
 # ---------------------------------------------------------------------------
 
 test_that("the base id drops the EPIC v2 design and replicate suffix only", {
-  expect_identical(SEMseeker:::anno_probe_id_base(c("cg25324105_BC11", "cg00002033_TC12", "ch.1.1234R_TO21", "cg00000029")),
+  expect_identical(SEMseeker:::anno_probe_id_base_get(c("cg25324105_BC11", "cg00002033_TC12", "ch.1.1234R_TO21", "cg00000029")),
                    c("cg25324105", "cg00002033", "ch.1.1234R", "cg00000029"))
-  expect_identical(SEMseeker:::anno_probe_id_has_suffix(c("cg25324105_BC11", "cg00000029", "1_10468")), c(TRUE, FALSE, FALSE))
+  expect_identical(SEMseeker:::anno_probe_id_suffix_has(c("cg25324105_BC11", "cg00000029", "1_10468")), c(TRUE, FALSE, FALSE))
 })
 
 test_that("coordinate ids are told apart from suffixed probe ids", {
-  expect_true(SEMseeker:::anno_ids_are_coordinates(c("1_10468", "chrX_543200", "MT_100")))
-  expect_false(SEMseeker:::anno_ids_are_coordinates(c("cg25324105_BC11", "cg00002033_TC12")))
-  expect_false(SEMseeker:::anno_ids_are_coordinates(c("cg00000029", "1_10468")))
-  expect_false(SEMseeker:::anno_ids_are_coordinates(character(0)))
+  expect_true(SEMseeker:::anno_probe_id_coordinate_is(c("1_10468", "chrX_543200", "MT_100")))
+  expect_false(SEMseeker:::anno_probe_id_coordinate_is(c("cg25324105_BC11", "cg00002033_TC12")))
+  expect_false(SEMseeker:::anno_probe_id_coordinate_is(c("cg00000029", "1_10468")))
+  expect_false(SEMseeker:::anno_probe_id_coordinate_is(character(0)))
 })
 
 test_that("replicates collapse onto the base id by mean, missing values left out", {
@@ -47,7 +47,7 @@ test_that("replicates collapse onto the base id by mean, missing values left out
                                0.20, NA,   0.60, NA),
                              ncol = 2, dimnames = list(c("cg00000001_TC11", "cg00000001_TC12", "cg00000002_BC11", "cg00000003_BC11"),
                                                        c("S1", "S2")))
-  collapsed <- SEMseeker:::anno_replicates_collapse(as.data.frame(replicate_values))
+  collapsed <- SEMseeker:::anno_replicate_collapse(as.data.frame(replicate_values))
 
   expect_s3_class(collapsed, "data.frame")
   expect_identical(rownames(collapsed), c("cg00000001", "cg00000002", "cg00000003"))
@@ -58,13 +58,13 @@ test_that("replicates collapse onto the base id by mean, missing values left out
 
 test_that("a matrix without suffixes is returned unchanged", {
   plain_values <- matrix(c(0.1, 0.2), ncol = 1, dimnames = list(c("cg00000001", "cg00000002"), "S1"))
-  unchanged <- SEMseeker:::anno_replicates_collapse(plain_values)
+  unchanged <- SEMseeker:::anno_replicate_collapse(plain_values)
   expect_equal(unchanged, plain_values, ignore_attr = TRUE)
   expect_identical(attr(unchanged, "replicates_collapsed"), 0L)
 })
 
 test_that("the array flag columns cover every technology key, in both spellings", {
-  flag_columns <- SEMseeker:::anno_array_flag_columns()
+  flag_columns <- SEMseeker:::anno_probe_id_flag_column_list()
   expect_true(all(c("K27", "K450", "K850", "K935", "MSA", "k935", "msa") %in% flag_columns))
   expect_true(all(flag_columns %in% SEMseeker:::core_service_columns_get()))
 })
@@ -80,17 +80,17 @@ test_that("EPIC v2 ids are recognised with and without their suffix", {
   epicv2_only <- epicv2_ids[!sub("_[TB][CO][0-9]+$", "", epicv2_ids) %in% .manifest_ids(.EPICV1_PKG)]
 
   # suffixed: even a block of ids shared with EPIC v1 cannot come from EPIC v1
-  expect_identical(SEMseeker:::.anno_detect_tech_from_anno(epicv2_ids[1:5000]), "K935")
+  expect_identical(SEMseeker:::.anno_manifest_tech_detect(epicv2_ids[1:5000]), "K935")
   # collapsed: the ids that exist only on EPIC v2 decide
-  expect_identical(SEMseeker:::.anno_detect_tech_from_anno(sub("_[TB][CO][0-9]+$", "", epicv2_only[1:5000])), "K935")
+  expect_identical(SEMseeker:::.anno_manifest_tech_detect(sub("_[TB][CO][0-9]+$", "", epicv2_only[1:5000])), "K935")
 })
 
 test_that("MSA and EPIC v1 ids keep their own manifest", {
   skip_if_not_installed(.MSA_PKG)
   skip_if_not_installed(.EPICV2_PKG)
   skip_if_not_installed(.EPICV1_PKG)
-  expect_identical(SEMseeker:::.anno_detect_tech_from_anno(.manifest_ids(.MSA_PKG)), "MSA")
-  expect_identical(SEMseeker:::.anno_detect_tech_from_anno(.manifest_ids(.EPICV1_PKG)), "K850")
+  expect_identical(SEMseeker:::.anno_manifest_tech_detect(.manifest_ids(.MSA_PKG)), "MSA")
+  expect_identical(SEMseeker:::.anno_manifest_tech_detect(.manifest_ids(.EPICV1_PKG)), "K850")
 })
 
 test_that("ids on both EPIC v1 and EPIC v2 only are refused, unless the assembly is declared", {
@@ -98,15 +98,15 @@ test_that("ids on both EPIC v1 and EPIC v2 only are refused, unless the assembly
   shared_ids <- intersect(.manifest_ids(.EPICV1_PKG), sub("_[TB][CO][0-9]+$", "", .manifest_ids(.EPICV2_PKG)))
   shared_ids <- setdiff(shared_ids, c(.manifest_ids(.MSA_PKG), .manifest_ids(.K450_PKG), .manifest_ids(.K27_PKG)))[1:2000]
 
-  expect_error(SEMseeker:::.anno_detect_tech_from_anno(shared_ids), "different assemblies")
-  expect_identical(SEMseeker:::.anno_detect_tech_from_anno(shared_ids, "hg38"), "K935")
-  expect_identical(SEMseeker:::.anno_detect_tech_from_anno(shared_ids, "hg19"), "K850")
+  expect_error(SEMseeker:::.anno_manifest_tech_detect(shared_ids), "different assemblies")
+  expect_identical(SEMseeker:::.anno_manifest_tech_detect(shared_ids, "hg38"), "K935")
+  expect_identical(SEMseeker:::.anno_manifest_tech_detect(shared_ids, "hg19"), "K850")
 })
 
 test_that("a declared assembly never overrides a count", {
   skip_if_not_installed(.EPICV2_PKG)
   skip_if_not_installed(.EPICV1_PKG)
-  expect_identical(SEMseeker:::.anno_detect_tech_from_anno(.manifest_ids(.EPICV1_PKG), "hg38"), "K850")
+  expect_identical(SEMseeker:::.anno_manifest_tech_detect(.manifest_ids(.EPICV1_PKG), "hg38"), "K850")
 })
 
 # ---------------------------------------------------------------------------

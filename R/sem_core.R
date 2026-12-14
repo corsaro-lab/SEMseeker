@@ -53,7 +53,7 @@ sem_core <- function(sample_sheet,
     sample_sheet_local <- core_sample_ids_normalize(sample_sheet_local)$sample_sheet
     utils::write.csv2(sample_sheet_local, file = io_file_path_build(ssEnv$result_folderData, paste0(batch_id,"_sample_sheet_original"),"csv",FALSE))
     sem_analyze_batch(io_source_data_get(signal_data[[batch_id]]), sample_sheet_local)
-    anno_create_position_pivots(sample_sheet_local,ssEnv$keys_markers_figures)
+    anno_position_pivot_create(sample_sheet_local,ssEnv$keys_markers_figures)
     core_log_event_write("BANNER: ", format(Sys.time(), "%a %b %d %X %Y"), "Batch Executed in:", difftime(time1 = Sys.time(), time2= start_time,units = "mins") , " minutes.")
   }
 
@@ -63,7 +63,7 @@ sem_core <- function(sample_sheet,
   # written next to the sample sheet and joined back on Sample_ID by
   # sem_study_summary_get().
   sem_sample_stats_build()
-  anno_annotate_position_pivots()
+  anno_position_pivot_annotate()
 
   # Single point of sidecar materialisation.
   core_pivot_sidecars_ensure(ssEnv$result_folderData)

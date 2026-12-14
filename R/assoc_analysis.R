@@ -184,7 +184,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
   localKeys <- ssEnv$keys_markers_figures
 
   sem_deltaX_get()
-  anno_annotate_position_pivots()
+  anno_position_pivot_annotate()
 
   inference_details <- assoc_validate_inference_schema(unique(inference_details))
   # shape first, then meaning. Refuse a request that cannot be honoured

@@ -74,7 +74,7 @@ core_meth_tech_get <- function(signal_data) {
   msg  <- ""
 
   # ---- Step 1: annotation-package overlap (most accurate) ----
-  tech <- .anno_detect_tech_from_anno(probe_ids, ssEnv$genome_build)
+  tech <- .anno_manifest_tech_detect(probe_ids, ssEnv$genome_build)
   if (tech != "")
     msg <- paste("INFO:", format(Sys.time(), "%a %b %d %X %Y"),
                  "technology identified as", tech,
@@ -82,11 +82,11 @@ core_meth_tech_get <- function(signal_data) {
 
   # ---- Step 2: row-count heuristics (last resort) ----
   if (tech == "") {
-    if (anno_ids_are_coordinates(probe_ids)) {
+    if (anno_probe_id_coordinate_is(probe_ids)) {
       tech <- "WGBS"
       msg  <- paste("INFO:", format(Sys.time(), "%a %b %d %X %Y"),
                     "dataset identified as WGBS (<chr>_<start> row ids).")
-    } else if (any(anno_probe_id_has_suffix(probe_ids))) {
+    } else if (any(anno_probe_id_suffix_has(probe_ids))) {
       tech <- "K935"
       msg  <- paste("INFO:", format(Sys.time(), "%a %b %d %X %Y"),
                     "dataset identified as EPIC v2 array (replicate suffixes in the probe ids).")
