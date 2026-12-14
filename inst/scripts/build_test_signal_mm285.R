@@ -44,7 +44,7 @@ sample_count       <- 10L
 stopifnot(file.exists(matrix_file))
 
 ## -- 1. Probe ids of the chromosome, from the manifest ----------------------
-manifest_locations <- SEMseeker:::.anno_manifest_locations("MM285")
+manifest_locations <- SEMseeker:::.anno_manifest_location_list("MM285")
 chromosome_ids <- rownames(manifest_locations)[manifest_locations$chr == fixture_chromosome]
 cat("[fixture]", length(chromosome_ids), "manifest rows on", fixture_chromosome, "\n")
 
@@ -63,7 +63,7 @@ sample_ids <- sprintf("M%02d", seq_len(sample_count))
 colnames(test_signal_gse297193) <- sample_ids
 attr(test_signal_gse297193, "source_ids") <- setNames(sample_columns, sample_ids)
 stopifnot(all(test_signal_gse297193 >= 0 & test_signal_gse297193 <= 1, na.rm = TRUE))
-collapse_keys <- SEMseeker:::anno_probe_collapse_keys("MM285")[rownames(test_signal_gse297193)]
+collapse_keys <- SEMseeker:::anno_probe_id_collapse_key_get("MM285")[rownames(test_signal_gse297193)]
 cat("[fixture] loci:", length(unique(collapse_keys)), "; multi-locus rows:", sum(grepl("@", collapse_keys)), "\n")
 
 ## -- 4. Sample sheet ---------------------------------------------------------

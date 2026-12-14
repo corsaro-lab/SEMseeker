@@ -96,7 +96,7 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
     "signal_superior_thresholds","sem_deltar_single_sample","signal_inferior_thresholds","iqr","signal_median_values",
     "bt","bonferroni_threshold", "probe_features", "sem_analyze_single_sample_both", "sem_delta_single_sample", "progress_bar",
     "progression_index", "progression", "progressor_uuid", "owner_session_uuid", "trace","sem_signal_single_sample",
-    "core_env_get","io_file_name_bed_compose","signal_thresholds","core_env_update","anno_normalize_chr","io_signal_figure_get",
+    "core_env_get","io_file_name_bed_compose","signal_thresholds","core_env_update","anno_chr_normalize","io_signal_figure_get",
     "existing_signal_mean","existing_mut_hyper","existing_mut_hypo","existing_deltas_hypo","existing_deltar_hypo",
     "dir_known_signal_mean","dir_known_mut_hyper","dir_known_mut_hypo","dir_known_deltas_hypo","dir_known_deltar_hypo",
     "left_out_ids","sem_thresholds_for_sample")
@@ -130,7 +130,7 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
     if (file.exists(coverage_bed)) {
       coverage_sig <- utils::read.delim(coverage_bed, header = FALSE, sep = "\t")
       colnames(coverage_sig) <- c("CHR", "START", "END", "VALUE")
-      coverage_sig$CHR <- anno_normalize_chr(coverage_sig$CHR, "internal")
+      coverage_sig$CHR <- anno_chr_normalize(coverage_sig$CHR, "internal")
       coverage_n_input  <- nrow(coverage_sig)
       coverage_n_ranges <- nrow(signal_thresholds)
       # The count is an inner join of the two coordinate sets, done by the
@@ -213,7 +213,7 @@ sem_analyze_population <- function(signal_data, sample_sheet,signal_thresholds, 
       bed_filename <- io_file_name_bed_compose(local_sample_detail$Sample_ID,local_sample_detail$Sample_Group, "SIGNAL", io_signal_figure_get())
       signal_values <- utils::read.delim(bed_filename, header = FALSE, sep = "\t")
       colnames(signal_values) <- c("CHR", "START", "END", "VALUE")
-      signal_values$CHR <- anno_normalize_chr(signal_values$CHR, "internal")
+      signal_values$CHR <- anno_chr_normalize(signal_values$CHR, "internal")
 
       # The pair that judges this sample: its own when it was left out of the
       # Reference, the common one otherwise (the same table, not a copy).

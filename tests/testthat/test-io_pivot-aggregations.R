@@ -74,7 +74,7 @@ test_that("composite area names explode into one trimmed row per area", {
   composite <- SEMseeker:::io_engine_frame_register(data.frame(
     AREA  = c("GENEA; GENEB", "GENEC,GENED", "HLA-A/B", "GENEE;"),
     VALUE = c(1, 2, 3, 4), stringsAsFactors = FALSE))
-  exploded_query <- SEMseeker:::.anno_area_explode(connection, dbplyr::sql_render(composite))
+  exploded_query <- SEMseeker:::.anno_area_name_explode(connection, dbplyr::sql_render(composite))
   got <- DBI::dbGetQuery(connection, paste("SELECT * FROM (", exploded_query, ") ORDER BY AREA"))
 
   expect_identical(colnames(got), c("AREA", "VALUE"))

@@ -71,7 +71,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
 
     signal_pivot <- io_engine_parquet_scan(signal_pivot_path)
     if ("CHR" %in% schema_cols_position) {
-      signal_lazy <- anno_position_pivot_to_probe(signal_pivot)
+      signal_lazy <- anno_position_pivot_probe_build(signal_pivot)
     } else {
       signal_lazy <- signal_pivot
     }
@@ -132,7 +132,7 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
     core_log_event_write("DEBUG_MEM: ", format(Sys.time(), "%a %b %d %X %Y"),
               " post-probe_features_filter mem_MB=", round(sum(gc()[, "(Mb)"]), 1),
               " n_rows=", nrow(probe_features))
-    # NO anno_sort_by_chr_and_start - sort gate is io_signal_save (already written).
+    # NO anno_chr_start_sort - sort gate is io_signal_save (already written).
     # NO signal_data row reorder - pivot rows are already canonical.
 
     # sem_sample_group_check expects something with colnames(signal_data) →
@@ -276,9 +276,9 @@ sem_analyze_batch <- function(signal_data, sample_sheet)
   ssEnv <- core_meth_tech_get(signal_data)
   ssEnv <- core_env_get()
   # after the detection, which reads the replicate suffixes as evidence of the
-  # array: one value per locus from here on (see anno_replicates_collapse()).
-  collapse_keys <- if (ssEnv$tech %in% .ANNO_AREAS_FROM_ASSEMBLY) anno_probe_collapse_keys(ssEnv$tech) else NULL
-  signal_data <- anno_replicates_collapse(signal_data, collapse_keys)
+  # array: one value per locus from here on (see anno_replicate_collapse()).
+  collapse_keys <- if (ssEnv$tech %in% .ANNO_AREAS_FROM_ASSEMBLY) anno_probe_id_collapse_key_get(ssEnv$tech) else NULL
+  signal_data <- anno_replicate_collapse(signal_data, collapse_keys)
   if (attr(signal_data, "replicates_collapsed") > 0L)
     core_log_event_write("JOURNAL: ", attr(signal_data, "replicates_collapsed"), " replicate probe rows collapsed by mean onto ",
                    nrow(signal_data), " loci (one per coordinate of the manifest).")

@@ -42,24 +42,10 @@ anno_organism_get <- function(genome_build = NULL) {
 #' @param genome_build as in \code{anno_organism_get()}.
 #' @return An \code{OrgDb} object.
 #' @keywords internal
-anno_symbol_db <- function(genome_build = NULL) {
+anno_symbol_db_get <- function(genome_build = NULL) {
   symbol_package <- anno_organism_get(genome_build)$symbol_db
   if (!requireNamespace(symbol_package, quietly = TRUE) || !requireNamespace("AnnotationDbi", quietly = TRUE))
     stop("gene symbols for this assembly need ", symbol_package, " and AnnotationDbi: ",
          "BiocManager::install(c(\"", symbol_package, "\", \"AnnotationDbi\")).", call. = FALSE)
   get(symbol_package, envir = asNamespace(symbol_package))
-}
-
-# The areas missing on an assembly are .AREAS_UNAVAILABLE_BY_BUILD, in core_env_init.R.
-
-#' Areas without a reference source on an assembly
-#'
-#' @param genome_build the assembly of the run; \code{NULL}, empty or unknown
-#'   gives no area.
-#' @return Character vector of area names (empty when every area is available).
-#' @keywords internal
-anno_areas_unavailable <- function(genome_build) {
-  if (length(genome_build) != 1L || is.na(genome_build) || !genome_build %in% names(.AREAS_UNAVAILABLE_BY_BUILD))
-    return(character(0))
-  .AREAS_UNAVAILABLE_BY_BUILD[[genome_build]]
 }

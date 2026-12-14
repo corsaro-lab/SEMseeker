@@ -53,7 +53,7 @@
 
 # Build synthetic probe ID.
 .io_coord_probe_id_make <- function(chr_vec, start_vec) {
-  paste0(anno_normalize_chr(chr_vec, "internal"), "_", as.character(start_vec))
+  paste0(anno_chr_normalize(chr_vec, "internal"), "_", as.character(start_vec))
 }
 
 # ---------------------------------------------------------------------------

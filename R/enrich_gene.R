@@ -28,14 +28,14 @@
   }
 
   entrez <- suppressMessages(AnnotationDbi::mapIds(
-    anno_symbol_db(), keys = as.character(genes),
+    anno_symbol_db_get(), keys = as.character(genes),
     column = "ENTREZID", keytype = "ALIAS", multiVals = "first"))
 
   resolvable <- !is.na(entrez)
   official <- as.character(genes)
   if (any(resolvable)) {
     symbols <- suppressMessages(AnnotationDbi::mapIds(
-      anno_symbol_db(), keys = as.character(entrez[resolvable]),
+      anno_symbol_db_get(), keys = as.character(entrez[resolvable]),
       column = "SYMBOL", keytype = "ENTREZID", multiVals = "first"))
     official[resolvable] <- as.character(symbols)
   }
