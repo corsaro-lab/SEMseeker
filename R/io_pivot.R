@@ -3,7 +3,7 @@
 #
 # The single read path for marker pivots: every reader of a HYPER / HYPO /
 # BOTH pivot goes through here. The writers that build pivots
-# (anno_create_position_pivots, the population bulk step) scan the files they
+# (anno_position_pivot_create, the population bulk step) scan the files they
 # are building directly: they extend a file, they do not consume a pivot.
 #
 # Producing the file and reading it are separate steps. io_pivot_ensure()
@@ -128,7 +128,7 @@ io_pivot_ensure <- function(marker, figure, area = "POSITION", subarea = "WHOLE"
   # NB: this case builds a wide pivot with CHR/START/END as the key columns
   # (a POSITION-shape table). It is only valid when area == "POSITION";
   # PROBE/GENE/ISLAND/... pivots have an AREA key column and are produced by
-  # anno_annotate_position_pivots() from the POSITION pivot. Falling back to
+  # anno_position_pivot_annotate() from the POSITION pivot. Falling back to
   # io_bed_stream_merge for non-POSITION areas would write a POSITION-shape file
   # under a PROBE-shape filename and silently corrupt downstream reads.
   if (!identical(area, "POSITION")) {
@@ -429,7 +429,7 @@ io_pivot_build <- function(marker, figure, scope, area, subarea,
     CHR   = "regexp_replace(CHR, '^(?i)chr', '') AS CHR",
     quote_name(cl)), character(1))
   features_query <- sprintf("SELECT %s FROM (%s) AS features", paste(feature_select, collapse = ", "), features_query)
-  annotation_columns <- c("PROBE", "CHR", "START", "END", anno_array_flag_columns())
+  annotation_columns <- c("PROBE", "CHR", "START", "END", anno_probe_id_flag_column_list())
 
   if (identical(scope, "SAMPLE")) {
     # SELECT ONLY. The positions of the class, each one once: a probe annotated
@@ -463,7 +463,7 @@ io_pivot_build <- function(marker, figure, scope, area, subarea,
   joined_query <- sprintf(
     "SELECT %s FROM (%s) AS features\nJOIN (%s) AS base USING (CHR, START, \"END\")\nWHERE features.AREA IS NOT NULL",
     paste(kept, collapse = ", "), features_query, base_query)
-  list(lazy = as_lazy(.anno_area_explode(connection, joined_query)), key_col = "AREA")
+  list(lazy = as_lazy(.anno_area_name_explode(connection, joined_query)), key_col = "AREA")
 }
 
 #' The two modes, column by column (internal)

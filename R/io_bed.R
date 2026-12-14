@@ -13,7 +13,7 @@ io_bed_sample_write <- function(data_to_dump, fileName) {
   core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"),  " io_bed_sample_write:", ssEnv$result_folderData)
 
   if (!plyr::empty(data_to_dump)) {
-    data_to_dump[, "CHR"] <- anno_normalize_chr(data_to_dump[, "CHR"], "output")
+    data_to_dump[, "CHR"] <- anno_chr_normalize(data_to_dump[, "CHR"], "output")
   }
 
   # bed coordinate must start from zero!

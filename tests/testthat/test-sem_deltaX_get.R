@@ -28,7 +28,7 @@ test_that("sem_deltaX_get", {
     sample_sheet = mySampleSheet[mySampleSheet$Sample_Group == "Case",],
     probe_features = probe_features
   )
-  SEMseeker:::anno_create_position_pivots(mySampleSheet[mySampleSheet$Sample_Group == "Case",],keys)
+  SEMseeker:::anno_position_pivot_create(mySampleSheet[mySampleSheet$Sample_Group == "Case",],keys)
 
   sp <- SEMseeker:::sem_analyze_population(signal_data=signal_data,
     signal_thresholds = signal_thresholds,
@@ -36,7 +36,7 @@ test_that("sem_deltaX_get", {
     probe_features = probe_features
   )
 
-  SEMseeker:::anno_create_position_pivots(mySampleSheet[mySampleSheet$Sample_Group == "Control",],keys)
+  SEMseeker:::anno_position_pivot_create(mySampleSheet[mySampleSheet$Sample_Group == "Control",],keys)
 
   # sem_deltaX_get() calls sem_study_summary_get() which reads the sample sheet CSV.
   # sem_analyze_population is called directly here (bypassing sem_analyze_batch which writes it),

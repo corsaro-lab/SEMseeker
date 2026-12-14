@@ -260,7 +260,7 @@ semseeker <- function(input,
     } else {
       source_techs <- vapply(sources[source_kinds == "illumina"], function(one_input) {
         row_ids <- if (is.data.frame(one_input) && "PROBE" %in% colnames(one_input)) one_input$PROBE else rownames(one_input)
-        .anno_detect_tech_from_anno(row_ids, genome_build)
+        .anno_manifest_tech_detect(row_ids, genome_build)
       }, character(1))
       if (any(source_techs == ""))
         stop("no installed Illumina annotation package holds the probe ids of the input; install the manifest of the ",
@@ -272,8 +272,8 @@ semseeker <- function(input,
     # a declared MM285 skips the detection, so its cache is checked here,
     # before any folder exists
     for (manifest_tech in manifest_techs)
-      if (identical(.ANNO_PKGS[[manifest_tech]], "sesameData") && !.anno_manifest_available(manifest_tech))
-        stop(.anno_manifest_cache_message(manifest_tech), call. = FALSE)
+      if (identical(.ANNO_PKGS[[manifest_tech]], "sesameData") && !.anno_manifest_available_check(manifest_tech))
+        stop(.anno_manifest_cache_message_write(manifest_tech), call. = FALSE)
     manifest_build <- unique(unname(.ANNO_BUILD[manifest_techs]))
     if (length(manifest_build) != 1L)
       stop("the Illumina sources come from arrays on different assemblies (", paste(manifests, collapse = ", "),
@@ -305,7 +305,7 @@ semseeker <- function(input,
 #'   values allowed.
 #' @keywords internal
 .sem_regions_check <- function(areas, subareas, genome_build = NULL) {
-  unavailable_areas <- intersect(areas, anno_areas_unavailable(genome_build))
+  unavailable_areas <- intersect(areas, anno_area_unavailable_list(genome_build))
   if (length(unavailable_areas) > 0L)
     stop("areas: ", paste0("'", unavailable_areas, "'", collapse = ", "), " cannot be built on ", genome_build,
          ": no reference source of CpG islands is available for that assembly. Leave it out of areas.", call. = FALSE)
@@ -339,5 +339,5 @@ semseeker <- function(input,
     return("coordinates")
   # a matrix keyed by CHR_START is coordinate data, as core_meth_tech_get() reads it
   # an EPIC v2 id ("cg25324105_BC11") carries an underscore too, so the whole id is matched
-  if (anno_ids_are_coordinates(rownames(one_input))) "coordinates" else "illumina"
+  if (anno_probe_id_coordinate_is(rownames(one_input))) "coordinates" else "illumina"
 }

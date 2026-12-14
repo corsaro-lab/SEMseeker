@@ -39,7 +39,7 @@ sem_delta_single_sample <- function(values, thresholds, sample_detail) {
     DELTA = joined$VALUE - high_thresholds,
     stringsAsFactors = FALSE
   )
-  deltas_hyper <- anno_sort_by_chr_and_start(deltas_hyper)
+  deltas_hyper <- anno_chr_start_sort(deltas_hyper)
   deltas_hyper <- subset(deltas_hyper, deltas_hyper$DELTA > 0)[, c("CHR", "START", "END", "DELTA")]
 
   folder_to_save <- io_folder_create(ssEnv$result_folderData,
@@ -59,7 +59,7 @@ sem_delta_single_sample <- function(values, thresholds, sample_detail) {
     DELTA = low_thresholds - joined$VALUE,
     stringsAsFactors = FALSE
   )
-  deltas_hypo <- anno_sort_by_chr_and_start(deltas_hypo)
+  deltas_hypo <- anno_chr_start_sort(deltas_hypo)
   deltas_hypo <- subset(deltas_hypo, deltas_hypo$DELTA > 0)[, c("CHR", "START", "END", "DELTA")]
 
   folder_to_save <- io_folder_create(ssEnv$result_folderData,

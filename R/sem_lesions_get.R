@@ -124,7 +124,7 @@ sem_lesions_get <- function(grouping_column, mutation_annotated_sorted)
 
   lesionWeighted <- data.frame(as.data.frame(mutationAnnotatedSortedLocal), "LESIONS" = lesionWeighted)
 
-  lesionWeighted <- anno_sort_by_chr_and_start(lesionWeighted)
+  lesionWeighted <- anno_chr_start_sort(lesionWeighted)
   lesionWeighted <- subset(lesionWeighted, lesionWeighted$LESIONS == TRUE)[, c("CHR", "START", "END")]
 
   core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Got lesions for sample !")

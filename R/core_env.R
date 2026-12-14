@@ -49,7 +49,7 @@
 # MSA the Infinium Methylation Screening Array; both manifests are hg38.
 # MM285 is the Mouse Methylation BeadChip: no minfi-style annotation package
 # exists for it, so its manifest is the ExperimentHub resource MM285.address
-# shipped by sesameData (mm10), read by .anno_manifest_locations().
+# shipped by sesameData (mm10), read by .anno_manifest_location_list().
 .ANNO_PKGS <- c(
   K850  = "IlluminaHumanMethylationEPICanno.ilm10b4.hg19",
   K450  = "IlluminaHumanMethylation450kanno.ilmn12.hg19",
@@ -119,7 +119,7 @@
 .SS_FN_EXPORT <- c("sem_analyze_single_sample","sem_deltar_single_sample",
                    "io_bed_sample_write", "sem_delta_single_sample",
                    "io_folder_create", "io_file_path_build",
-                   "sem_analyze_single_sample_both", "anno_sort_by_chr_and_start",
+                   "sem_analyze_single_sample_both", "anno_chr_start_sort",
                    "util_order_match_check", "sem_lesions_get", "sem_mutations_get")
 
 .core_env_defaults_apply <- function(arguments, defaults) {

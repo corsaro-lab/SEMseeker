@@ -52,7 +52,7 @@ test_that("a run on every area writes no DMR or CYTOBAND result, and the annotat
   expect_length(grep("DMR|CYTOBAND", written), 0L)
   # The schema is what the builder keeps and what its cache is checked against,
   # so a column it declares is a column every annotation carries.
-  expect_length(grep("DMR|CYTOBAND", SEMseeker:::.anno_probe_schema("K850")), 0L)
+  expect_length(grep("DMR|CYTOBAND", SEMseeker:::.anno_probe_annotation_schema_get("K850")), 0L)
 })
 
 test_that("the package ships neither dmr_annotation nor cytoband_hg19", {
