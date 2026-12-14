@@ -67,3 +67,13 @@ test_that("every assembly the door accepts has an organism, and every array mani
   expect_true(all(names(SEMseeker:::.TXDB_PKGS) %in% accepted_builds))
   expect_true(all(names(SEMseeker:::.AREAS_UNAVAILABLE_BY_BUILD) %in% accepted_builds))
 })
+
+# The GPU option of the mean permutation test was removed: a session asking for
+# it must stop at the door, not run on the CPU while the caller believes the
+# GPU was used.
+test_that("core_env_init refuses the removed opencl option by name", {
+  result_folder <- sem_test_folder()
+  on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)
+  expect_false("opencl" %in% names(SEMseeker:::.SS_DEFAULTS))
+  expect_error(SEMseeker:::core_env_init(result_folder = result_folder, start_fresh = TRUE, opencl = TRUE), "opencl")
+})

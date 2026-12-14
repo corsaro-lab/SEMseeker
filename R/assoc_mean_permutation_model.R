@@ -28,59 +28,6 @@ assoc_compute_mean_delta_permutation_cpu <- function(sig.formula,df, shuffle = F
   return(statistic_parameter)
 }
 
-assoc_compute_mean_delta_permutation_gpu <- function(sig.formula,df, n_permutations, shuffle=FALSE)
-{
-  ssEnv <- core_env_get()
-
-  # burden_var <- as.character(all.vars(sig.formula)[1])
-  independent_var <- as.character(all.vars(sig.formula)[2])
-  burden <- df[,-which(colnames(df) %in% c(independent_var))]
-  independent_var <- df[,independent_var]
-  n_samples <- length(burden)
-  n_areas <- ncol(burden)
-
-  if (is.null(ssEnv$independent_var_permutated))
-  {
-    # create a independent_var_permutated of n_permutations x n_samples where each n_permutation is a permutation of independent_var
-    independent_var_permutated <- matrix(rep(independent_var, n_permutations), nrow = n_permutations, byrow = TRUE)
-    independent_var_permutated <- t(apply(independent_var_permutated, 1, function(x) sample(x, length(x))))
-    ssEnv$independent_var_permutated <- independent_var_permutated
-  }
-  else
-  {
-    independent_var_permutated <- ssEnv$independent_var_permutated
-  }
-  # core_log_event_write("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " Permuted independent_var!")
-
-  context <- OpenCL::oclContext(precision = "single", device="gpu")
-  # core_log_event_write("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " OpenCL Context Created")
-
-  compute_permutation_diff_kernel_obj <- OpenCL::oclSimpleKernel(context, "compute_row_means_diff", compute_permutation_diff_kernel, "single")
-
-  ocl_run <- function(compute_permutation_diff_kernel_obj, n_permutations,burden, independent_var_permutated,n_samples)
-    as.numeric(
-      OpenCL::oclRun(
-        kernel = compute_permutation_diff_kernel_obj,
-        dim = c(n_permutations * n_areas), # First argument: number of n_permutations (vector)
-        as.integer(n_permutations), # Second argument: number of n_permutations (scalar)
-        as.integer(n_samples), # Fifth argument: number of columns (scalar)
-        OpenCL::as.clBuffer(as.single(burden), context, mode = "single"), # Third argument: buffer for the matrix
-        OpenCL::as.clBuffer(as.integer(independent_var_permutated), context, mode = "int") # Fourth argument: buffer for the phenotype vector
-      )
-    )
-
-  # measure time
-  # system.time(res <- ocl_run(compute_permutation_diff_kernel_obj_ok, n_permutations,burden_permutated_buf, phenotype,n_samples))
-  output_diffs_buf <- OpenCL::as.clBuffer(as.single(rep(0,n_permutations)), context, mode = "single")
-  res <- ocl_run(compute_permutation_diff_kernel_obj, n_permutations,burden, independent_var_permutated,n_samples)
-  # core_log_event_write("DEBUG:", format(Sys.time(), "%a %b %d %X %Y"), " Execution OPENCL done !")
-  # system.time(res_ok <- apply(burden_permutated, 1, function(x) mean(x[phenotype == 0]) - mean(x[phenotype == 1])))
-  # all.equal(res, res_ok)
-  #
-  return(res)
-}
-
-
 #' Mean permutation model
 #'
 #' @param family_test family test string encoding model type and permutation parameters
@@ -100,7 +47,6 @@ assoc_mean_permutation <- function(family_test, sig.formula, tempDataFrame, inde
   marker <- as.character(key$MARKER)
   figure <- as.character(key$FIGURE)
 
-  ssEnv <- core_env_get()
   n_permutations <- NA
   n_permutations_test <- NA
   ci.lower <- NA
@@ -125,15 +71,8 @@ assoc_mean_permutation <- function(family_test, sig.formula, tempDataFrame, inde
 
   # Compute signal and p-value for n_permutations replications
   statistic_parameter <-  assoc_compute_mean_delta_permutation_cpu(sig.formula=sig.formula, df=tempDataFrame, shuffle = FALSE)
-  # if (ssEnv$opencl)
-  #   permutation_vector <- assoc_compute_mean_delta_permutation_gpu(sig.formula=sig.formula, df=tempDataFrame, shuffle=FALSE, n_permutations=1)
-  # else
-  #   permutation_vector <- replicate(1, assoc_compute_mean_delta_permutation_cpu(sig.formula=sig.formula, df=tempDataFrame, shuffle=FALSE))
 
-  if (ssEnv$opencl)
-    permutation_vector <- assoc_compute_mean_delta_permutation_gpu(sig.formula=sig.formula, df=tempDataFrame, shuffle=TRUE, n_permutations=n_permutations_test)
-  else
-    permutation_vector <- replicate(n_permutations_test, assoc_compute_mean_delta_permutation_cpu(sig.formula=sig.formula, df=tempDataFrame, shuffle=TRUE))
+  permutation_vector <- replicate(n_permutations_test, assoc_compute_mean_delta_permutation_cpu(sig.formula=sig.formula, df=tempDataFrame, shuffle=TRUE))
 
   summary_results <- assoc_exact_pvalue(permutation_vector, statistic_parameter, conf.level = conf.level)
   pvalue <- summary_results[3]
@@ -142,10 +81,7 @@ assoc_mean_permutation <- function(family_test, sig.formula, tempDataFrame, inde
 
   # Compute average signal and p-value
   if ((pvalue < pvalue_limit) && (n_permutations_test < n_permutations))
-    if (ssEnv$opencl)
-      permutation_vector <- assoc_compute_mean_delta_permutation_gpu(sig.formula=sig.formula, df=tempDataFrame, shuffle=TRUE, n_permutations=n_permutations)
-    else
-      permutation_vector <- replicate(n_permutations, assoc_compute_mean_delta_permutation_cpu(sig.formula=sig.formula, df=tempDataFrame, shuffle=TRUE))
+    permutation_vector <- replicate(n_permutations, assoc_compute_mean_delta_permutation_cpu(sig.formula=sig.formula, df=tempDataFrame, shuffle=TRUE))
 
 
   summary_results <- assoc_exact_pvalue(permutation_vector, statistic_parameter, conf.level = conf.level)
