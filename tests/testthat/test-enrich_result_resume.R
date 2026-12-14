@@ -33,7 +33,7 @@ test_that("resuming a ctdR result rewrites it with phenotype flags and BH p-valu
                               source = "ctd", stringsAsFactors = FALSE)
   keys <- unique(ssEnv$keys_for_pathway)
   result_paths <- vapply(seq_len(nrow(keys)), function(i) {
-    result_name <- SEMseeker:::enrich_phenotype_analysis_name(inference_detail, keys[i, ], prefix = "", suffix = "without_signal_",
+    result_name <- SEMseeker:::enrich_analysis_name_compose(inference_detail, keys[i, ], prefix = "", suffix = "without_signal_",
                                                                "PVALUE_ADJ_ALL_BH", ssEnv$alpha, TRUE)
     SEMseeker:::io_file_path_build(SEMseeker:::io_folder_enrichment_get(inference_detail, "ctdR"), result_name, "csv")
   }, character(1))
@@ -46,7 +46,7 @@ test_that("resuming a ctdR result rewrites it with phenotype flags and BH p-valu
   assign("existing_db", "anything", envir = globalenv())
   on.exit(rm("existing_db", envir = globalenv()), add = TRUE)
 
-  expect_no_error(SEMseeker:::enrich_ctdR(study = "breast", inference_detail = inference_detail))
+  expect_no_error(SEMseeker:::enrich_ctdR_run(study = "breast", inference_detail = inference_detail))
 
   expected_order <- order(stats::p.adjust(raw_p_values, method = "BH"))
   for (result_path in result_paths) {

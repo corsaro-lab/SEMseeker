@@ -60,31 +60,31 @@ test_that("an unknown enricher and an undeclared one are both refused, by name",
           add = TRUE)
   session <- SEMseeker:::core_env_get()
 
-  expect_error(SEMseeker:::.enrich_rules_for("not_an_enricher", session),
+  expect_error(SEMseeker:::.enrich_rules_get("not_an_enricher", session),
                "unknown enricher")
   # the message lists what it does know, so the caller does not have to guess.
-  expect_error(SEMseeker:::.enrich_rules_for("not_an_enricher", session),
+  expect_error(SEMseeker:::.enrich_rules_get("not_an_enricher", session),
                "pathfindR")
 
   # An enricher with no gene column is a refusal and not an empty circle: an
   # empty circos looks exactly like a study whose enrichment found nothing.
   # The requirement lives in its own function and not in the lookup, because a
   # lollipop of enriched terms needs no genes and must serve all seven.
-  web_rules <- SEMseeker:::.enrich_rules_for("WebGestalt", session)
+  web_rules <- SEMseeker:::.enrich_rules_get("WebGestalt", session)
   expect_equal(as.character(web_rules$label), "WebGestalt")
-  expect_error(SEMseeker:::.enrich_gene_columns_of(web_rules, session),
+  expect_error(SEMseeker:::.enrich_rules_gene_columns_get(web_rules, session),
                "does not declare which column")
-  expect_error(SEMseeker:::.enrich_gene_columns_of(web_rules, session),
+  expect_error(SEMseeker:::.enrich_rules_gene_columns_get(web_rules, session),
                "pathfindR")
 
   # and the enricher that does declare them gets both of its columns back.
   expect_setequal(
-    SEMseeker:::.enrich_gene_columns_of(
-      SEMseeker:::.enrich_rules_for("pathfindR", session), session),
+    SEMseeker:::.enrich_rules_gene_columns_get(
+      SEMseeker:::.enrich_rules_get("pathfindR", session), session),
     c("Up_regulated", "Down_regulated"))
 
   # and the lookup does not care about the case of the name.
-  expect_equal(as.character(SEMseeker:::.enrich_rules_for("PATHFINDR",
+  expect_equal(as.character(SEMseeker:::.enrich_rules_get("PATHFINDR",
                                                          session)$label),
                "pathfindR")
 })

@@ -18,7 +18,7 @@
 }
 
 # The shape the live pipeline writes: the enricher's OWN column names, plus the
-# SS_* columns enrich_analysy_add_category() adds.
+# SS_* columns enrich_result_category_add() adds.
 .raw_report <- function() data.frame(
   ID = c("hsa04110", "hsa04151", "hsa05200"),
   Term_Description = c("Cell cycle", "PI3K-Akt", "Cancer"),
@@ -30,11 +30,11 @@
   stringsAsFactors = FALSE)
 
 .canonical <- function(report = .raw_report(), label = "pathfindR")
-  SEMseeker:::.enrich_report_canonical(report, .rules_of(label))
+  SEMseeker:::.enrich_report_canonical_get(report, .rules_of(label))
 
 .build <- function(data, ...) {
   session <- SEMseeker:::core_env_get()
-  SEMseeker:::.enrich_lollipop_plot_build(
+  SEMseeker:::.enrich_term_lollipop_build(
     data, palette = session$color_palette, alpha = 0.05, ...)
 }
 

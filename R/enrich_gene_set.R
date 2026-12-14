@@ -9,7 +9,7 @@
 #' @return A named list of the same structure, containing only the gene sets
 #'   that are unique to each group.  Groups with no unique sets are dropped.
 #'
-enrich_find_unique_gene_sets <- function(split_list) {
+enrich_gene_sets_unique_find <- function(split_list) {
   unique_sets <- list()
   keys <- names(split_list)
 
@@ -25,23 +25,4 @@ enrich_find_unique_gene_sets <- function(split_list) {
   # remove empty sets
   unique_sets <- unique_sets[vapply(unique_sets, length, integer(1)) > 0]
   return(unique_sets)
-}
-
-#' Wrap long strings to a fixed width
-#'
-#' Wraps each string in \code{x} to at most \code{len} characters per line,
-#' collapsing the result with newlines.  Useful for plot axis labels.
-#'
-#' @param x Character vector of strings to wrap.
-#' @param len Integer maximum line width in characters.
-#'
-#' @return Character vector of the same length as \code{x}, with long strings
-#'   broken into multiple lines separated by \code{\\n}.
-#'
-enrich_wrap_it <- function(x, len)
-{
-  vapply(x, function(y) paste0(strwrap(y, len),
-    collapse = "\n"),
-    character(1),
-    USE.NAMES = FALSE)
 }

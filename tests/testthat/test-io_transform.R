@@ -79,7 +79,7 @@ test_that("io_transform_suffix_get: the name of the column says the transformati
   expect_equal(.ts("pow_2"),      "POW2")
   expect_equal(.ts("quantile_3"), "QUANTILE3")
   # scale keeps the suffix it had before this function existed, because
-  # io_file_name_inference_compose() and enrich_phenotype_analysis_name() both strip and
+  # io_file_name_inference_compose() and enrich_analysis_name_compose() both strip and
   # re-add it by that exact name.
   expect_equal(.ts("scale"), "SCALED")
   # none makes no column, so it has no suffix

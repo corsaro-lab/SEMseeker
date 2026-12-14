@@ -148,7 +148,7 @@ io_transform_apply <- function(values, transformation) {
 #'
 #' \code{"scale"} answers \code{"SCALED"} and not \code{"SCALE"}, because that
 #' suffix was already in use before this function existed and
-#' \code{io_file_name_inference_compose()} and \code{enrich_phenotype_analysis_name()}
+#' \code{io_file_name_inference_compose()} and \code{enrich_analysis_name_compose()}
 #' both strip and re-add it by name.
 #'
 #' @param transformation One name from the vocabulary of

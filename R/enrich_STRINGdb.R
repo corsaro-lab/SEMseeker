@@ -1,6 +1,6 @@
 #' @importFrom doRNG %dorng%
 #' @importFrom doFuture %dofuture%
-enrich_STRINGdb <- function(study,
+enrich_STRINGdb_run <- function(study,
   statistic_parameter="",
   adjust_per_area = FALSE, adjust_globally = FALSE,adjustment_method = "BH", pvalue_column="PVALUE_ADJ_ALL_BH",
   inference_detail, significance = TRUE, stringDBVersion = "12.0")
@@ -9,7 +9,7 @@ enrich_STRINGdb <- function(study,
   # what an enrichment can be about is declared once, not written
   # out again here. A pathway is a set of genes, so the input is one row
   # per gene (SCOPE = INSTANCE) of the GENE region class.
-  .enrich_in <- enrich_input_invariant()
+  .enrich_in <- enrich_input_invariant_get()
 
   #
   tmp <- tempdir()
@@ -59,9 +59,9 @@ enrich_STRINGdb <- function(study,
         suffix <- "without_signal_"
 
 
-      enrich_phenotype_analysis_name <- enrich_phenotype_analysis_name(inference_detail, keys[i,],prefix ="", suffix= suffix , pvalue_column, ssEnv$alpha, significance)
+      enrich_analysis_name_compose <- enrich_analysis_name_compose(inference_detail, keys[i,],prefix ="", suffix= suffix , pvalue_column, ssEnv$alpha, significance)
       path <- io_folder_enrichment_get(inference_detail, "STRINGdb")
-      pathway_report_path <- io_file_path_build(path,enrich_phenotype_analysis_name,"csv")
+      pathway_report_path <- io_file_path_build(path,enrich_analysis_name_compose,"csv")
 
       # if(file.exists(pathway_report_path))
       #   next
@@ -77,7 +77,7 @@ enrich_STRINGdb <- function(study,
       results_inference <- assoc_results_get(
         inference_detail =  inference_detail,
         marker = keys[i,"MARKER"],
-        # neither coordinate was declared here - see enrich_WebGestalt.
+        # neither coordinate was declared here - see enrich_WebGestalt_run.
         area  = .enrich_in$area,
         scope = .enrich_in$scope,
         pvalue_column=  pvalue_column,

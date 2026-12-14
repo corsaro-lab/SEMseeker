@@ -1,37 +1,37 @@
 ## Coverage for pure, session-free IO/enrichment reader helpers.
 ##
 ## Covered:
-##   enrich_results_get()          read + filter a pathway result CSV
+##   enrich_result_read()          read + filter a pathway result CSV
 ##   io_source_data_get()          resolve a data.frame or a file path to a df
 ##   assoc_job_results_finalize()   final per-job save (empty-results guard path)
 
 # ---------------------------------------------------------------------------
-# enrich_results_get
+# enrich_result_read
 # ---------------------------------------------------------------------------
 
-test_that("enrich_results_get returns an empty frame for a missing file", {
-  expect_equal(nrow(SEMseeker:::enrich_results_get(tempfile(fileext = ".csv"))), 0L)
+test_that("enrich_result_read returns an empty frame for a missing file", {
+  expect_equal(nrow(SEMseeker:::enrich_result_read(tempfile(fileext = ".csv"))), 0L)
 })
 
-test_that("enrich_results_get reads, significance-filters and top-N-truncates", {
+test_that("enrich_result_read reads, significance-filters and top-N-truncates", {
   csv <- tempfile(fileext = ".csv")
   on.exit(unlink(csv), add = TRUE)
   utils::write.csv2(
     data.frame(PATHWAY = c("p1", "p2", "p3"), FDR = c(0.01, 0.20, 0.001)),
     csv, row.names = FALSE)
 
-  expect_equal(nrow(SEMseeker:::enrich_results_get(csv)), 3L)
+  expect_equal(nrow(SEMseeker:::enrich_result_read(csv)), 3L)
 
-  sig <- SEMseeker:::enrich_results_get(csv, significance_column = "FDR", alpha = 0.05)
+  sig <- SEMseeker:::enrich_result_read(csv, significance_column = "FDR", alpha = 0.05)
   expect_equal(nrow(sig), 2L)                       # 0.01 and 0.001 pass
 
-  top1 <- SEMseeker:::enrich_results_get(csv, significance_column = "FDR",
+  top1 <- SEMseeker:::enrich_result_read(csv, significance_column = "FDR",
                                          alpha = 0.05, top = 1)
   expect_equal(nrow(top1), 1L)
   expect_equal(top1$PATHWAY, "p3")                  # smallest FDR first
 
   # required column missing -> empty
-  expect_equal(nrow(SEMseeker:::enrich_results_get(csv, required_columns = "MISSING")), 0L)
+  expect_equal(nrow(SEMseeker:::enrich_result_read(csv, required_columns = "MISSING")), 0L)
 })
 
 # ---------------------------------------------------------------------------

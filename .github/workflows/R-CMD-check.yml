@@ -210,7 +210,7 @@ jobs:
               #          skip hides a coverage gap instead of reporting one.
               "qvalue",
               # ctdR     test-enrich_result_resume.R: the resume path of
-              #          enrich_ctdR(), which refuses to start without ctdR.
+              #          enrich_ctdR_run(), which refuses to start without ctdR.
               #          On Bioconductor since 3.24; its imports (fgsea, GSVA,
               #          limma, SummarizedExperiment) no longer pull clusterProfiler.
               "ctdR"
@@ -229,7 +229,7 @@ jobs:
           #   Rfast     test-assoc_glm_model_bulk.R (binomial_bulk)
           #   mockery   test-assoc_model_limma.R (mocked bindings)
           #   ggpubr    test-plot_box.R (box plot rendering)
-          #   circlize  test-enrich_circos_data.R (the circos drawing itself).
+          #   circlize  test-enrich_circos.R (the circos drawing itself).
           #             test-coverage.yml already listed it; this file did not,
           #             so the three drawing tests skipped here and the
           #             suggests-installed meta-test failed the run.

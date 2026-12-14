@@ -85,9 +85,9 @@ meta_enrichment_subsamples_compare <- function(inference_details,pathways_sql_se
           for (i in seq_len(nrow(inference_details)))
           {
             inference_detail <- inference_details[i,]
-            enrich_phenotype_analysis_name <- enrich_phenotype_analysis_name(inference_detail, localKeys[a,],prefix ="", suffix= signal_suffixes[s] , association_pvalue_column, ssEnv$alpha, significance)
+            enrich_analysis_name_compose <- enrich_analysis_name_compose(inference_detail, localKeys[a,],prefix ="", suffix= signal_suffixes[s] , association_pvalue_column, ssEnv$alpha, significance)
             path <- io_folder_create(ssEnv$result_folderEnrichment,c(enrichment_package, util_condition_folder_get(inference_detail$areas_sql_condition), util_condition_folder_get(inference_detail$samples_sql_condition), util_condition_folder_get(association_results_sql_condition)))
-            pathway_report_path <- io_file_path_build(path,enrich_phenotype_analysis_name,"csv")
+            pathway_report_path <- io_file_path_build(path,enrich_analysis_name_compose,"csv")
             if(file.exists(pathway_report_path))
             {
               temp_res <- utils::read.csv2(pathway_report_path)
