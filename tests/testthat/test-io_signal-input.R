@@ -11,9 +11,9 @@
 #   1. io_coord_is_format()         detects CHR/START columns correctly
 #   2. io_signal_input_normalize()  converts coord df → probe-indexed matrix
 #   3. core_meth_tech_get()           sets ssEnv$tech = "LONGREAD" for coord input
-#   4. sem_mutations_get()           HYPO / HYPER with coord-derived values + thresholds
-#   5. sem_delta_single_sample()     continuous delta metric from coord input
-#   6. sem_signal_single_sample()    writes bedgraph file for coord-format sample
+#   4. sem_mutation_get()           HYPO / HYPER with coord-derived values + thresholds
+#   5. sem_sample_delta_compute()     continuous delta metric from coord input
+#   6. sem_sample_signal_save()    writes bedgraph file for coord-format sample
 #
 # ---------------------------------------------------------------------------
 # Helpers
@@ -129,10 +129,10 @@ test_that("core_meth_tech_get: coord-format signal sets tech to WGBS (not an Ill
 })
 
 # ---------------------------------------------------------------------------
-# 4. sem_mutations_get with coordinate-derived values and thresholds
+# 4. sem_mutation_get with coordinate-derived values and thresholds
 # ---------------------------------------------------------------------------
 
-test_that("sem_mutations_get: coord-derived values + coord thresholds — HYPO counts injected outliers", {
+test_that("sem_mutation_get: coord-derived values + coord thresholds: HYPO counts injected outliers", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -149,7 +149,7 @@ test_that("sem_mutations_get: coord-derived values + coord thresholds — HYPO c
     stringsAsFactors = FALSE
   )
 
-  res <- SEMseeker:::sem_mutations_get(
+  res <- SEMseeker:::sem_mutation_get(
     values     = values_df,
     figure     = "HYPO",
     thresholds = coord_thr,
@@ -167,7 +167,7 @@ test_that("sem_mutations_get: coord-derived values + coord thresholds — HYPO c
   expect_gte(n_mut, 1L)
 })
 
-test_that("sem_mutations_get: coord-derived HYPER — detects injected high-beta outliers", {
+test_that("sem_mutation_get: coord-derived HYPER: detects injected high-beta outliers", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -183,7 +183,7 @@ test_that("sem_mutations_get: coord-derived HYPER — detects injected high-beta
     stringsAsFactors = FALSE
   )
 
-  res <- SEMseeker:::sem_mutations_get(
+  res <- SEMseeker:::sem_mutation_get(
     values     = values_df,
     figure     = "HYPER",
     thresholds = coord_thr,
@@ -195,7 +195,7 @@ test_that("sem_mutations_get: coord-derived HYPER — detects injected high-beta
   expect_gte(sum(res$MUTATIONS), 1L)
 })
 
-test_that("sem_mutations_get: coord values on different chromosomes than thresholds → zero results", {
+test_that("sem_mutation_get: coord values on different chromosomes than thresholds → zero results", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -212,7 +212,7 @@ test_that("sem_mutations_get: coord values on different chromosomes than thresho
   coord_df  <- .build_coord_signal(n_pos = 20L, n_samples = 3L)
   coord_thr <- .build_coord_thresholds(coord_df)
 
-  res <- SEMseeker:::sem_mutations_get(
+  res <- SEMseeker:::sem_mutation_get(
     values     = values_df,
     figure     = "HYPO",
     thresholds = coord_thr,
@@ -224,14 +224,14 @@ test_that("sem_mutations_get: coord values on different chromosomes than thresho
 })
 
 # ---------------------------------------------------------------------------
-# 5. sem_delta_single_sample with coordinate-derived input
+# 5. sem_sample_delta_compute with coordinate-derived input
 # ---------------------------------------------------------------------------
 
-test_that("sem_delta_single_sample: coord input runs without error and returns NULL", {
-  # Note: sem_delta_single_sample() writes files only when DELTA > 0.  When thresholds
+test_that("sem_sample_delta_compute: coord input runs without error and returns NULL", {
+  # Note: sem_sample_delta_compute() writes files only when DELTA > 0.  When thresholds
   # are built from the same samples as the test sample, no outlier is detected and
   # no file is written (correct behaviour — this test verifies no crash).
-  # For a test with expected file output, see test-io_file_name_bed_compose.R and test-sem_delta_single_sample.R.
+  # For a test with expected file output, see test-io_file_name_bed_compose.R and test-sem_sample-delta.R.
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -253,9 +253,9 @@ test_that("sem_delta_single_sample: coord input runs without error and returns N
     stringsAsFactors = FALSE
   )
 
-  # sem_delta_single_sample() returns invisible(NULL)
+  # sem_sample_delta_compute() returns invisible(NULL)
   expect_no_error(
-    result <- SEMseeker:::sem_delta_single_sample(
+    result <- SEMseeker:::sem_sample_delta_compute(
       values        = values_df,
       thresholds    = coord_thr,
       sample_detail = sample_detail
@@ -264,7 +264,7 @@ test_that("sem_delta_single_sample: coord input runs without error and returns N
   expect_null(result)
 })
 
-test_that("sem_delta_single_sample: detects outliers when thresholds come from separate reference", {
+test_that("sem_sample_delta_compute: detects outliers when thresholds come from separate reference", {
   # Build reference from 3 background samples (all ~0.8), then test against a
   # sample that has 5 genuine HYPO outliers (values ≈ 0.02).
   tf <- sem_test_folder()
@@ -295,7 +295,7 @@ test_that("sem_delta_single_sample: detects outliers when thresholds come from s
   sample_detail <- data.frame(Sample_ID = "test_outlier", Sample_Group = "Control",
                                stringsAsFactors = FALSE)
 
-  SEMseeker:::sem_delta_single_sample(
+  SEMseeker:::sem_sample_delta_compute(
     values        = values_df,
     thresholds    = coord_thr,
     sample_detail = sample_detail
@@ -310,10 +310,10 @@ test_that("sem_delta_single_sample: detects outliers when thresholds come from s
 })
 
 # ---------------------------------------------------------------------------
-# 6. sem_signal_single_sample: bedgraph file is created for coord-format sample
+# 6. sem_sample_signal_save: bedgraph file is created for coord-format sample
 # ---------------------------------------------------------------------------
 
-test_that("sem_signal_single_sample: writes bedgraph file for coordinate-format sample", {
+test_that("sem_sample_signal_save: writes bedgraph file for coordinate-format sample", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE, inpute = "median")
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -331,7 +331,7 @@ test_that("sem_signal_single_sample: writes bedgraph file for coordinate-format 
     stringsAsFactors = FALSE
   )
 
-  SEMseeker:::sem_signal_single_sample(
+  SEMseeker:::sem_sample_signal_save(
     values        = probe_mat[, 1],
     sample_detail = sample_detail,
     probe_features = pf

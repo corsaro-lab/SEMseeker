@@ -77,7 +77,7 @@ sem_sample_stats_build <- function() {
 #' @return a data.frame with `Sample_ID` and `N_PROBES`, or `NULL`.
 #' @keywords internal
 #' @noRd
-.sem_sample_n_probes <- function() {
+.sem_sample_probe_count <- function() {
 
   pivot <- tryCatch(
     io_pivot_read("SIGNAL", io_signal_figure_get(), "POSITION", "WHOLE",

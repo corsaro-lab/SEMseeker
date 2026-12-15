@@ -19,7 +19,7 @@ assoc_marker_run(
 )
 }
 \arguments{
-\item{prep}{list returned by sem_prepare_study_for_analysis().}
+\item{prep}{list returned by sem_study_analysis_prepare().}
 
 \item{marker}{character. The marker name (e.g. "MUTATIONS").}
 

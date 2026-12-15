@@ -125,7 +125,7 @@ test_that("an EPIC v2 matrix runs on hg38 and refuses hg19", {
   skip_if_not_installed(.EPICV2_PKG)
   epicv2_matrix <- .ids_matrix(.manifest_ids(.EPICV2_PKG)[1:5000])
 
-  expect_identical(SEMseeker:::.sem_source_kind(epicv2_matrix, "auto", NULL), "illumina")
+  expect_identical(SEMseeker:::.sem_input_source_kind_get(epicv2_matrix, "auto", NULL), "illumina")
   expect_identical(SEMseeker:::.sem_genome_build_resolve(epicv2_matrix, "auto", NULL, NULL), "hg38")
   expect_error(SEMseeker:::.sem_genome_build_resolve(epicv2_matrix, "auto", NULL, "hg19"), "does not match the Illumina manifest")
 })

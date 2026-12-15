@@ -39,7 +39,7 @@ io_data_prepare <- function(family_test,transformation_y,tempDataFrame, independ
   if (assoc_family_dichotomous_is(family_test))
   {
     # The order comes from util_level_order_get(), which is also what the other
-    # factor conversion in sem_prepare_study_for_analysis() uses: the two have
+    # factor conversion in sem_study_analysis_prepare() uses: the two have
     # different family lists, so an order imposed here only would disagree with
     # the one imposed there. Declared when the request declares it, mixedsort
     # otherwise - never the plain sort that used to be attempted on the line

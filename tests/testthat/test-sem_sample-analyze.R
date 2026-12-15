@@ -1,0 +1,73 @@
+test_that("sem_sample_analyze", {
+
+  tempFolder <- sem_test_folder()
+  ssEnv <- SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy, inpute = "mean")
+
+  tt <- SEMseeker:::core_meth_tech_get(signal_data)
+
+  if (!exists("signal_thresholds")) {
+    signal_data <- SEMseeker:::sem_missing_value_impute(signal_data)
+    signal_thresholds <<- SEMseeker:::sem_threshold_range_get(signal_data, batch_id)
+  }
+  probe_features <<- probe_features[probe_features$PROBE %in% rownames(signal_data), ]
+
+  values_df <- data.frame(
+    CHR   = probe_features$CHR[match(rownames(signal_data), probe_features$PROBE)],
+    START = probe_features$START[match(rownames(signal_data), probe_features$PROBE)],
+    END   = probe_features$END[match(rownames(signal_data), probe_features$PROBE)],
+    VALUE = as.numeric(signal_data[, 1])
+  )
+
+  sample_detail <- mySampleSheet[1, c("Sample_ID", "Sample_Group")]
+
+  # ── HYPO ──────────────────────────────────────────────────────────────────
+  SEMseeker:::sem_sample_analyze(
+    values        = values_df,
+    thresholds    = signal_thresholds,
+    figure        = "HYPO",
+    sample_detail = sample_detail
+  )
+
+  hypo_mutations_folder <- SEMseeker:::io_folder_create(ssEnv$result_folderData,
+    c(sample_detail$Sample_Group, "MUTATIONS_HYPO"))
+  hypo_mutations_file <- SEMseeker:::io_file_path_build(
+    hypo_mutations_folder, c(sample_detail$Sample_ID, "MUTATIONS", "HYPO"), "bed", add_gz = TRUE)
+
+  # MUTATIONS bed file is always written (mutations exist for synthetic data)
+  testthat::expect_true(file.exists(hypo_mutations_file))
+
+  # LESIONS folder is always created even when no significant lesions exist
+  hypo_lesions_folder <- SEMseeker:::io_folder_create(ssEnv$result_folderData,
+    c(sample_detail$Sample_Group, "LESIONS_HYPO"))
+  testthat::expect_true(dir.exists(hypo_lesions_folder))
+
+  # ── HYPER ──────────────────────────────────────────────────────────────────
+  SEMseeker:::sem_sample_analyze(
+    values        = values_df,
+    thresholds    = signal_thresholds,
+    figure        = "HYPER",
+    sample_detail = sample_detail
+  )
+
+  hyper_mutations_folder <- SEMseeker:::io_folder_create(ssEnv$result_folderData,
+    c(sample_detail$Sample_Group, "MUTATIONS_HYPER"))
+  hyper_mutations_file <- SEMseeker:::io_file_path_build(
+    hyper_mutations_folder, c(sample_detail$Sample_ID, "MUTATIONS", "HYPER"), "bed", add_gz = TRUE)
+
+  testthat::expect_true(file.exists(hyper_mutations_file))
+
+  hyper_lesions_folder <- SEMseeker:::io_folder_create(ssEnv$result_folderData,
+    c(sample_detail$Sample_Group, "LESIONS_HYPER"))
+  testthat::expect_true(dir.exists(hyper_lesions_folder))
+
+  # ── sem_sample_both_analyze runs without error ─────────────────────────
+  # Note: sem_sample_both_analyze reads uncompressed .bed files while
+  # sem_sample_analyze writes .bed.gz; the BOTH file is empty but the
+  # function must not error.
+  testthat::expect_no_error(
+    SEMseeker:::sem_sample_both_analyze(sample_detail, "MUTATIONS")
+  )
+
+  SEMseeker:::core_env_close()
+  unlink(tempFolder, recursive = TRUE)
+})

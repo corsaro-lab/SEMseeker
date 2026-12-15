@@ -100,7 +100,7 @@
   showprogress           = list(value = FALSE),
   openai_api_key         = list(value = ""),
   multiple_test_adj      = list(value = "q", choices = c("BY","fdr","BH","bonferroni","q")),
-  coverage_minimum       = list(value = 80),      # minimum % of input positions that must be present in the reference annotation; below it sem_coverage_gate() stops the run.
+  coverage_minimum       = list(value = 80),      # minimum % of input positions that must be present in the reference annotation; below it sem_coverage_gate_check() stops the run.
   bulk_population        = list(value = TRUE),   # vectorized population is the default (no per-sample bed dump). Set FALSE only to core_analysis_recover the legacy per-sample loop.
   memory_limit           = list(value = "50%")   # memory limit of the data engine (DuckDB syntax: "50%", "8GB", "500MiB"). A percentage is of the physical memory, detected by DuckDB on every system; half and not DuckDB's 80% because DuckDB exceeds its limit by up to 130%.
 )
@@ -115,11 +115,11 @@
   session_folder          = "Log"
 )
 
-.SS_FN_EXPORT <- c("sem_analyze_single_sample","sem_deltar_single_sample",
-                   "io_bed_sample_write", "sem_delta_single_sample",
+.SS_FN_EXPORT <- c("sem_sample_analyze","sem_sample_deltar_compute",
+                   "io_bed_sample_write", "sem_sample_delta_compute",
                    "io_folder_create", "io_file_path_build",
-                   "sem_analyze_single_sample_both", "anno_chr_start_sort",
-                   "util_order_match_check", "sem_lesions_get", "sem_mutations_get")
+                   "sem_sample_both_analyze", "anno_chr_start_sort",
+                   "util_order_match_check", "sem_lesion_get", "sem_mutation_get")
 
 .core_env_defaults_apply <- function(arguments, defaults) {
   for (key in names(defaults)) {

@@ -30,9 +30,9 @@ anno_position_pivot_create <- function(population, keys) {
   ssEnv <- core_env_get()
 
   # Restrict to base markers - derived markers (DELTAP/DELTARP/DELTAQ/DELTARQ)
-  # are built by sem_deltaX_get() post-SEM, not here. LESIONS is treated as a
-  # base marker too: its per-sample bed files are written by sem_lesions_get()
-  # during sem_analyze_population, and we need a POSITION pivot for annotate_*
+  # are built by sem_deltax_get() post-SEM, not here. LESIONS is treated as a
+  # base marker too: its per-sample bed files are written by sem_lesion_get()
+  # during sem_population_analyze, and we need a POSITION pivot for annotate_*
   # to derive the PROBE/GENE/... aggregations later.
   selection <- c("MUTATIONS", "DELTAR", "DELTAS", "LESIONS")
   keys <- keys[order(keys$MARKER), ]
@@ -43,7 +43,7 @@ anno_position_pivot_create <- function(population, keys) {
   # Pure reference samples build the thresholds and are not judged by them:
   # they get no column, not even one of zeros, which would read as a sample
   # without calls.
-  pop_clean <- pop_clean[!(pop_clean$Sample_ID %in% sem_reference_roles(pop_clean)$pure_reference_ids), ]
+  pop_clean <- pop_clean[!(pop_clean$Sample_ID %in% sem_reference_role_get(pop_clean)$pure_reference_ids), ]
 
   for (k in seq_len(nrow(keys))) {
 

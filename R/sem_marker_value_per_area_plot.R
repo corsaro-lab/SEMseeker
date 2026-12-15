@@ -139,7 +139,7 @@ sem_marker_value_per_area_plot <- function(marker, figure, area, subarea,
     return(invisible(NULL))
   }
 
-  plot_object <- .sem_area_value_plot_build(pivot_data, marker, figure, area,
+  plot_object <- .sem_marker_value_area_build(pivot_data, marker, figure, area,
                                             subarea, phenotype_column,
                                             ssEnv$color_palette)
 
@@ -157,7 +157,7 @@ sem_marker_value_per_area_plot <- function(marker, figure, area, subarea,
 #
 # The palette arrives as an argument rather than being read from the session, so
 # the drawing needs no session at all.
-.sem_area_value_plot_build <- function(pivot_data, marker, figure, area, subarea,
+.sem_marker_value_area_build <- function(pivot_data, marker, figure, area, subarea,
                                        phenotype_column, palette) {
 
   plot_object <- ggplot2::ggplot(

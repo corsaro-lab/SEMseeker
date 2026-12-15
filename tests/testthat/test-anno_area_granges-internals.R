@@ -2,7 +2,7 @@
 ## All deterministic; GRanges-based helpers build tiny synthetic ranges.
 ##
 ## Covered:
-##   sem_metrics_name_collect()       currently a no-op (returns NULL)
+##   sem_metric_name_collect()       currently a no-op (returns NULL)
 ##   .anno_concordance_label_set_normalize()      ;-split, chr-strip, upper, sort-unique
 ##   .anno_concordance_area_category_get()            AREA -> annotation backend switch
 ##   .anno_island_granges_parse()    "chrN:start-end" strings -> GRanges
@@ -12,11 +12,11 @@
 ##   .core_env_arg_pop()                  pop a named arg with a default
 
 # ---------------------------------------------------------------------------
-# sem_metrics_name_collect  (no-op placeholder)
+# sem_metric_name_collect  (no-op placeholder)
 # ---------------------------------------------------------------------------
 
-test_that("sem_metrics_name_collect is a no-op returning NULL", {
-  expect_null(SEMseeker:::sem_metrics_name_collect(data.frame(A = 1)))
+test_that("sem_metric_name_collect is a no-op returning NULL", {
+  expect_null(SEMseeker:::sem_metric_name_collect(data.frame(A = 1)))
 })
 
 # ---------------------------------------------------------------------------

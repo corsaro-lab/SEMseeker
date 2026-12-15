@@ -86,7 +86,7 @@ sem_marker_value_per_probe_plot <- function(marker, figure, sample_name,
                                            overwrite = FALSE,
                                            result_folder = NULL) {
 
-  .sem_position_ids_check(probes_selection, "probes_selection")
+  .sem_marker_value_position_id_check(probes_selection, "probes_selection")
   if (core_result_folder_open(result_folder))
     on.exit(core_env_close(), add = TRUE)
   ssEnv <- core_env_get()
@@ -105,7 +105,7 @@ sem_marker_value_per_probe_plot <- function(marker, figure, sample_name,
     return(invisible(filename))
   }
 
-  values <- .sem_probe_column_get(marker, figure, sample_name, probes_selection)
+  values <- .sem_marker_value_probe_column_get(marker, figure, sample_name, probes_selection)
   if (is.null(values)) {
     core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " no ", marker, "/", figure, " probe values for sample ",
@@ -113,8 +113,8 @@ sem_marker_value_per_probe_plot <- function(marker, figure, sample_name,
     return(invisible(NULL))
   }
 
-  hyper <- .sem_probe_column_get(marker, "HYPER", sample_name, values$AREA)
-  hypo  <- .sem_probe_column_get(marker, "HYPO",  sample_name, values$AREA)
+  hyper <- .sem_marker_value_probe_column_get(marker, "HYPER", sample_name, values$AREA)
+  hypo  <- .sem_marker_value_probe_column_get(marker, "HYPO",  sample_name, values$AREA)
 
   class_of_probe <- rep("Non-outlier", nrow(values))
   if (!is.null(hyper))
@@ -122,7 +122,7 @@ sem_marker_value_per_probe_plot <- function(marker, figure, sample_name,
   if (!is.null(hypo))
     class_of_probe[values$AREA %in% hypo$AREA[hypo$VALUE != 0]] <- "Hypo"
 
-  palette <- .sem_outlier_palette(ssEnv)
+  palette <- .sem_marker_value_outlier_palette(ssEnv)
   # A marker value with no event behind it is not an event: it is drawn at zero
   # rather than being removed, so the width of the axis keeps meaning the extent
   # that was examined.
@@ -147,7 +147,7 @@ sem_marker_value_per_probe_plot <- function(marker, figure, sample_name,
 # pivot or the sample is not there. Reading the column rather than the whole
 # frame is what keeps a per-sample chart from materialising a pivot that can
 # hold hundreds of samples across nearly a million probes.
-.sem_probe_column_get <- function(marker, figure, sample_name,
+.sem_marker_value_probe_column_get <- function(marker, figure, sample_name,
                                   probes_selection = NULL) {
 
   pivot_lazy <- io_pivot_read(marker, figure, area = "PROBE", subarea = "WHOLE")
@@ -173,7 +173,7 @@ sem_marker_value_per_probe_plot <- function(marker, figure, sample_name,
 # The four classes an outlier chart draws, and their colours, taken from the
 # session palette so that a study's charts agree with each other. The names are
 # the contract between the doors and the drawing.
-.sem_outlier_palette <- function(ssEnv) {
+.sem_marker_value_outlier_palette <- function(ssEnv) {
   c(Hyper         = ssEnv$color_palette_darker[1],
     Hypo          = ssEnv$color_palette_darker[2],
     "Non-outlier" = "grey",

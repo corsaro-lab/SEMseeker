@@ -9,7 +9,7 @@ test_that("test_init_env", {
   SEMseeker:::core_env_close()
 
   ssEnv <- SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy, areas = c("PROBE"), subareas= c(""), showprogress=TRUE, start_fresh=TRUE, maxResources = 10)
-  # POSITION is always injected internally by util_keys_create() (needed for sem_study_summary_total).
+  # POSITION is always injected internally by util_keys_create() (needed for sem_study_summary_total_get).
   # So requesting areas=c("PROBE") yields keys containing PROBE + POSITION only.
   testthat::expect_true(nrow(subset(ssEnv$keys_areas_subareas_markers_figures, !AREA %in% c("PROBE", "POSITION")))==0)
 

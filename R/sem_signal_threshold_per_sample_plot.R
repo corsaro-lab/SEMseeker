@@ -64,7 +64,7 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
                                                 overwrite = FALSE,
                                                 result_folder = NULL) {
 
-  .sem_position_ids_check(probe, "probe")
+  .sem_marker_value_position_id_check(probe, "probe")
   if (core_result_folder_open(result_folder))
     on.exit(core_env_close(), add = TRUE)
   ssEnv <- core_env_get()
@@ -82,7 +82,7 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
     return(invisible(filename))
   }
 
-  signal <- .sem_probe_row_get("SIGNAL", io_signal_figure_get(), probe,
+  signal <- .sem_plot_probe_row_get("SIGNAL", io_signal_figure_get(), probe,
                                samples_selection)
   if (is.null(signal)) {
     core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
@@ -90,7 +90,7 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
     return(invisible(NULL))
   }
 
-  envelope <- .sem_probe_thresholds_get(probe)
+  envelope <- .sem_signal_threshold_probe_get(probe)
   if (is.null(envelope)) {
     core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " no signal thresholds for probe ", probe, ": nothing drawn.")
@@ -98,7 +98,7 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
   }
 
   plot_object <- .sem_signal_threshold_plot_build(
-    signal, envelope, sample_sheet, probe, .sem_outlier_palette(ssEnv),
+    signal, envelope, sample_sheet, probe, .sem_marker_value_outlier_palette(ssEnv),
     show_labels = show_labels, label_font_size = label_font_size)
 
   ggplot2::ggsave(filename, plot = plot_object, width = 9, height = 5,
@@ -112,15 +112,15 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
 # computation: a chart must never recompute a threshold, because a threshold
 # recomputed on a different sample set is a different threshold.
 #
-# The file is opened by sem_thresholds_read(), which knows the reference_mode of
+# The file is opened by sem_threshold_read(), which knows the reference_mode of
 # the run: a leave_one_out run writes its thresholds to a file of its own, and
 # this lookup used to open the common file by name, so on such a run it found
 # nothing and the chart was never drawn. A sample left out of the Reference was
 # judged on fences of its own, and the chart has to show those, not the common
 # ones: they come back in per_sample.
-.sem_probe_thresholds_get <- function(probe) {
+.sem_signal_threshold_probe_get <- function(probe) {
 
-  thresholds_read <- sem_thresholds_read()
+  thresholds_read <- sem_threshold_read()
   if (is.null(thresholds_read))
     return(NULL)
 
@@ -133,7 +133,7 @@ sem_signal_threshold_per_sample_plot <- function(probe, sample_sheet,
 
   row <- thresholds[row_index[1], , drop = FALSE]
   left_out_ids <- thresholds_read$left_out_ids
-  own_fences <- lapply(left_out_ids, function(sample_id) sem_thresholds_for_sample(row, sample_id, left_out_ids))
+  own_fences <- lapply(left_out_ids, function(sample_id) sem_threshold_sample_get(row, sample_id, left_out_ids))
   list(superior   = as.numeric(row$signal_superior_thresholds),
        inferior   = as.numeric(row$signal_inferior_thresholds),
        median     = as.numeric(row$signal_median_values),

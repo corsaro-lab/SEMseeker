@@ -45,7 +45,7 @@ core_pivot_sidecar_write <- function(pivot_path) {
 #'
 #' Single point of responsibility for sidecar materialisation: callers that
 #' write pivots (\code{anno_position_pivot_create}, \code{io_pivot_read},
-#' \code{sem_core}, \code{core_analysis_recover}, ...) do not need
+#' \code{sem_pipeline_run}, \code{core_analysis_recover}, ...) do not need
 #' to write sidecars themselves - they simply call this function once at the
 #' end of their work and let it scan for parquets without a sidecar.
 #'

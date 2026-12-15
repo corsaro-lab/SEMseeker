@@ -16,8 +16,8 @@ core_analysis_recover <- function(result_folder, maxResources = 90,
   study_summary <-   sem_study_summary_get()
 
   anno_position_pivot_create(study_summary,ssEnv$keys_markers_figures)
-  sem_deltaX_get()
-  sem_study_summary_total()
+  sem_deltax_get()
+  sem_study_summary_total_get()
   anno_position_pivot_annotate()
 
   # Single point of sidecar materialisation.

@@ -2,33 +2,33 @@
 # The dispatcher is covered by unit tests; the full end-to-end pipeline is
 # exercised by test-e2e_semseeker.R.
 
-# ---- .sem_detect_input_type -------------------------------------------------
+# ---- .sem_input_type_detect -------------------------------------------------
 
-test_that(".sem_detect_input_type recognises bedmethyl file paths", {
-  expect_equal(SEMseeker:::.sem_detect_input_type("sample.bed"),       "bedmethyl")
-  expect_equal(SEMseeker:::.sem_detect_input_type("sample.tsv"),       "bedmethyl")
-  expect_equal(SEMseeker:::.sem_detect_input_type("sample.bedmethyl"), "bedmethyl")
-  expect_equal(SEMseeker:::.sem_detect_input_type(c("a.bed","b.bed")), "bedmethyl")
+test_that(".sem_input_type_detect recognises bedmethyl file paths", {
+  expect_equal(SEMseeker:::.sem_input_type_detect("sample.bed"),       "bedmethyl")
+  expect_equal(SEMseeker:::.sem_input_type_detect("sample.tsv"),       "bedmethyl")
+  expect_equal(SEMseeker:::.sem_input_type_detect("sample.bedmethyl"), "bedmethyl")
+  expect_equal(SEMseeker:::.sem_input_type_detect(c("a.bed","b.bed")), "bedmethyl")
 })
 
-test_that(".sem_detect_input_type recognises coord data frames", {
+test_that(".sem_input_type_detect recognises coord data frames", {
   df <- data.frame(CHR = "chr1", START = 100L, s1 = 0.5, s2 = 0.7)
-  expect_equal(SEMseeker:::.sem_detect_input_type(df), "coord_df")
+  expect_equal(SEMseeker:::.sem_input_type_detect(df), "coord_df")
 })
 
-test_that(".sem_detect_input_type recognises probe-indexed matrices", {
+test_that(".sem_input_type_detect recognises probe-indexed matrices", {
   m <- matrix(runif(6), nrow = 3, dimnames = list(
     c("cg00000029","cg00000165","cg00000236"), c("s1","s2")))
-  expect_equal(SEMseeker:::.sem_detect_input_type(m), "matrix")
+  expect_equal(SEMseeker:::.sem_input_type_detect(m), "matrix")
 
   df <- data.frame(s1 = c(0.1, 0.2), s2 = c(0.3, 0.4),
                    row.names = c("cg00000029", "cg00000165"))
-  expect_equal(SEMseeker:::.sem_detect_input_type(df), "matrix")
+  expect_equal(SEMseeker:::.sem_input_type_detect(df), "matrix")
 })
 
-test_that(".sem_detect_input_type rejects unsupported extensions and classes", {
-  expect_error(SEMseeker:::.sem_detect_input_type("data.csv"),  "unsupported extensions")
-  expect_error(SEMseeker:::.sem_detect_input_type(list(1, 2)),  "cannot infer input_type")
+test_that(".sem_input_type_detect rejects unsupported extensions and classes", {
+  expect_error(SEMseeker:::.sem_input_type_detect("data.csv"),  "unsupported extensions")
+  expect_error(SEMseeker:::.sem_input_type_detect(list(1, 2)),  "cannot infer input_type")
 })
 
 # ---- sem_mvalue_to_beta -----------------------------------------------------

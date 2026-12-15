@@ -3,9 +3,9 @@
 # Invariant (richiesto esplicitamente): le annotazioni genomiche (Body, TSS,
 # Island shores/shelves, ...) prodotte da anno_position_pivot_annotate() devono
 # essere SEMPRE successive al calcolo dei marker derivati DELTAQ/DELTARQ/
-# DELTAP/DELTARP fatto da sem_deltaX_get(). Inoltre, dove i POSITION pivot di base
+# DELTAP/DELTARP fatto da sem_deltax_get(). Inoltre, dove i POSITION pivot di base
 # vengono materializzati con anno_position_pivot_create(), quella chiamata deve
-# precedere sem_deltaX_get() (sem_deltaX_get legge i pivot DELTAS/DELTAR base).
+# precedere sem_deltax_get() (sem_deltax_get legge i pivot DELTAS/DELTAR base).
 #
 # anno_position_pivot_annotate() NON ricalcola i marker: legge il POSITION/WHOLE
 # pivot di ciascun marker (inclusi i derivati) e lo proietta su AREA/SUBAREA.
@@ -49,8 +49,8 @@
   first
 }
 
-test_that("sem_deltaX_get() precedes anno_position_pivot_annotate() in every caller", {
-  callers <- c("sem_core", "core_analysis_recover", "association_analysis")
+test_that("sem_deltax_get() precedes anno_position_pivot_annotate() in every caller", {
+  callers <- c("sem_pipeline_run", "core_analysis_recover", "association_analysis")
 
   for (fun_name in callers) {
     fn <- tryCatch(getFromNamespace(fun_name, "SEMseeker"),
@@ -61,20 +61,20 @@ test_that("sem_deltaX_get() precedes anno_position_pivot_annotate() in every cal
 
     ord <- .first_call_orders(
       body(fn),
-      c("anno_position_pivot_create", "sem_deltaX_get", "anno_position_pivot_annotate")
+      c("anno_position_pivot_create", "sem_deltax_get", "anno_position_pivot_annotate")
     )
 
-    # sem_deltaX_get() and anno_position_pivot_annotate() must BOTH appear and be ordered.
-    expect_false(is.na(ord[["sem_deltaX_get"]]),
-      info = paste(fun_name, "must call sem_deltaX_get()"))
+    # sem_deltax_get() and anno_position_pivot_annotate() must BOTH appear and be ordered.
+    expect_false(is.na(ord[["sem_deltax_get"]]),
+      info = paste(fun_name, "must call sem_deltax_get()"))
     expect_false(is.na(ord[["anno_position_pivot_annotate"]]),
       info = paste(fun_name, "must call anno_position_pivot_annotate()"))
-    expect_lt(ord[["sem_deltaX_get"]], ord[["anno_position_pivot_annotate"]])
+    expect_lt(ord[["sem_deltax_get"]], ord[["anno_position_pivot_annotate"]])
 
-    # Where anno_position_pivot_create() is present, it must precede sem_deltaX_get()
-    # (sem_deltaX_get reads the base DELTAS/DELTAR POSITION pivots it writes).
+    # Where anno_position_pivot_create() is present, it must precede sem_deltax_get()
+    # (sem_deltax_get reads the base DELTAS/DELTAR POSITION pivots it writes).
     if (!is.na(ord[["anno_position_pivot_create"]])) {
-      expect_lt(ord[["anno_position_pivot_create"]], ord[["sem_deltaX_get"]])
+      expect_lt(ord[["anno_position_pivot_create"]], ord[["sem_deltax_get"]])
     }
   }
 })

@@ -21,7 +21,7 @@
 #   5. PROBES_COUNT > 0 on every sample.
 #   6. Sanity: injected hypomethylated outliers surface as MUTATIONS_HYPO > 0.
 #
-# Why discrete markers only: sem_study_summary_total() iterates AREA=="POSITION"
+# Why discrete markers only: sem_study_summary_total_get() iterates AREA=="POSITION"
 # keys, which is the set declared in keys_create.R via
 # keys_markers_default_discrete (MUTATIONS / LESIONS / DELTAQ / DELTARQ /
 # DELTAP / DELTARP) plus the two continuous DELTAS / DELTAR. LESIONS depends

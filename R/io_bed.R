@@ -81,7 +81,7 @@ io_bed_sample_write <- function(data_to_dump, fileName) {
 #'   \code{.bedgraph}, or \code{.bedgraph.gz} files, tab separated, without a
 #'   header, with the columns chromosome, start, end and value. Each file must
 #'   follow the per-sample naming convention produced by
-#'   \code{\link{sem_analyze_population}}:
+#'   \code{\link{sem_population_analyze}}:
 #'   \code{<sample_id>_<marker>_<figure>.bedgraph[.gz]}.
 #' @param marker,figure Used to strip the trailing \code{_<marker>_<figure>}
 #'   from the basename when deriving the sample column name.
