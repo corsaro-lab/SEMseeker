@@ -71,7 +71,7 @@ assoc_mediation_linear_fit <- function(family_test,tempDataFrame, sig.formula, t
   else
     df_mediator <- df_mediator[,c("treatment", "mediator")]
 
-  df_outcome <- data.frame(data)
+  df_outcome <- data.frame(tempDataFrame)
   df_outcome$outcome <- df_outcome[,outcome]
   df_outcome$mediator <- df_outcome[,mediator]
   df_outcome$treatment <- df_outcome[,treatment]
@@ -80,49 +80,53 @@ assoc_mediation_linear_fit <- function(family_test,tempDataFrame, sig.formula, t
   else
     df_outcome <- df_outcome[,c("outcome", "mediator", "treatment")]
 
+  if (!requireNamespace("mediation", quietly = TRUE))
+    stop("family_test='", family_test, "' requires the 'mediation' package. Install it with install.packages('mediation').")
+
+  # alpha decides whether the second, longer round of simulations runs
+  ssEnv <- core_env_get()
+
+  model_mediator <- stats::lm(mediator ~ ., data = df_mediator)
+  model_outcome <- stats::lm(outcome ~ ., data = df_outcome)
+
   perms <- sort(unique(c(permutations_test, permutations)))
 
   for (i in seq_along(perms)) {
 
-    env <- new.env()
-    env$mediate_env <- mediation::mediate
     perm <- perms[i]
-    mediation_result <- eval(expr = quote(mediate_env(
-      model.m = lm(as.formula(paste("mediator", "~", ".")), data = df_mediator),
-      model.y = lm(as.formula(paste("outcome", "~", ".")), data = df_outcome),
-      treat = "treatment",
-      mediator = "mediator",
-      boot = TRUE,
-      sims = perm
-    )), envir = env)
-    res$pvalue <- max(mediation_result[1,4], mediation_result[2,4], mediation_result[3,4], mediation_result[4,4])
+    # mediate() returns a list, not a table: the effects are read by name.
+    # Without a treatment x mediator interaction the effects under control and
+    # under treatment coincide, so the averages (*.avg) are the effects.
+    mediation_result <- mediation::mediate(model.m = model_mediator, model.y = model_outcome,
+      treat = "treatment", mediator = "mediator", boot = TRUE, sims = perm)
     res$permutations <- perm
-    # Extract key components from the summary
-    res$acme <- mediation_result[1,1]
-    res$acme_ci_start <- mediation_result[1,2]
-    res$acme_ci_end <- mediation_result[1,3]
-    res$acme_pvalue <- mediation_result[1,4]
 
-    res$ade <- mediation_result[2,1]
-    res$ade_ci_start <- mediation_result[2,2]
-    res$ade_ci_end <- mediation_result[2,3]
-    res$ade_pvalue <- mediation_result[2,4]
+    res$acme <- mediation_result$d.avg
+    res$acme_ci_start <- mediation_result$d.avg.ci[[1]]
+    res$acme_ci_end <- mediation_result$d.avg.ci[[2]]
+    res$acme_pvalue <- mediation_result$d.avg.p
 
-    res$total_effect <- mediation_result[3,1]
-    res$total_effect_ci_start <- mediation_result[3,2]
-    res$total_effect_ci_end <- mediation_result[3,3]
-    res$total_effect_pvalue <- mediation_result[3,4]
+    res$ade <- mediation_result$z.avg
+    res$ade_ci_start <- mediation_result$z.avg.ci[[1]]
+    res$ade_ci_end <- mediation_result$z.avg.ci[[2]]
+    res$ade_pvalue <- mediation_result$z.avg.p
 
-    res$prop_mediated <- mediation_result[4,1]
-    res$prop_mediated_ci_start <- mediation_result[4,2]
-    res$prop_mediated_ci_end <- mediation_result[4,3]
+    res$total_effect <- mediation_result$tau.coef
+    res$total_effect_ci_start <- mediation_result$tau.ci[[1]]
+    res$total_effect_ci_end <- mediation_result$tau.ci[[2]]
+    res$total_effect_pvalue <- mediation_result$tau.p
+
+    res$prop_mediated <- mediation_result$n.avg
+    res$prop_mediated_ci_start <- mediation_result$n.avg.ci[[1]]
+    res$prop_mediated_ci_end <- mediation_result$n.avg.ci[[2]]
+
+    res$pvalue <- max(res$acme_pvalue, res$ade_pvalue, res$total_effect_pvalue, mediation_result$n.avg.p)
     res$r_model <- family_test
-    if(res$pvalue < as.numeric(ssEnv$alpha))
-      next
+    # the longer round only refines a result that the short one found
+    # significant
+    if (res$pvalue >= as.numeric(ssEnv$alpha))
+      break
   }
-
-  # remove environment
-  rm(env)
 
   # Return the summary of the mediation analysis
   return(res)

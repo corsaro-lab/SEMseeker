@@ -52,6 +52,20 @@
   of judging its samples on thresholds computed from another Reference. A
   cache written by an earlier version is reused as before and records the
   identity of the run that reuses it.
+- **The `spearman-permutation` and `quantile-permutation` families run.** Both
+  stopped on their first line when requested in `inference_details`, so no
+  result was ever written with them. `quantile-permutation` now also reads its
+  parameters in the documented order, `quantile-permutation_<quantile>_<tests>_<permutations>_<confidence>`,
+  and takes the observed difference at the requested quantile, the same one
+  the permutations use.
+- **The `mediation-linear` family runs.** It stopped before fitting the
+  outcome model. It now reports the average causal mediation effect, the
+  direct and the total effect and the proportion mediated with their
+  intervals and p-values, and runs the longer round of simulations only when
+  the first round is significant.
+- **`gaussian` and `binomial` models with `plot = TRUE` write their chart.**
+  The chart file is named after the model's covariates too, so the same model
+  with and without covariates writes two charts.
 
 ## Removed
 
@@ -61,6 +75,8 @@
   suggested package. The GPU branch could not run as written, and every run
   used the CPU permutations, which are unchanged: results do not change.
   Passing `opencl` now stops the call as an unrecognised argument.
+- **`combinat` and `VennDiagram` are no longer imported.** No function of the
+  package used them.
 
 ## Documentation
 

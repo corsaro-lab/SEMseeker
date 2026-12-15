@@ -141,7 +141,7 @@
 .core_env_init_warnings_silence <- function() {
   PKGs <- c("future","doRNG","doParallel","progressr","data.table","ggplot2","dplyr",
             "readr","readxl","stringr","tidyr","tibble","purrr","ggpubr","ggrepel","ggsci",
-            "foreach","VennDiagram")
+            "foreach")
   invisible(lapply(PKGs, suppressWarnings(suppressMessages)))
   invisible(lapply(PKGs, suppressPackageStartupMessages))
 }
