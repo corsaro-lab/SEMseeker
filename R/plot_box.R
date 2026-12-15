@@ -37,7 +37,7 @@
 
 plot_box_draw <- function (dataFrameToPlot, independent_variable,dependent_variable, transformation_y, family_test, samples_sql_condition="",key)
 {
-  if (!assoc_is_family_dicotomic(family_test))
+  if (!assoc_family_dichotomous_is(family_test))
     return()
 
   area <- as.character(key$AREA)

@@ -51,7 +51,7 @@ meta_association_replication_run <- function(inference_details_origin, inference
     if(file.exists(inference_filename))
       next
 
-    inference_source <- assoc_results_get(inference_details_origin, marker,
+    inference_source <- assoc_result_read(inference_details_origin, marker,
       pvalue_column="PVALUE_ADJ_ALL_FDR", adjustment_method = "BH",
       area = "GENE", scope = "INSTANCE",
       omit_na = TRUE, significance = TRUE)
@@ -98,7 +98,7 @@ meta_association_replication_run <- function(inference_details_origin, inference
 
     data <- rbind(data, data_origin)
     data$KEY <- NA
-    assoc_analysis_save_results(data, inference_filename, inference_details$family_test, FALSE)
+    assoc_result_save(data, inference_filename, inference_details$family_test, FALSE)
 
   }
 

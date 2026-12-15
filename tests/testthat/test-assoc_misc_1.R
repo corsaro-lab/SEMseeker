@@ -2,15 +2,15 @@
 #
 # Covered:
 #  - core_name_clean()                      string sanitiser
-#  - assoc_is_family_dicotomic()                family-test classifier
-#  - assoc_sig_formula_vars()                   formula parser
-#  - assoc_apply_stat_model_sig_formula()       formula builder
-#  - assoc_exact_pvalue()                       permutation p-value calculator
-#  - assoc_model_performance()                  regression metric calculator
+#  - assoc_family_dichotomous_is()                family-test classifier
+#  - assoc_formula_var_list()                   formula parser
+#  - assoc_model_formula_apply()       formula builder
+#  - assoc_permutation_pvalue_compute()                       permutation p-value calculator
+#  - assoc_performance_compute()                  regression metric calculator
 #  - anno_chr_start_sort()              genomic-coordinate sorter
-#  - assoc_compute_mean_delta_permutation_cpu() mean-difference permutation statistic
-#  - assoc_compute_spearman_permutation()       Spearman permutation statistic
-#  - assoc_compute_quantile_delta_permutation() quantile-difference permutation statistic
+#  - assoc_permutation_mean_compute() mean-difference permutation statistic
+#  - assoc_permutation_spearman_compute()       Spearman permutation statistic
+#  - assoc_permutation_quantile_compute() quantile-difference permutation statistic
 #  - util_data_frame_describe()                 per-column summary statistics
 #  - assoc_polynomial_formula_build()           polynomial regression formula builder
 
@@ -54,163 +54,163 @@ test_that("core_name_clean handles vectors", {
 })
 
 # ---------------------------------------------------------------------------
-# 2. assoc_is_family_dicotomic
+# 2. assoc_family_dichotomous_is
 # ---------------------------------------------------------------------------
 
-test_that("assoc_is_family_dicotomic returns FALSE for continuous families", {
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("gaussian"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("spearman"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("pearson"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("kendall"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("poisson"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("quantreg_0.5"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("quantreg-permutation_0.5_5_10_0.9"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("mean-permutation_100_1000_0.95"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("spearman-permutation"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("quantile-permutation"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("polynomial_4_1"))
-  expect_false(SEMseeker:::assoc_is_family_dicotomic("log_1"))
+test_that("assoc_family_dichotomous_is returns FALSE for continuous families", {
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("gaussian"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("spearman"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("pearson"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("kendall"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("poisson"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("quantreg_0.5"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("quantreg-permutation_0.5_5_10_0.9"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("mean-permutation_100_1000_0.95"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("spearman-permutation"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("quantile-permutation"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("polynomial_4_1"))
+  expect_false(SEMseeker:::assoc_family_dichotomous_is("log_1"))
 })
 
-test_that("assoc_is_family_dicotomic returns TRUE for dichotomous families", {
-  expect_true(SEMseeker:::assoc_is_family_dicotomic("wilcoxon"))
-  expect_true(SEMseeker:::assoc_is_family_dicotomic("t.test"))
-  expect_true(SEMseeker:::assoc_is_family_dicotomic("kruskal.test"))
-  expect_true(SEMseeker:::assoc_is_family_dicotomic("chisq.test"))
-  expect_true(SEMseeker:::assoc_is_family_dicotomic("fisher.test"))
-  expect_true(SEMseeker:::assoc_is_family_dicotomic("binomial"))
-  expect_true(SEMseeker:::assoc_is_family_dicotomic("multinomial"))
-  expect_true(SEMseeker:::assoc_is_family_dicotomic("jsd"))
+test_that("assoc_family_dichotomous_is returns TRUE for dichotomous families", {
+  expect_true(SEMseeker:::assoc_family_dichotomous_is("wilcoxon"))
+  expect_true(SEMseeker:::assoc_family_dichotomous_is("t.test"))
+  expect_true(SEMseeker:::assoc_family_dichotomous_is("kruskal.test"))
+  expect_true(SEMseeker:::assoc_family_dichotomous_is("chisq.test"))
+  expect_true(SEMseeker:::assoc_family_dichotomous_is("fisher.test"))
+  expect_true(SEMseeker:::assoc_family_dichotomous_is("binomial"))
+  expect_true(SEMseeker:::assoc_family_dichotomous_is("multinomial"))
+  expect_true(SEMseeker:::assoc_family_dichotomous_is("jsd"))
 })
 
 # ---------------------------------------------------------------------------
-# 3. assoc_sig_formula_vars
+# 3. assoc_formula_var_list
 # ---------------------------------------------------------------------------
 
-test_that("assoc_sig_formula_vars extracts dependent and independent variables", {
+test_that("assoc_formula_var_list extracts dependent and independent variables", {
   f <- stats::as.formula("burden ~ group")
-  res <- SEMseeker:::assoc_sig_formula_vars(f)
+  res <- SEMseeker:::assoc_formula_var_list(f)
   expect_equal(res$dependent_variable,   "burden")
   expect_equal(res$independent_variable, "group")
   expect_length(res$covariates, 0)
 })
 
-test_that("assoc_sig_formula_vars extracts covariates correctly", {
+test_that("assoc_formula_var_list extracts covariates correctly", {
   f <- stats::as.formula("burden ~ group + age + sex")
-  res <- SEMseeker:::assoc_sig_formula_vars(f)
+  res <- SEMseeker:::assoc_formula_var_list(f)
   expect_equal(res$dependent_variable,   "burden")
   expect_equal(res$independent_variable, "group")
   expect_equal(sort(res$covariates), c("age", "sex"))
 })
 
 # ---------------------------------------------------------------------------
-# 4. assoc_apply_stat_model_sig_formula
+# 4. assoc_model_formula_apply
 # ---------------------------------------------------------------------------
 
-test_that("assoc_apply_stat_model_sig_formula builds correct formula for wilcoxon", {
-  f <- SEMseeker:::assoc_apply_stat_model_sig_formula("wilcoxon", "BURDEN", "GROUP", NULL)
+test_that("assoc_model_formula_apply builds correct formula for wilcoxon", {
+  f <- SEMseeker:::assoc_model_formula_apply("wilcoxon", "BURDEN", "GROUP", NULL)
   expect_equal(deparse(f), "BURDEN ~ GROUP")
 })
 
-test_that("assoc_apply_stat_model_sig_formula builds correct formula for gaussian with covariates", {
-  f <- SEMseeker:::assoc_apply_stat_model_sig_formula("gaussian", "BURDEN", "GROUP", c("AGE", "SEX"))
+test_that("assoc_model_formula_apply builds correct formula for gaussian with covariates", {
+  f <- SEMseeker:::assoc_model_formula_apply("gaussian", "BURDEN", "GROUP", c("AGE", "SEX"))
   expect_true(grepl("GROUP", deparse(f)))
   expect_true(grepl("AGE",   deparse(f)))
   expect_true(grepl("SEX",   deparse(f)))
 })
 
-test_that("assoc_apply_stat_model_sig_formula inverts roles for binomial", {
-  f <- SEMseeker:::assoc_apply_stat_model_sig_formula("binomial", "BURDEN", "GROUP", NULL)
+test_that("assoc_model_formula_apply inverts roles for binomial", {
+  f <- SEMseeker:::assoc_model_formula_apply("binomial", "BURDEN", "GROUP", NULL)
   # for binomial: GROUP ~ BURDEN
   expect_equal(deparse(f), "GROUP ~ BURDEN")
 })
 
-test_that("assoc_apply_stat_model_sig_formula builds correct formula for pearson", {
-  f <- SEMseeker:::assoc_apply_stat_model_sig_formula("pearson", "BURDEN", "PHENO", NULL)
+test_that("assoc_model_formula_apply builds correct formula for pearson", {
+  f <- SEMseeker:::assoc_model_formula_apply("pearson", "BURDEN", "PHENO", NULL)
   expect_equal(deparse(f), "BURDEN ~ PHENO")
 })
 
-test_that("assoc_apply_stat_model_sig_formula builds correct formula for mean-permutation", {
-  f <- SEMseeker:::assoc_apply_stat_model_sig_formula("mean-permutation_100_1000_0.95", "CG_AREA", "SAMPLE_GROUP", NULL)
+test_that("assoc_model_formula_apply builds correct formula for mean-permutation", {
+  f <- SEMseeker:::assoc_model_formula_apply("mean-permutation_100_1000_0.95", "CG_AREA", "SAMPLE_GROUP", NULL)
   expect_equal(deparse(f), "CG_AREA ~ SAMPLE_GROUP")
 })
 
 # ---------------------------------------------------------------------------
-# 5. assoc_exact_pvalue
+# 5. assoc_permutation_pvalue_compute
 # ---------------------------------------------------------------------------
 
-test_that("assoc_exact_pvalue returns vector of length 4", {
+test_that("assoc_permutation_pvalue_compute returns vector of length 4", {
   set.seed(42)
   perm <- rnorm(1000, mean = 0, sd = 1)
-  result <- SEMseeker:::assoc_exact_pvalue(perm, statistic_parameter = 3, conf.level = 0.95)
+  result <- SEMseeker:::assoc_permutation_pvalue_compute(perm, statistic_parameter = 3, conf.level = 0.95)
   expect_length(result, 4)
 })
 
-test_that("assoc_exact_pvalue: large statistic gives small p-value", {
+test_that("assoc_permutation_pvalue_compute: large statistic gives small p-value", {
   set.seed(42)
   perm <- rnorm(10000, mean = 0, sd = 1)
-  result <- SEMseeker:::assoc_exact_pvalue(perm, statistic_parameter = 5, conf.level = 0.95)
+  result <- SEMseeker:::assoc_permutation_pvalue_compute(perm, statistic_parameter = 5, conf.level = 0.95)
   p_value <- result[3]
   expect_lt(p_value, 0.01)
 })
 
-test_that("assoc_exact_pvalue: statistic = median gives p-value ~ 0.5", {
+test_that("assoc_permutation_pvalue_compute: statistic = median gives p-value ~ 0.5", {
   set.seed(42)
   perm <- rnorm(10000, mean = 0, sd = 1)
   med <- median(perm)
-  result <- SEMseeker:::assoc_exact_pvalue(perm, statistic_parameter = med, conf.level = 0.95)
+  result <- SEMseeker:::assoc_permutation_pvalue_compute(perm, statistic_parameter = med, conf.level = 0.95)
   p_value <- result[3]
   expect_lt(p_value, 0.6)
   expect_gt(p_value, 0.4)
 })
 
-test_that("assoc_exact_pvalue: CI lower < CI upper", {
+test_that("assoc_permutation_pvalue_compute: CI lower < CI upper", {
   set.seed(42)
   perm <- rnorm(1000)
-  result <- SEMseeker:::assoc_exact_pvalue(perm, statistic_parameter = 0, conf.level = 0.95)
+  result <- SEMseeker:::assoc_permutation_pvalue_compute(perm, statistic_parameter = 0, conf.level = 0.95)
   expect_lt(result[1], result[2])
 })
 
-test_that("assoc_exact_pvalue: pvalue_limit = 1 - conf.level", {
+test_that("assoc_permutation_pvalue_compute: pvalue_limit = 1 - conf.level", {
   set.seed(42)
   perm <- rnorm(1000)
   conf_level <- 0.90
-  result <- SEMseeker:::assoc_exact_pvalue(perm, statistic_parameter = 0, conf.level = conf_level)
+  result <- SEMseeker:::assoc_permutation_pvalue_compute(perm, statistic_parameter = 0, conf.level = conf_level)
   expect_equal(unname(result[4]), 1 - conf_level)
 })
 
 # ---------------------------------------------------------------------------
-# 6. assoc_model_performance
+# 6. assoc_performance_compute
 # ---------------------------------------------------------------------------
 
-test_that("assoc_model_performance returns a data.frame with expected columns", {
+test_that("assoc_performance_compute returns a data.frame with expected columns", {
   fitted   <- c(1.1, 2.0, 3.1, 4.0)
   expected <- c(1.0, 2.0, 3.0, 4.0)
-  res <- SEMseeker:::assoc_model_performance(fitted, expected, c(), c())
+  res <- SEMseeker:::assoc_performance_compute(fitted, expected, c(), c())
   expect_s3_class(res, "data.frame")
   expect_true(all(c("mse", "rmse", "mae", "r_squared") %in% colnames(res)))
 })
 
-test_that("assoc_model_performance: perfect fit gives r_squared = 1", {
+test_that("assoc_performance_compute: perfect fit gives r_squared = 1", {
   x <- c(1, 2, 3, 4, 5)
-  res <- SEMseeker:::assoc_model_performance(x, x, c(), c())
+  res <- SEMseeker:::assoc_performance_compute(x, x, c(), c())
   expect_equal(res$mse, 0)
   expect_equal(res$mae, 0)
   expect_equal(res$rmse, 0)
   expect_equal(res$r_squared, 1)
 })
 
-test_that("assoc_model_performance: mse is mean of squared residuals", {
+test_that("assoc_performance_compute: mse is mean of squared residuals", {
   fitted   <- c(2, 4)
   expected <- c(1, 3)
-  res <- SEMseeker:::assoc_model_performance(fitted, expected, c(), c())
+  res <- SEMseeker:::assoc_performance_compute(fitted, expected, c(), c())
   expect_equal(res$mse, 1)   # both residuals = -1, mean((1)^2) = 1
 })
 
-test_that("assoc_model_performance: rmse = sqrt(mse)", {
+test_that("assoc_performance_compute: rmse = sqrt(mse)", {
   fitted   <- c(2, 2, 6)
   expected <- c(1, 3, 5)
-  res <- SEMseeker:::assoc_model_performance(fitted, expected, c(), c())
+  res <- SEMseeker:::assoc_performance_compute(fitted, expected, c(), c())
   expect_equal(res$rmse, sqrt(res$mse))
 })
 
@@ -247,129 +247,129 @@ test_that("anno_chr_start_sort handles empty data.frame", {
 })
 
 # ---------------------------------------------------------------------------
-# 8. assoc_compute_mean_delta_permutation_cpu
+# 8. assoc_permutation_mean_compute
 # ---------------------------------------------------------------------------
 
-test_that("assoc_compute_mean_delta_permutation_cpu returns a numeric scalar", {
+test_that("assoc_permutation_mean_compute returns a numeric scalar", {
   df <- data.frame(
     burden = c(1.0, 1.2, 1.1, 2.0, 2.2, 2.1),
     group  = c(0, 0, 0, 1, 1, 1)
   )
   f   <- stats::as.formula("burden ~ group")
-  res <- SEMseeker:::assoc_compute_mean_delta_permutation_cpu(f, df, shuffle = FALSE)
+  res <- SEMseeker:::assoc_permutation_mean_compute(f, df, shuffle = FALSE)
   expect_length(res, 1)
   expect_true(is.numeric(res))
 })
 
-test_that("assoc_compute_mean_delta_permutation_cpu: group 1 > group 0 gives negative delta", {
+test_that("assoc_permutation_mean_compute: group 1 > group 0 gives negative delta", {
   # group 1 has higher values → mean(g1) - mean(g0) > 0 → function returns -1 * diff
   df <- data.frame(
     burden = c(1, 1, 1, 3, 3, 3),
     group  = c(0, 0, 0, 1, 1, 1)
   )
   f   <- stats::as.formula("burden ~ group")
-  res <- SEMseeker:::assoc_compute_mean_delta_permutation_cpu(f, df, shuffle = FALSE)
+  res <- SEMseeker:::assoc_permutation_mean_compute(f, df, shuffle = FALSE)
   expect_lt(res, 0)    # -1 * (mean(g1) - mean(g0)) = -1 * 2 = -2
 })
 
-test_that("assoc_compute_mean_delta_permutation_cpu: shuffle changes the result", {
+test_that("assoc_permutation_mean_compute: shuffle changes the result", {
   set.seed(123)
   df <- data.frame(
     burden = c(1, 1, 1, 10, 10, 10),
     group  = c(0, 0, 0,  1,  1,  1)
   )
   f      <- stats::as.formula("burden ~ group")
-  obs    <- SEMseeker:::assoc_compute_mean_delta_permutation_cpu(f, df, shuffle = FALSE)
-  perms  <- replicate(50, SEMseeker:::assoc_compute_mean_delta_permutation_cpu(f, df, shuffle = TRUE))
+  obs    <- SEMseeker:::assoc_permutation_mean_compute(f, df, shuffle = FALSE)
+  perms  <- replicate(50, SEMseeker:::assoc_permutation_mean_compute(f, df, shuffle = TRUE))
   # Shuffled results should not all equal the observed statistic
   expect_false(all(perms == obs))
 })
 
 # ---------------------------------------------------------------------------
-# 9. assoc_compute_spearman_permutation
+# 9. assoc_permutation_spearman_compute
 # ---------------------------------------------------------------------------
 
-test_that("assoc_compute_spearman_permutation returns a numeric scalar in [-1, 1]", {
+test_that("assoc_permutation_spearman_compute returns a numeric scalar in [-1, 1]", {
   df <- data.frame(
     burden = 1:10,
     group  = 1:10
   )
   f   <- stats::as.formula("burden ~ group")
-  res <- SEMseeker:::assoc_compute_spearman_permutation(f, df, shuffle = FALSE)
+  res <- SEMseeker:::assoc_permutation_spearman_compute(f, df, shuffle = FALSE)
   expect_length(res, 1)
   expect_true(is.numeric(res))
   expect_gte(res, -1)
   expect_lte(res,  1)
 })
 
-test_that("assoc_compute_spearman_permutation: perfectly correlated data gives rho = 1", {
+test_that("assoc_permutation_spearman_compute: perfectly correlated data gives rho = 1", {
   df <- data.frame(
     burden = 1:20,
     group  = 1:20
   )
   f   <- stats::as.formula("burden ~ group")
-  res <- SEMseeker:::assoc_compute_spearman_permutation(f, df, shuffle = FALSE)
+  res <- SEMseeker:::assoc_permutation_spearman_compute(f, df, shuffle = FALSE)
   expect_equal(unname(res), 1, tolerance = 1e-10)
 })
 
-test_that("assoc_compute_spearman_permutation: shuffle changes the result", {
+test_that("assoc_permutation_spearman_compute: shuffle changes the result", {
   set.seed(42)
   df <- data.frame(
     burden = 1:30,
     group  = 1:30
   )
   f     <- stats::as.formula("burden ~ group")
-  obs   <- SEMseeker:::assoc_compute_spearman_permutation(f, df, shuffle = FALSE)
-  perms <- replicate(30, SEMseeker:::assoc_compute_spearman_permutation(f, df, shuffle = TRUE))
+  obs   <- SEMseeker:::assoc_permutation_spearman_compute(f, df, shuffle = FALSE)
+  perms <- replicate(30, SEMseeker:::assoc_permutation_spearman_compute(f, df, shuffle = TRUE))
   expect_false(all(perms == obs))
 })
 
 # ---------------------------------------------------------------------------
-# 10. assoc_compute_quantile_delta_permutation
+# 10. assoc_permutation_quantile_compute
 # ---------------------------------------------------------------------------
 
-test_that("assoc_compute_quantile_delta_permutation returns a numeric scalar", {
+test_that("assoc_permutation_quantile_compute returns a numeric scalar", {
   df <- data.frame(
     burden = c(1, 2, 3, 10, 11, 12),
     group  = c(0, 0, 0,  1,  1,  1)
   )
   f   <- stats::as.formula("burden ~ group")
-  res <- SEMseeker:::assoc_compute_quantile_delta_permutation(f, df, shuffle = FALSE, quantile = 0.5)
+  res <- SEMseeker:::assoc_permutation_quantile_compute(f, df, shuffle = FALSE, quantile = 0.5)
   expect_length(res, 1)
   expect_true(is.numeric(res))
 })
 
-test_that("assoc_compute_quantile_delta_permutation: Q50 of group 1 > Q50 of group 0", {
+test_that("assoc_permutation_quantile_compute: Q50 of group 1 > Q50 of group 0", {
   df <- data.frame(
     burden = c(1, 2, 3, 10, 11, 12),
     group  = c(0, 0, 0,  1,  1,  1)
   )
   f   <- stats::as.formula("burden ~ group")
-  res <- SEMseeker:::assoc_compute_quantile_delta_permutation(f, df, shuffle = FALSE, quantile = 0.5)
+  res <- SEMseeker:::assoc_permutation_quantile_compute(f, df, shuffle = FALSE, quantile = 0.5)
   expect_gt(res, 0)   # median(g1) - median(g0) = 11 - 2 = 9 > 0
 })
 
-test_that("assoc_compute_quantile_delta_permutation: Q10 and Q90 give different results", {
+test_that("assoc_permutation_quantile_compute: Q10 and Q90 give different results", {
   set.seed(1)
   df <- data.frame(
     burden = c(stats::rnorm(20, 0), stats::rnorm(20, 5)),
     group  = c(rep(0, 20), rep(1, 20))
   )
   f   <- stats::as.formula("burden ~ group")
-  r10 <- SEMseeker:::assoc_compute_quantile_delta_permutation(f, df, shuffle = FALSE, quantile = 0.10)
-  r90 <- SEMseeker:::assoc_compute_quantile_delta_permutation(f, df, shuffle = FALSE, quantile = 0.90)
+  r10 <- SEMseeker:::assoc_permutation_quantile_compute(f, df, shuffle = FALSE, quantile = 0.10)
+  r90 <- SEMseeker:::assoc_permutation_quantile_compute(f, df, shuffle = FALSE, quantile = 0.90)
   expect_false(isTRUE(all.equal(r10, r90)))
 })
 
-test_that("assoc_compute_quantile_delta_permutation: shuffle changes the result", {
+test_that("assoc_permutation_quantile_compute: shuffle changes the result", {
   set.seed(99)
   df <- data.frame(
     burden = c(1, 2, 3, 100, 101, 102),
     group  = c(0, 0, 0,   1,   1,   1)
   )
   f     <- stats::as.formula("burden ~ group")
-  obs   <- SEMseeker:::assoc_compute_quantile_delta_permutation(f, df, shuffle = FALSE, quantile = 0.5)
-  perms <- replicate(30, SEMseeker:::assoc_compute_quantile_delta_permutation(f, df, shuffle = TRUE, quantile = 0.5))
+  obs   <- SEMseeker:::assoc_permutation_quantile_compute(f, df, shuffle = FALSE, quantile = 0.5)
+  perms <- replicate(30, SEMseeker:::assoc_permutation_quantile_compute(f, df, shuffle = TRUE, quantile = 0.5))
   expect_false(all(perms == obs))
 })
 
@@ -471,7 +471,7 @@ test_that("assoc_polynomial_formula_build: the covariate can shift the level at 
 })
 
 test_that("assoc_polynomial_formula_build: an empty covariate name is dropped, not pasted", {
-  # assoc_sig_formula_vars() can return "". It used to reach the formula as a
+  # assoc_formula_var_list() can return "". It used to reach the formula as a
   # bare "I(x^1):" and stop the run on a parse error, so this is a path that
   # failed rather than a cosmetic case.
   f <- SEMseeker:::assoc_polynomial_formula_build("y", "x", 2, "")

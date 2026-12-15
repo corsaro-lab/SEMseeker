@@ -11,10 +11,10 @@
 ##
 
 # ---------------------------------------------------------------------------
-# assoc_results_get — missing inference file -> empty data.frame
+# assoc_result_read: missing inference file -> empty data.frame
 # ---------------------------------------------------------------------------
 
-test_that("assoc_results_get returns an empty frame when the inference file is absent", {
+test_that("assoc_result_read returns an empty frame when the inference file is absent", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -31,13 +31,13 @@ test_that("assoc_results_get returns an empty frame when the inference file is a
     areas_sql_condition   = ""
   )
 
-  res <- SEMseeker:::assoc_results_get(inference_detail = detail, marker = "MUTATIONS",
+  res <- SEMseeker:::assoc_result_read(inference_detail = detail, marker = "MUTATIONS",
                                        area = "GENE", scope = "INSTANCE")
   expect_s3_class(res, "data.frame")
   expect_equal(nrow(res), 0L)
 })
 
-test_that("assoc_results_get refuses to guess which region class and which extent", {
+test_that("assoc_result_read refuses to guess which region class and which extent", {
   # `area` used to default to "GENE" and `scope` to NULL, meaning no
   # filter at all: a caller that said neither read the genes of every extent,
   # collapsed rows included, and had nothing to tell it so. Both are required,
@@ -55,25 +55,25 @@ test_that("assoc_results_get refuses to guess which region class and which exten
   )
 
   expect_error(
-    SEMseeker:::assoc_results_get(inference_detail = detail, marker = "MUTATIONS",
+    SEMseeker:::assoc_result_read(inference_detail = detail, marker = "MUTATIONS",
                                   scope = "INSTANCE"),
     "'area' is required")
   expect_error(
-    SEMseeker:::assoc_results_get(inference_detail = detail, marker = "MUTATIONS",
+    SEMseeker:::assoc_result_read(inference_detail = detail, marker = "MUTATIONS",
                                   area = "GENE"),
     "'scope' is required")
 })
 
 # ---------------------------------------------------------------------------
-# assoc_data_extractor — no inference rows -> empty result
+# assoc_data_extract: no inference rows -> empty result
 # ---------------------------------------------------------------------------
 
-test_that("assoc_data_extractor returns an empty frame for zero inference rows", {
+test_that("assoc_data_extract returns an empty frame for zero inference rows", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
-  res <- SEMseeker:::assoc_data_extractor(
+  res <- SEMseeker:::assoc_data_extract(
     inference_details = data.frame(),
     destination_folder = "",
     result_folder = "")             # "" -> reuse the active session

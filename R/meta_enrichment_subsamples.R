@@ -92,7 +92,7 @@ meta_enrichment_subsamples_compare <- function(inference_details,pathways_sql_se
             {
               temp_res <- utils::read.csv2(pathway_report_path)
               if(nrow(temp_res) != 0)
-                temp_res <- assoc_filter_sql(pathways_sql_selection,temp_res)
+                temp_res <- assoc_data_sql_filter(pathways_sql_selection,temp_res)
 
               if(nrow(temp_res) != 0)
               {

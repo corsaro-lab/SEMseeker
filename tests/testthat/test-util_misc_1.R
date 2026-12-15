@@ -3,8 +3,8 @@
 # Covered:
 #  - sem_thresholds_values_join()  Polars positional inner join (join_values_to_thresholds.R)
 #  - sem_metrics_ranking()            ranking helper using metrics_properties (metrics_ranking.R)
-#  - assoc_model_performance()          train+test path and overfitting detection (model_performance.R)
-#  - assoc_compute_quantreg_permutation() quantile regression single-permutation draw
+#  - assoc_performance_compute()          train+test path and overfitting detection (model_performance.R)
+#  - assoc_permutation_quantreg_compute() quantile regression single-permutation draw
 
 # ---------------------------------------------------------------------------
 # 1. sem_thresholds_values_join
@@ -239,73 +239,73 @@ test_that("sem_metrics_ranking: Inf values are replaced before ranking (no infin
 })
 
 # ---------------------------------------------------------------------------
-# 3. assoc_model_performance: train+test path and overfitting detection
+# 3. assoc_performance_compute: train+test path and overfitting detection
 # (extends the basic tests in test-assoc_misc_1.R)
 # ---------------------------------------------------------------------------
 
-test_that("assoc_model_performance: train+test path adds *_test columns", {
+test_that("assoc_performance_compute: train+test path adds *_test columns", {
   train_fit <- c(1.0, 2.0, 3.0, 4.0)
   train_exp <- c(1.1, 1.9, 3.1, 3.9)
   test_fit  <- c(5.0, 6.0)
   test_exp  <- c(5.5, 6.5)
-  res <- SEMseeker:::assoc_model_performance(train_fit, train_exp, test_fit, test_exp)
+  res <- SEMseeker:::assoc_performance_compute(train_fit, train_exp, test_fit, test_exp)
   expected_test_cols <- c("mse_test", "rmse_test", "mape_test",
                           "mae_test", "r_squared_test", "overfitting")
   expect_true(all(expected_test_cols %in% colnames(res)))
 })
 
-test_that("assoc_model_performance: rmse_test = sqrt(mse_test)", {
+test_that("assoc_performance_compute: rmse_test = sqrt(mse_test)", {
   train_fit <- c(1, 2, 3, 4, 5)
   train_exp <- c(1, 2, 3, 4, 5)
   test_fit  <- c(1.5, 2.5, 3.5)
   test_exp  <- c(1.0, 2.0, 3.0)
-  res <- SEMseeker:::assoc_model_performance(train_fit, train_exp, test_fit, test_exp)
+  res <- SEMseeker:::assoc_performance_compute(train_fit, train_exp, test_fit, test_exp)
   expect_equal(res$rmse_test, sqrt(res$mse_test), tolerance = 1e-10)
 })
 
-test_that("assoc_model_performance: perfect train and test → overfitting = FALSE", {
+test_that("assoc_performance_compute: perfect train and test → overfitting = FALSE", {
   x <- c(1, 2, 3, 4, 5)
-  res <- SEMseeker:::assoc_model_performance(x, x, x, x)
+  res <- SEMseeker:::assoc_performance_compute(x, x, x, x)
   expect_equal(res$mse,      0)
   expect_equal(res$mse_test, 0)
   expect_false(res$overfitting)
 })
 
-test_that("assoc_model_performance: terrible test performance → overfitting = TRUE", {
+test_that("assoc_performance_compute: terrible test performance → overfitting = TRUE", {
   # Perfect fit on train, reversed fit on test
   train_fit <- c(1, 2, 3, 4, 5)
   train_exp <- c(1, 2, 3, 4, 5)  # mse_train = 0
   test_fit  <- c(1, 2, 3, 4, 5)
   test_exp  <- c(5, 4, 3, 2, 1)  # mse_test >> 0
-  res <- SEMseeker:::assoc_model_performance(train_fit, train_exp, test_fit, test_exp)
+  res <- SEMseeker:::assoc_performance_compute(train_fit, train_exp, test_fit, test_exp)
   expect_true(res$overfitting)
 })
 
-test_that("assoc_model_performance: r_squared_test in [0, 1] for near-perfect predictions", {
+test_that("assoc_performance_compute: r_squared_test in [0, 1] for near-perfect predictions", {
   train_fit <- c(1.0, 2.0, 3.0, 4.0)
   train_exp <- c(1.0, 2.0, 3.0, 4.0)
   test_fit  <- c(1.1, 1.9, 3.1, 3.9)
   test_exp  <- c(1.0, 2.0, 3.0, 4.0)
-  res <- SEMseeker:::assoc_model_performance(train_fit, train_exp, test_fit, test_exp)
+  res <- SEMseeker:::assoc_performance_compute(train_fit, train_exp, test_fit, test_exp)
   expect_gte(res$r_squared_test, 0.9)
   expect_lte(res$r_squared_test, 1.0)
 })
 
-test_that("assoc_model_performance: mse_test reflects actual squared residuals on test set", {
+test_that("assoc_performance_compute: mse_test reflects actual squared residuals on test set", {
   # Use varied training data to avoid 0/0 → NaN in r_squared computation
   train_fit <- c(1, 2, 3, 4)
   train_exp <- c(1, 2, 3, 4)  # perfect train, non-constant → r_squared = 1
   test_fit  <- c(2, 3, 4, 5)
   test_exp  <- c(1, 2, 3, 4)  # each prediction off by 1 → mse_test = 1
-  res <- SEMseeker:::assoc_model_performance(train_fit, train_exp, test_fit, test_exp)
+  res <- SEMseeker:::assoc_performance_compute(train_fit, train_exp, test_fit, test_exp)
   expect_equal(res$mse_test, 1.0, tolerance = 1e-10)
 })
 
 # ---------------------------------------------------------------------------
-# 4. assoc_compute_quantreg_permutation
+# 4. assoc_permutation_quantreg_compute
 # ---------------------------------------------------------------------------
 
-test_that("assoc_compute_quantreg_permutation: returns a numeric scalar", {
+test_that("assoc_permutation_quantreg_compute: returns a numeric scalar", {
   skip_if_not_installed("lqmm")
   set.seed(42)
   n  <- 30
@@ -315,12 +315,12 @@ test_that("assoc_compute_quantreg_permutation: returns a numeric scalar", {
   )
   f       <- stats::as.formula("burden ~ age")
   control <- list(loop_tol_ll = 1e-5, loop_max_iter = 10000, verbose = FALSE)
-  result  <- SEMseeker:::assoc_compute_quantreg_permutation(f, df, tau = 0.5, lqm_control = control)
+  result  <- SEMseeker:::assoc_permutation_quantreg_compute(f, df, tau = 0.5, lqm_control = control)
   expect_length(result, 1)
   expect_true(is.numeric(result))
 })
 
-test_that("assoc_compute_quantreg_permutation: shuffle changes the coefficient", {
+test_that("assoc_permutation_quantreg_compute: shuffle changes the coefficient", {
   skip_if_not_installed("lqmm")
   set.seed(7)
   n  <- 40
@@ -331,8 +331,8 @@ test_that("assoc_compute_quantreg_permutation: shuffle changes the coefficient",
   f       <- stats::as.formula("burden ~ pheno")
   control <- list(loop_tol_ll = 1e-5, loop_max_iter = 10000, verbose = FALSE)
 
-  obs   <- SEMseeker:::assoc_compute_quantreg_permutation(f, df, tau = 0.5, lqm_control = control)
-  perms <- replicate(20, SEMseeker:::assoc_compute_quantreg_permutation(f, df, tau = 0.5,
+  obs   <- SEMseeker:::assoc_permutation_quantreg_compute(f, df, tau = 0.5, lqm_control = control)
+  perms <- replicate(20, SEMseeker:::assoc_permutation_quantreg_compute(f, df, tau = 0.5,
                                                                   lqm_control = control))
   # Shuffled permutations should not all equal the observed coefficient
   expect_false(all(perms == obs))

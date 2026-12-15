@@ -2,7 +2,7 @@
 #
 # Covered:
 #  - util_string_split_clean()           pure string-splitting helper
-#  - assoc_validate_family_test()      returns TRUE/FALSE for known/unknown families
+#  - assoc_family_test_validate()      returns TRUE/FALSE for known/unknown families
 #  - association_analysis()      end-to-end at depth=1 (sample-level)
 #
 # Note on parallel strategy for integration tests (tests 3 and 4):
@@ -44,53 +44,53 @@ test_that("util_string_split_clean respects a custom split delimiter", {
 })
 
 # ---------------------------------------------------------------------------
-# 2. assoc_validate_family_test — needs a live session for core_log_event_write()
+# 2. assoc_family_test_validate: needs a live session for core_log_event_write()
 # ---------------------------------------------------------------------------
 
-test_that("assoc_validate_family_test accepts standard parametric families", {
+test_that("assoc_family_test_validate accepts standard parametric families", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
-  expect_true(SEMseeker:::assoc_validate_family_test("gaussian"))
-  expect_true(SEMseeker:::assoc_validate_family_test("binomial"))
-  expect_true(SEMseeker:::assoc_validate_family_test("poisson"))
-  expect_true(SEMseeker:::assoc_validate_family_test("wilcoxon"))
-  expect_true(SEMseeker:::assoc_validate_family_test("t.test"))
-  expect_true(SEMseeker:::assoc_validate_family_test("pearson"))
-  expect_true(SEMseeker:::assoc_validate_family_test("spearman"))
-  expect_true(SEMseeker:::assoc_validate_family_test("kendall"))
+  expect_true(SEMseeker:::assoc_family_test_validate("gaussian"))
+  expect_true(SEMseeker:::assoc_family_test_validate("binomial"))
+  expect_true(SEMseeker:::assoc_family_test_validate("poisson"))
+  expect_true(SEMseeker:::assoc_family_test_validate("wilcoxon"))
+  expect_true(SEMseeker:::assoc_family_test_validate("t.test"))
+  expect_true(SEMseeker:::assoc_family_test_validate("pearson"))
+  expect_true(SEMseeker:::assoc_family_test_validate("spearman"))
+  expect_true(SEMseeker:::assoc_family_test_validate("kendall"))
 
   SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
-test_that("assoc_validate_family_test accepts parametric family variants", {
+test_that("assoc_family_test_validate accepts parametric family variants", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   # quantreg family (grepl match)
-  expect_true(SEMseeker:::assoc_validate_family_test("quantreg_0.5"))
+  expect_true(SEMseeker:::assoc_family_test_validate("quantreg_0.5"))
   # quantreg-permutation requires exactly 5 underscore-separated parts
-  expect_true(SEMseeker:::assoc_validate_family_test("quantreg-permutation_0.5_5_10_0.9"))
+  expect_true(SEMseeker:::assoc_family_test_validate("quantreg-permutation_0.5_5_10_0.9"))
   # polynomial / exp / log variants
-  expect_true(SEMseeker:::assoc_validate_family_test("polynomial_4_1"))
-  expect_true(SEMseeker:::assoc_validate_family_test("exp_1"))
-  expect_true(SEMseeker:::assoc_validate_family_test("log_1"))
+  expect_true(SEMseeker:::assoc_family_test_validate("polynomial_4_1"))
+  expect_true(SEMseeker:::assoc_family_test_validate("exp_1"))
+  expect_true(SEMseeker:::assoc_family_test_validate("log_1"))
 
   SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
-test_that("assoc_validate_family_test rejects NULL, NA, and unknown strings", {
+test_that("assoc_family_test_validate rejects NULL, NA, and unknown strings", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
-  expect_false(SEMseeker:::assoc_validate_family_test(NULL))
-  expect_false(SEMseeker:::assoc_validate_family_test(NA))
-  expect_false(SEMseeker:::assoc_validate_family_test("not_a_valid_test"))
+  expect_false(SEMseeker:::assoc_family_test_validate(NULL))
+  expect_false(SEMseeker:::assoc_family_test_validate(NA))
+  expect_false(SEMseeker:::assoc_family_test_validate("not_a_valid_test"))
 
   SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
@@ -150,7 +150,7 @@ test_that("association_analysis at scope SAMPLE runs without error and writes in
   # ── Step 2: build a minimal inference_details ─────────────────────────────
   # Use "spearman" to avoid the caret::createDataPartition / GLM path
   # (gaussian calls caret which can fail when mutation counts contain NaN).
-  # Spearman correlation goes through assoc_test_model which is NaN-safe.
+  # Spearman correlation goes through assoc_htest_run which is NaN-safe.
   # transformation_x must always be present (accessed without NA-guard).
   inference_details <- data.frame(
     independent_variable = "Phenotest",
@@ -299,7 +299,7 @@ test_that("association_analysis at scope INSTANCE reads area pivots and writes i
 })
 
 # ---------------------------------------------------------------------------
-# T2 — polynomial_2_1 family: exercises assoc_execute_model dispatch beyond GLM
+# T2: polynomial_2_1 family: exercises assoc_model_execute dispatch beyond GLM
 # ---------------------------------------------------------------------------
 
 test_that("association_analysis polynomial family runs without error", {
@@ -338,7 +338,7 @@ test_that("association_analysis polynomial family runs without error", {
 })
 
 # ---------------------------------------------------------------------------
-# T3, covariates: exercises assoc_predictors_prepare (collinearity check, sample filter)
+# T3, covariates: exercises assoc_predictor_prepare (collinearity check, sample filter)
 # ---------------------------------------------------------------------------
 
 test_that("association_analysis with covariates runs and produces a assoc_covariates_model side-file", {

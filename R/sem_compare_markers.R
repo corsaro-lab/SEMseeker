@@ -15,7 +15,7 @@ sem_compare_markers <- function(inference_detail, result_folder, studies, adjust
       # get the inference details for the study
       # SCOPE declared. Without it this read mixed the collapsed row of a
       # region class with its per-instance rows, which are different quantities.
-      temp_res <- assoc_results_get(inference_detail = inference_detail, marker = MARKER,
+      temp_res <- assoc_result_read(inference_detail = inference_detail, marker = MARKER,
          area = AREA, scope = "INSTANCE",
          pvalue_column= pvalue_column,
         adjustment_method = adjustment_method,significance = TRUE)

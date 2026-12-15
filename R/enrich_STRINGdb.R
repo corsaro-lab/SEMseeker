@@ -74,7 +74,7 @@ enrich_STRINGdb_run <- function(study,
         next
       }
 
-      results_inference <- assoc_results_get(
+      results_inference <- assoc_result_read(
         inference_detail =  inference_detail,
         marker = keys[i,"MARKER"],
         # neither coordinate was declared here - see enrich_WebGestalt_run.

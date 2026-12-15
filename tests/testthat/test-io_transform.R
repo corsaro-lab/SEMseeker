@@ -109,13 +109,13 @@ test_that("io_transform_suffix_get: the name of the column says the transformati
              stringsAsFactors = FALSE)
 }
 
-test_that("assoc_predictors_prepare: each covariate takes its own transformation", {
+test_that("assoc_predictor_prepare: each covariate takes its own transformation", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   ss <- .cov_summary()
-  res <- SEMseeker:::assoc_predictors_prepare(
+  res <- SEMseeker:::assoc_predictor_prepare(
     .cov_detail("AGE + BMI + SMOKING", "exp + pow_2 + none"), ss)
 
   # the name moves with the values, so the model's coefficient is reported under
@@ -128,7 +128,7 @@ test_that("assoc_predictors_prepare: each covariate takes its own transformation
   expect_equal(res$study_summary$SMOKING, ss$SMOKING)
 })
 
-test_that("assoc_predictors_prepare: two lengths that disagree are refused, both named", {
+test_that("assoc_predictor_prepare: two lengths that disagree are refused, both named", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -136,18 +136,18 @@ test_that("assoc_predictors_prepare: two lengths that disagree are refused, both
   # R recycles silently, which would apply exp to SMOKING and name the column
   # for the covariate it came from.
   expect_error(
-    SEMseeker:::assoc_predictors_prepare(
+    SEMseeker:::assoc_predictor_prepare(
       .cov_detail("AGE + BMI + SMOKING", "exp + exp"), .cov_summary()),
     "has 2 entries and covariates has 3")
 })
 
-test_that("assoc_predictors_prepare: transformation_x no longer reaches the covariates", {
+test_that("assoc_predictor_prepare: transformation_x no longer reaches the covariates", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   ss  <- .cov_summary()
-  res <- SEMseeker:::assoc_predictors_prepare(
+  res <- SEMseeker:::assoc_predictor_prepare(
     .cov_detail("AGE + BMI", transformation_x = "scale"), ss)
 
   # the independent variable is scaled and renamed, as before
@@ -158,14 +158,14 @@ test_that("assoc_predictors_prepare: transformation_x no longer reaches the cova
   expect_false(any(c("AGE_SCALED", "BMI_SCALED") %in% colnames(res$study_summary)))
 })
 
-test_that("assoc_predictors_prepare: running twice is the same as running once", {
+test_that("assoc_predictor_prepare: running twice is the same as running once", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   d <- .cov_detail("AGE + BMI", "exp + pow_2")
-  once  <- SEMseeker:::assoc_predictors_prepare(d, .cov_summary())
-  twice <- SEMseeker:::assoc_predictors_prepare(d, once$study_summary)
+  once  <- SEMseeker:::assoc_predictor_prepare(d, .cov_summary())
+  twice <- SEMseeker:::assoc_predictor_prepare(d, once$study_summary)
 
   expect_equal(twice$covariates, once$covariates)
   expect_equal(sort(colnames(twice$study_summary)), sort(colnames(once$study_summary)))
@@ -183,27 +183,27 @@ test_that("assoc_predictors_prepare: running twice is the same as running once",
             transformation_y = "none", transformation_x = "none")
   as.data.frame(utils::modifyList(d, list(...)), stringsAsFactors = FALSE)
 }
-.vt <- function(...) SEMseeker:::assoc_validate_transformation(...)
+.vt <- function(...) SEMseeker:::assoc_request_transformation_validate(...)
 
-test_that("assoc_validate_transformation: the known names pass, including parameterised", {
+test_that("assoc_request_transformation_validate: the known names pass, including parameterised", {
   for (t in c("none", "scale", "log", "log2", "log10", "exp", "factor",
               "pow_2", "pow_0.5", "quantile_4"))
     expect_s3_class(.vt(.req(transformation_y = t)), "data.frame")
 })
 
-test_that("assoc_validate_transformation: an unknown name is refused at the door", {
+test_that("assoc_request_transformation_validate: an unknown name is refused at the door", {
   expect_error(.vt(.req(transformation_y = "lgo10")), "not a transformation this package knows")
   expect_error(.vt(.req(transformation_x = "sclae")), "transformation_x")
   # the message names the row, so a multi-row request says which one
   expect_error(.vt(.req(transformation_y = "nope")), "row 1")
 })
 
-test_that("assoc_validate_transformation: a malformed parameter is refused", {
+test_that("assoc_request_transformation_validate: a malformed parameter is refused", {
   expect_error(.vt(.req(transformation_y = "pow_x")),      "not a transformation")
   expect_error(.vt(.req(transformation_y = "quantile_1")), "not a transformation")
 })
 
-test_that("assoc_validate_transformation: covariates_transformation is checked entry by entry", {
+test_that("assoc_request_transformation_validate: covariates_transformation is checked entry by entry", {
   expect_s3_class(.vt(.req(covariates = "AGE + BMI",
                            covariates_transformation = "exp + pow_2")), "data.frame")
   # the second entry is the bad one, and duplicates are not collapsed on the way
@@ -213,7 +213,7 @@ test_that("assoc_validate_transformation: covariates_transformation is checked e
                            covariates_transformation = "exp + exp")), "data.frame")
 })
 
-test_that("assoc_validate_transformation: factor on a covariate is refused by name", {
+test_that("assoc_request_transformation_validate: factor on a covariate is refused by name", {
   # Admissible for y and x, and not here: covariates_dummy encodes a categorical
   # covariate, where relabelling it as a factor does not.
   expect_s3_class(.vt(.req(transformation_y = "factor")), "data.frame")
@@ -221,7 +221,7 @@ test_that("assoc_validate_transformation: factor on a covariate is refused by na
                "covariates_dummy")
 })
 
-test_that("assoc_validate_transformation: a request that names no transformation passes", {
+test_that("assoc_request_transformation_validate: a request that names no transformation passes", {
   d <- as.data.frame(list(independent_variable = "STAGE", family_test = "kendall",
                           aggregation = "SUM", scope = "SAMPLE"),
                      stringsAsFactors = FALSE)

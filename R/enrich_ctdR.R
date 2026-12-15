@@ -70,7 +70,7 @@ enrich_ctdR_run <- function(study,
         next
       }
 
-      results_inference <- assoc_results_get(
+      results_inference <- assoc_result_read(
         inference_detail =  inference_detail,
         # enrichment happens for genes and nothing else - a pathway is a set
         # of genes. And it needs a p-value PER gene, so a collapsed artefact (one

@@ -262,7 +262,7 @@ test_that("a request that names no aggregation is refused, in either scope", {
     details <- data.frame(independent_variable = "Phenotest", family_test = "spearman",
                           aggregation = NA, scope = scope,
                           stringsAsFactors = FALSE)
-    expect_error(SEMseeker:::assoc_validate_aggregation(details, keys), "required")
+    expect_error(SEMseeker:::assoc_request_aggregation_validate(details, keys), "required")
   }
 })
 
@@ -271,7 +271,7 @@ test_that("an aggregation outside the taxonomy is refused", {
   details <- data.frame(independent_variable = "Phenotest", family_test = "spearman",
                         aggregation = "AVERAGE", scope = "SAMPLE",
                         stringsAsFactors = FALSE)
-  expect_error(SEMseeker:::assoc_validate_aggregation(details, keys),
+  expect_error(SEMseeker:::assoc_request_aggregation_validate(details, keys),
                "not an aggregation")
 })
 
@@ -288,7 +288,7 @@ test_that("an impossible request drops its row instead of stopping the batch", {
     scope                = c("SAMPLE", "SAMPLE"),
     stringsAsFactors = FALSE)
 
-  expect_warning(kept <- SEMseeker:::assoc_validate_aggregation(details, keys),
+  expect_warning(kept <- SEMseeker:::assoc_request_aggregation_validate(details, keys),
                  "not admissible for MUTATIONS/HYPER")
   # partially admissible: the row survives, the impossible pairs are skipped
   expect_equal(nrow(kept), 2L)
@@ -297,7 +297,7 @@ test_that("an impossible request drops its row instead of stopping the batch", {
   counts_only <- .tax_keys(MARKER = "MUTATIONS", FIGURE = "HYPER", DISCRETE = TRUE)
   one_row <- details[1, , drop = FALSE]
   expect_error(
-    suppressWarnings(SEMseeker:::assoc_validate_aggregation(one_row, counts_only)),
+    suppressWarnings(SEMseeker:::assoc_request_aggregation_validate(one_row, counts_only)),
     "nothing left to analyse")
 })
 
@@ -310,7 +310,7 @@ test_that("a batch keeps the rows it can run and drops the ones it cannot", {
     scope                = c("SAMPLE", "SAMPLE"),
     stringsAsFactors = FALSE)
 
-  expect_warning(kept <- SEMseeker:::assoc_validate_aggregation(details, keys),
+  expect_warning(kept <- SEMseeker:::assoc_request_aggregation_validate(details, keys),
                  "row 1")
   expect_equal(nrow(kept), 1L)
   expect_equal(kept$aggregation, "SUM")
@@ -321,7 +321,7 @@ test_that("a possible request passes silently", {
   details <- data.frame(independent_variable = "Phenotest", family_test = "spearman",
                         aggregation = "SUM", scope = "SAMPLE",
                         stringsAsFactors = FALSE)
-  expect_silent(kept <- SEMseeker:::assoc_validate_aggregation(details, keys))
+  expect_silent(kept <- SEMseeker:::assoc_request_aggregation_validate(details, keys))
   expect_equal(nrow(kept), 1L)
 })
 
@@ -399,7 +399,7 @@ test_that("two aggregations of the same artefact are two different numbers", {
 test_that("the FDR family is the key, and the numbers say so", {
   # The family over which an FDR is controlled has to be a statistical
   # choice, and twice it had been something else: adjusted per CHUNK inside
-  # assoc_apply_stat_model() (so the family was the memory split), then adjusted
+  # assoc_model_apply() (so the family was the memory split), then adjusted
   # across the whole file (so it grew with how many aggregations were asked for).
   # It is now the key minus the instance. This test compares against p.adjust()
   # computed independently on each family, which is the only way to tell the
@@ -418,7 +418,7 @@ test_that("the FDR family is the key, and the numbers say so", {
     PVALUE      = c(p_mean, p_median),
     stringsAsFactors = FALSE)
 
-  out <- SEMseeker:::.assoc_adjust_levels(results, method = "BH",
+  out <- SEMseeker:::.assoc_pvalue_adjust_levels(results, method = "BH",
                                           method_label = "BH", alpha = 0.05)
 
   expect_equal(out$PVALUE_ADJ_KEY_BH[out$AGGREGATION == "MEAN"],
@@ -430,7 +430,7 @@ test_that("the FDR family is the key, and the numbers say so", {
   # correction of the first. Adjusting across the file would have made every
   # adjusted p of MEAN depend on how many MEDIAN rows happened to be there.
   alone <- results[results$AGGREGATION == "MEAN", ]
-  expect_equal(SEMseeker:::.assoc_adjust_levels(alone, method = "BH",
+  expect_equal(SEMseeker:::.assoc_pvalue_adjust_levels(alone, method = "BH",
                                                 method_label = "BH",
                                                 alpha = 0.05)$PVALUE_ADJ_KEY_BH,
                out$PVALUE_ADJ_KEY_BH[out$AGGREGATION == "MEAN"])
@@ -459,7 +459,7 @@ test_that("the SCOPE level pools what the key separates, and says which is which
     PVALUE      = c(p_mean, p_median),
     stringsAsFactors = FALSE)
 
-  out <- SEMseeker:::.assoc_adjust_levels(results, method = "BH",
+  out <- SEMseeker:::.assoc_pvalue_adjust_levels(results, method = "BH",
                                           method_label = "BH", alpha = 0.05)
 
   expect_equal(out$PVALUE_ADJ_SCOPE_BH,
@@ -486,7 +486,7 @@ test_that("at SCOPE = SAMPLE the key holds one row, and the scope level is what 
     PVALUE      = p,
     stringsAsFactors = FALSE)
 
-  out <- SEMseeker:::.assoc_adjust_levels(results, method = "BH",
+  out <- SEMseeker:::.assoc_pvalue_adjust_levels(results, method = "BH",
                                           method_label = "BH", alpha = 0.05)
 
   # Every key is degenerate: four distinct (FIGURE, SUBAREA) pairs, one row each.
@@ -508,18 +508,18 @@ test_that("the level a flag answers for is named, not matched by the method stri
     I_AGE_PVALUE_ADJ_ALL_BH = c(0.001, 0.900),
     stringsAsFactors = FALSE)
 
-  all_cols <- SEMseeker:::.assoc_level_columns(results, "ALL", "BH")
+  all_cols <- SEMseeker:::.assoc_result_level_column_list(results, "ALL", "BH")
   expect_setequal(all_cols, c("PVALUE_ADJ_ALL_BH", "I_AGE_PVALUE_ADJ_ALL_BH"))
-  expect_equal(SEMseeker:::.assoc_level_columns(results, "KEY", "BH"),
+  expect_equal(SEMseeker:::.assoc_result_level_column_list(results, "KEY", "BH"),
                "PVALUE_ADJ_KEY_BH")
 
   # The flag follows the ALL level alone: row 1 is significant there and not at
   # the two narrow levels, and it must still read TRUE.
-  expect_equal(SEMseeker:::.assoc_all_below(results, all_cols, 0.05),
+  expect_equal(SEMseeker:::.assoc_pvalue_all_below(results, all_cols, 0.05),
                c(TRUE, FALSE))
 
   # No column to answer with is not an answer of TRUE.
-  expect_true(all(is.na(SEMseeker:::.assoc_all_below(results, "NOSUCH", 0.05))))
+  expect_true(all(is.na(SEMseeker:::.assoc_pvalue_all_below(results, "NOSUCH", 0.05))))
 })
 
 test_that("one estimator serves the three levels, and q falls back to pi0 = 1", {
@@ -528,10 +528,10 @@ test_that("one estimator serves the three levels, and q falls back to pi0 = 1", 
   # else got a column named for one estimator and computed with another.
   p <- c(0.001, 0.02, 0.30, 0.60)
 
-  expect_equal(SEMseeker:::.assoc_adjust_vector(p, method = "bonferroni",
+  expect_equal(SEMseeker:::.assoc_pvalue_adjust_vector(p, method = "bonferroni",
                                                 alpha = 0.05),
                stats::p.adjust(p, method = "bonferroni"))
-  expect_equal(SEMseeker:::.assoc_adjust_vector(p, method = "BH", alpha = 0.05),
+  expect_equal(SEMseeker:::.assoc_pvalue_adjust_vector(p, method = "BH", alpha = 0.05),
                stats::p.adjust(p, method = "BH"))
 
   # qvalue cannot estimate pi0 on a family this small. The q-value is then
@@ -540,7 +540,7 @@ test_that("one estimator serves the three levels, and q falls back to pi0 = 1", 
   # suppressWarnings: qvalue's own internals partial-match an argument, and
   # testthat turns that into a warning of ours. Not our call site to fix.
   small <- suppressWarnings(
-    SEMseeker:::.assoc_adjust_vector(c(0.01, 0.4), method = "q", alpha = 0.05))
+    SEMseeker:::.assoc_pvalue_adjust_vector(c(0.01, 0.4), method = "q", alpha = 0.05))
   expect_equal(as.numeric(small), stats::p.adjust(c(0.01, 0.4), method = "BH"))
   expect_identical(attr(small, "pi0"), 1)
   expect_true(isTRUE(attr(small, "pi0_fallback")))

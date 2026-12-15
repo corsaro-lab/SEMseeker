@@ -8,7 +8,7 @@
 #' builds them**. Changing your mind costs one scan of the position pivot; the
 #' written artefact is the cache, so the second call is a read.
 #'
-#' @param sql_sample_selection filter applied via [assoc_filter_sql()].
+#' @param sql_sample_selection filter applied via [assoc_data_sql_filter()].
 #' @param regions character vector of region classes to carry, named the way the
 #'   columns name them: `"SAMPLE"` (no restriction - every position of the
 #'   sample) or any `(AREA, SUBAREA)` pair of the run, e.g. `"GENE_TSS1500"`.
@@ -38,7 +38,7 @@ sem_study_summary_get <- function(sql_sample_selection = "", regions = NULL,
   }
 
   study_summary <-   utils::read.csv2(summary_file)
-  study_summary <- assoc_filter_sql(sql_sample_selection, study_summary)
+  study_summary <- assoc_data_sql_filter(sql_sample_selection, study_summary)
 
   reference <- study_summary[study_summary$Sample_Group == "Reference",]
   no_reference <- study_summary[study_summary$Sample_Group != "Reference",]

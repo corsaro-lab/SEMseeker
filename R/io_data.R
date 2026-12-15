@@ -13,7 +13,7 @@
 #' @param key named list with AREA, SUBAREA, MARKER and FIGURE identifiers, used
 #'   to name the artefact in the log when degenerate columns are dropped
 #' @param transformation_x not applied here: the independent variable is
-#'   transformed upstream, in assoc_predictors_prepare(), into a column of its own.
+#'   transformed upstream, in assoc_predictor_prepare(), into a column of its own.
 #'   Kept so the callers' signature does not change.
 #' @param independent_variable_order optional order of the levels of an ordinal
 #'   independent variable, "+"-separated. See util_level_order_get().
@@ -36,7 +36,7 @@ io_data_prepare <- function(family_test,transformation_y,tempDataFrame, independ
   transformation_x <- as.character(transformation_x)
   independentVariableIsFactor <- FALSE
   independent_variableLevels <- NULL
-  if (assoc_is_family_dicotomic(family_test))
+  if (assoc_family_dichotomous_is(family_test))
   {
     # The order comes from util_level_order_get(), which is also what the other
     # factor conversion in sem_prepare_study_for_analysis() uses: the two have
@@ -190,7 +190,7 @@ io_data_prepare <- function(family_test,transformation_y,tempDataFrame, independ
   # The independent variable is not transformed here. It used to be, and the
   # result was written into tempDataFrame and then lost when the table was
   # rebuilt from df_head below, so transformation_x never reached a model.
-  # assoc_predictors_prepare() now transforms it upstream into a column of its
+  # assoc_predictor_prepare() now transforms it upstream into a column of its
   # own, the way it does for each covariate.
 
   # 2026-06-08: rebuild df_colnames after the degenerate-burden
@@ -224,7 +224,7 @@ io_data_prepare <- function(family_test,transformation_y,tempDataFrame, independ
 
   # 2026-06-09: no more colname sanitisation here. Names stay
   # pass-through from the upstream annotation (HLA-A, chr10:...-..., etc).
-  # The per-gene foreach in assoc_apply_stat_model() applies its own LOCAL
+  # The per-gene foreach in assoc_model_apply() applies its own LOCAL
   # safe<->real memoised mapping ONLY for the duration of the formula
   # machinery (R formula identifiers cannot contain '-' or ':'), then
   # reverses the mapping before assigning AREA_OF_TEST in the result.

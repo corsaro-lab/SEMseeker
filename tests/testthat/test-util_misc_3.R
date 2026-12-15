@@ -5,7 +5,7 @@
 #  - io_file_path_build()        path construction helper
 #  - io_file_name_compose()          filename fragment assembler
 #  - util_data_frame_column_add()  safe column add/update on data.frames
-#  - assoc_filter_sql()             SQL-condition row filter (runs in DuckDB)
+#  - assoc_data_sql_filter()             SQL-condition row filter (runs in DuckDB)
 
 # ---------------------------------------------------------------------------
 # 1. util_boolean_coerce
@@ -145,27 +145,27 @@ test_that("util_data_frame_column_add preserves existing columns", {
 })
 
 # ---------------------------------------------------------------------------
-# 5. assoc_filter_sql
+# 5. assoc_data_sql_filter
 # ---------------------------------------------------------------------------
-# assoc_filter_sql runs the condition in DuckDB and calls core_log_event_write (requires
+# assoc_data_sql_filter runs the condition in DuckDB and calls core_log_event_write (requires
 # a session). Tests that reach the query are wrapped with core_env_init / close_env.
 #
 # The table is registered on the engine connection under a name of its own and
 # removed when the query ends, so nothing is written to the caller's frame.
 
-test_that("assoc_filter_sql returns data unchanged for empty conditions", {
+test_that("assoc_data_sql_filter returns data unchanged for empty conditions", {
   df <- data.frame(x = 1:5, g = c("a","b","a","b","a"))
-  result <- SEMseeker:::assoc_filter_sql(c(), df)
+  result <- SEMseeker:::assoc_data_sql_filter(c(), df)
   expect_equal(nrow(result), nrow(df))
 })
 
-test_that("assoc_filter_sql filters rows by numeric condition", {
+test_that("assoc_data_sql_filter filters rows by numeric condition", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   df <- data.frame(x = 1:10)
-  result <- SEMseeker:::assoc_filter_sql("x > 5", df)
+  result <- SEMseeker:::assoc_data_sql_filter("x > 5", df)
   expect_true(all(result$x > 5))
   expect_equal(nrow(result), 5)
 
@@ -173,7 +173,7 @@ test_that("assoc_filter_sql filters rows by numeric condition", {
   unlink(tempFolder, recursive = TRUE)
 })
 
-test_that("assoc_filter_sql filters rows by character condition", {
+test_that("assoc_data_sql_filter filters rows by character condition", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
@@ -183,7 +183,7 @@ test_that("assoc_filter_sql filters rows by character condition", {
     grp = c("case", "control", "case"),
     stringsAsFactors = FALSE
   )
-  result <- SEMseeker:::assoc_filter_sql("grp = 'case'", df)
+  result <- SEMseeker:::assoc_data_sql_filter("grp = 'case'", df)
   expect_equal(nrow(result), 2)
   expect_true(all(result$grp == "case"))
 
@@ -191,27 +191,27 @@ test_that("assoc_filter_sql filters rows by character condition", {
   unlink(tempFolder, recursive = TRUE)
 })
 
-test_that("assoc_filter_sql applies multiple conditions sequentially", {
+test_that("assoc_data_sql_filter applies multiple conditions sequentially", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   df <- data.frame(x = 1:10, y = c(rep("A",5), rep("B",5)),
                    stringsAsFactors = FALSE)
-  result <- SEMseeker:::assoc_filter_sql(c("x > 3", "x < 8"), df)
+  result <- SEMseeker:::assoc_data_sql_filter(c("x > 3", "x < 8"), df)
   expect_true(all(result$x > 3 & result$x < 8))
 
   SEMseeker:::core_env_close()
   unlink(tempFolder, recursive = TRUE)
 })
 
-test_that("assoc_filter_sql returns empty data.frame when no rows match", {
+test_that("assoc_data_sql_filter returns empty data.frame when no rows match", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                        showprogress = showprogress, verbosity = verbosity)
 
   df <- data.frame(x = 1:5)
-  result <- SEMseeker:::assoc_filter_sql("x > 100", df)
+  result <- SEMseeker:::assoc_data_sql_filter("x > 100", df)
   expect_equal(nrow(result), 0)
 
   SEMseeker:::core_env_close()
@@ -219,7 +219,7 @@ test_that("assoc_filter_sql returns empty data.frame when no rows match", {
 })
 
 # ---------------------------------------------------------------------------
-# assoc_filter_sql and the user's workspace
+# assoc_data_sql_filter and the user's workspace
 #
 # The table used to be registered in the global environment under a fixed name and
 # removed afterwards. A package may not write to the workspace of whoever is using
@@ -229,7 +229,7 @@ test_that("assoc_filter_sql returns empty data.frame when no rows match", {
 # query had already failed.
 # ---------------------------------------------------------------------------
 
-test_that("assoc_filter_sql leaves an object of the user's alone", {
+test_that("assoc_data_sql_filter leaves an object of the user's alone", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                             showprogress = showprogress, verbosity = verbosity)
@@ -241,7 +241,7 @@ test_that("assoc_filter_sql leaves an object of the user's alone", {
   assign("ssdf_tmp", sentinel, envir = globalenv())
   on.exit(suppressWarnings(rm("ssdf_tmp", envir = globalenv())), add = TRUE)
 
-  result <- SEMseeker:::assoc_filter_sql("x > 7", data.frame(x = 1:10))
+  result <- SEMseeker:::assoc_data_sql_filter("x > 7", data.frame(x = 1:10))
 
   # The filter did its job...
   expect_equal(nrow(result), 3)
@@ -250,7 +250,7 @@ test_that("assoc_filter_sql leaves an object of the user's alone", {
   expect_identical(get("ssdf_tmp", envir = globalenv(), inherits = FALSE), sentinel)
 })
 
-test_that("assoc_filter_sql writes nothing to the workspace, failing or not", {
+test_that("assoc_data_sql_filter writes nothing to the workspace, failing or not", {
   tempFolder <- sem_test_folder()
   SEMseeker:::core_env_init(tempFolder, parallel_strategy = parallel_strategy,
                             showprogress = showprogress, verbosity = verbosity)
@@ -261,13 +261,13 @@ test_that("assoc_filter_sql writes nothing to the workspace, failing or not", {
           "the workspace already holds that name")
 
   # A query that succeeds.
-  SEMseeker:::assoc_filter_sql("x > 2", data.frame(x = 1:5))
+  SEMseeker:::assoc_data_sql_filter("x > 2", data.frame(x = 1:5))
   expect_false(exists("ssdf_tmp", envir = globalenv(), inherits = FALSE))
 
   # And one that cannot: the column is not there. Reached only because nothing is
   # written in the first place, which is why there is nothing to clean up.
   try(suppressWarnings(
-    SEMseeker:::assoc_filter_sql("no_such_column > 1", data.frame(x = 1:5))),
+    SEMseeker:::assoc_data_sql_filter("no_such_column > 1", data.frame(x = 1:5))),
     silent = TRUE)
   expect_false(exists("ssdf_tmp", envir = globalenv(), inherits = FALSE))
 })
@@ -283,13 +283,13 @@ test_that("a condition carrying a sub-statement finds the table", {
   # was replaced with the name of a local variable rather than the name the table
   # is registered under, so this branch asked for a table nobody had registered.
   df <- data.frame(x = 1:10)
-  result <- SEMseeker:::assoc_filter_sql("x IN (SELECT x FROM TABLE WHERE x > 6)", df)
+  result <- SEMseeker:::assoc_data_sql_filter("x IN (SELECT x FROM TABLE WHERE x > 6)", df)
 
   expect_equal(sort(result$x), 7:10)
 })
 
 # ---------------------------------------------------------------------------
-# assoc_filter_sql in the DuckDB dialect
+# assoc_data_sql_filter in the DuckDB dialect
 #
 # Expected rows are written by hand from the input. Cases 'LIKE' and 'division'
 # give a different answer in SQLite, the engine sqldf used, so they also tell
@@ -307,56 +307,56 @@ filter_sql_session <- function(env = parent.frame()) {
 test_that("AND and OR combine comparisons", {
   filter_sql_session()
   df <- data.frame(x = 1:10, g = rep(c("a", "b"), 5), stringsAsFactors = FALSE)
-  expect_identical(SEMseeker:::assoc_filter_sql("x > 2 AND g = 'a'", df)$x, c(3L, 5L, 7L, 9L))
-  expect_identical(SEMseeker:::assoc_filter_sql("x < 2 OR x > 9", df)$x, c(1L, 10L))
+  expect_identical(SEMseeker:::assoc_data_sql_filter("x > 2 AND g = 'a'", df)$x, c(3L, 5L, 7L, 9L))
+  expect_identical(SEMseeker:::assoc_data_sql_filter("x < 2 OR x > 9", df)$x, c(1L, 10L))
 })
 
 test_that("IN keeps the rows whose value is in the list", {
   filter_sql_session()
   df <- data.frame(id = 1:4, g = c("a", "b", "c", "a"), stringsAsFactors = FALSE)
-  expect_identical(SEMseeker:::assoc_filter_sql("g IN ('a', 'c')", df)$id, c(1L, 3L, 4L))
+  expect_identical(SEMseeker:::assoc_data_sql_filter("g IN ('a', 'c')", df)$id, c(1L, 3L, 4L))
 })
 
 test_that("LIKE is case-sensitive", {
   filter_sql_session()
   # SQLite's LIKE ignores case and kept both "case" and "Case".
   df <- data.frame(g = c("case", "Case", "control"), stringsAsFactors = FALSE)
-  expect_identical(SEMseeker:::assoc_filter_sql("g LIKE 'ca%'", df)$g, "case")
+  expect_identical(SEMseeker:::assoc_data_sql_filter("g LIKE 'ca%'", df)$g, "case")
 })
 
 test_that("IS NULL matches the missing values", {
   filter_sql_session()
   df <- data.frame(id = 1:4, y = c(1, NA, 3, NA))
-  expect_identical(SEMseeker:::assoc_filter_sql("y IS NULL", df)$id, c(2L, 4L))
-  expect_identical(SEMseeker:::assoc_filter_sql("y IS NOT NULL", df)$id, c(1L, 3L))
+  expect_identical(SEMseeker:::assoc_data_sql_filter("y IS NULL", df)$id, c(2L, 4L))
+  expect_identical(SEMseeker:::assoc_data_sql_filter("y IS NOT NULL", df)$id, c(1L, 3L))
 })
 
 test_that("dividing two integers keeps the fraction", {
   filter_sql_session()
   # 5 / 2 is 2.5 > 2 here; SQLite truncated it to 2 and dropped the row.
   df <- data.frame(x = 1:10)
-  expect_identical(SEMseeker:::assoc_filter_sql("x / 2 > 2", df)$x, 5:10)
+  expect_identical(SEMseeker:::assoc_data_sql_filter("x / 2 > 2", df)$x, 5:10)
 })
 
 test_that("a condition with double quotes is refused before it runs", {
   filter_sql_session()
   df <- data.frame(grp = c("case", "control"), stringsAsFactors = FALSE)
-  expect_error(SEMseeker:::assoc_filter_sql('grp = "case"', df), "single quotes")
+  expect_error(SEMseeker:::assoc_data_sql_filter('grp = "case"', df), "single quotes")
 })
 
 test_that("rows come back in input order, sub-statement included", {
   filter_sql_session()
   df <- data.frame(x = c(5L, 1L, 9L, 3L, 7L))
-  expect_identical(SEMseeker:::assoc_filter_sql("x IN (SELECT x FROM TABLE WHERE x > 2)", df)$x,
+  expect_identical(SEMseeker:::assoc_data_sql_filter("x IN (SELECT x FROM TABLE WHERE x > 2)", df)$x,
                    c(5L, 9L, 3L, 7L))
-  expect_identical(SEMseeker:::assoc_filter_sql("x > 2", df)$x, c(5L, 9L, 3L, 7L))
+  expect_identical(SEMseeker:::assoc_data_sql_filter("x > 2", df)$x, c(5L, 9L, 3L, 7L))
 })
 
 test_that("column types survive the filter", {
   filter_sql_session()
   df <- data.frame(chr = c("a", "b"), int = 1:2, dbl = c(0.5, 1.5), lgl = c(TRUE, FALSE),
                    stringsAsFactors = FALSE)
-  result <- SEMseeker:::assoc_filter_sql("int > 0", df)
+  result <- SEMseeker:::assoc_data_sql_filter("int > 0", df)
   expect_identical(vapply(result, class, character(1)), vapply(df, class, character(1)))
   expect_identical(result, df)
 })
@@ -364,7 +364,7 @@ test_that("column types survive the filter", {
 test_that("the filter does not load tcltk", {
   filter_sql_session()
   skip_if("tcltk" %in% loadedNamespaces(), "tcltk was loaded before the filter ran")
-  SEMseeker:::assoc_filter_sql("x > 1", data.frame(x = 1:3))
+  SEMseeker:::assoc_data_sql_filter("x > 1", data.frame(x = 1:3))
   expect_false("tcltk" %in% loadedNamespaces())
 })
 
@@ -372,7 +372,7 @@ test_that("the filter leaves no table registered on the engine", {
   filter_sql_session()
   connection <- SEMseeker:::io_engine_connection_get()
   tables_before <- DBI::dbListTables(connection)
-  SEMseeker:::assoc_filter_sql("x > 1", data.frame(x = 1:3))
-  try(SEMseeker:::assoc_filter_sql("no_such_column > 1", data.frame(x = 1:3)), silent = TRUE)
+  SEMseeker:::assoc_data_sql_filter("x > 1", data.frame(x = 1:3))
+  try(SEMseeker:::assoc_data_sql_filter("no_such_column > 1", data.frame(x = 1:3)), silent = TRUE)
   expect_identical(DBI::dbListTables(connection), tables_before)
 })

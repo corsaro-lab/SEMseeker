@@ -3,7 +3,7 @@
 ## Covered:
 ##   .core_bulk_model_memory_check()   pure memory-budget decision (no deps)
 ##   io_file_name_plot_compose()              plot-path assembly (session)
-##   assoc_results_save()             write inference CSV to canonical path
+##   assoc_result_inference_save()             write inference CSV to canonical path
 ##   util_exploratory_analysis_run()      end-to-end exploratory report (215 lines)
 ##
 
@@ -63,10 +63,10 @@ test_that("io_file_name_plot_compose builds a marker/figure plot path", {
 })
 
 # ---------------------------------------------------------------------------
-# assoc_results_save  (session, writes CSV)
+# assoc_result_inference_save  (session, writes CSV)
 # ---------------------------------------------------------------------------
 
-test_that("assoc_results_save writes a readable inference CSV at the canonical path", {
+test_that("assoc_result_inference_save writes a readable inference CSV at the canonical path", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -83,7 +83,7 @@ test_that("assoc_results_save writes a readable inference CSV at the canonical p
   )
   df <- data.frame(AREA = "GENE", SUBAREA = "TSS200", VALUE = 0.42)
 
-  path <- SEMseeker:::assoc_results_save(df, detail, marker = "MUTATIONS")
+  path <- SEMseeker:::assoc_result_inference_save(df, detail, marker = "MUTATIONS")
 
   expect_type(path, "character")
   expect_true(file.exists(path))

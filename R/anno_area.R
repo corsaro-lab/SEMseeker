@@ -7,7 +7,7 @@
 #' Bioconductor annotation packages assign some probes to multiple genes
 #' (intergenic overlaps, antisense, ...), producing composite `AREA` strings like
 #' `"NUDT6;SPATA5"`. Treating the composite as a single gene was a regression
-#' that made `assoc_apply_stat_model()` fail to parse (PVALUE=NA) and inflated
+#' that made `assoc_model_apply()` fail to parse (PVALUE=NA) and inflated
 #' false positives downstream, because one p-value got smeared across N
 #' enrichment hits. Splitting gives one clean mono-gene row per area.
 #'

@@ -96,7 +96,7 @@ test_that("io_file_name_inference_compose accepts a request without transformati
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
-  request <- SEMseeker:::assoc_validate_inference_schema(data.frame(
+  request <- SEMseeker:::assoc_request_schema_validate(data.frame(
     independent_variable = "AGE",
     family_test          = "gaussian",
     transformation_y     = "none",
