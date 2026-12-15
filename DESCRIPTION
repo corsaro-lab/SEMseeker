@@ -31,7 +31,7 @@ Imports: caret, DBI, dbplyr (>= 2.6.0), dplyr, duckdb, methods, doFuture, doRNG,
         VennDiagram, effsize, pwr, combinat, philentropy, parallelly,
         knitr, lmtest, glmnet, readr, tidyr, readxl, xtable
 VignetteBuilder: knitr
-Suggests: ctdR, pathfindR, GEOquery, OpenCL, stringi, testthat,
+Suggests: ctdR, pathfindR, GEOquery, stringi, testthat,
         WebGestaltR, rmarkdown, STRINGdb, AnnotationDbi, KMEANS.KNN,
         M3C, UpSetR, boot, car, circlize, ggpubr, mediation, meta, nnet,
         org.Hs.eg.db, quantreg, qvalue, tidyverse, Rfast,

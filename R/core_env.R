@@ -92,7 +92,6 @@
   plot_resolution_ppi    = list(value = 600),
   alpha                  = list(value = 0.05),
   sex_chromosome_remove  = list(value = FALSE),
-  opencl                 = list(value = FALSE),
   bonferroni_threshold   = list(value = 0.05),
   iqrTimes               = list(value = 3),
   LESIONS_BP             = list(value = 5000L),  # bp-based window radius. Default 5000 bp = 5 kbp (literature-aligned; review pending - Bock 2012, Jaffe 2012 bumphunter, Aryee 2014 minfi DMR).

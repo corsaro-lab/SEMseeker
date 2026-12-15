@@ -106,7 +106,7 @@ jobs:
           sesameData::sesameDataCache("MM285.address")
           # Install Suggests that are safe to install from CRAN (no Bioconductor chain)
           # Excluded: pathfindR, GEOquery, STRINGdb, AnnotationDbi,
-          #           OpenCL, openai, WebGestaltR (require Bioc or non-CRAN sources)
+          #           openai, WebGestaltR (require Bioc or non-CRAN sources)
           #
           #   Rfast    test-assoc_glm_model_bulk.R (binomial_bulk)
           #   mockery  test-assoc_model_limma.R (mocked bindings)

@@ -53,6 +53,15 @@
   cache written by an earlier version is reused as before and records the
   identity of the run that reuses it.
 
+## Removed
+
+- **The OpenCL option of the mean permutation test.** The undocumented
+  `opencl` option, which sent the permutations of the `mean_*` family to a
+  GPU, is removed together with its kernels, and `OpenCL` is no longer a
+  suggested package. The GPU branch could not run as written, and every run
+  used the CPU permutations, which are unchanged: results do not change.
+  Passing `opencl` now stops the call as an unrecognised argument.
+
 ## Documentation
 
 - **The association vignette teaches the request the package accepts.** Its
