@@ -73,8 +73,20 @@ jobs:
             c("remotes", "BiocManager"),
             repos = c(CRAN = "https://packagemanager.posit.co/cran/latest")
           )
+          # BH stays at 1.90.0-1 until Bioconductor ships a BiocParallel that
+          # builds against the current BH. BH 1.93.0-1 (CRAN, December 2026)
+          # breaks the source build of BiocParallel 1.48.0: its ipcmutex.cpp
+          # carries a patch of Boost 1.87 interprocess that the new headers no
+          # longer fit. Linux builds BiocParallel from source, so on a cold cache
+          # it was left out, and with it Rsamtools, rtracklayer, GenomicFeatures,
+          # minfi and every Illumina annotation package: 42 tests failed for a
+          # reason outside the package. The pin comes before install_deps, and
+          # install_deps runs with upgrade = "never" so that it does not lift BH
+          # again while it resolves the dependencies of the Bioconductor imports.
+          remotes::install_version("BH", version = "1.90.0-1", repos = "https://cloud.r-project.org", upgrade = "never")
           remotes::install_deps(
             dependencies = NA,
+            upgrade = "never",
             repos = c(
               CRAN    = "https://packagemanager.posit.co/cran/latest"
             )
