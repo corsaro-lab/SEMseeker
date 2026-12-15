@@ -71,8 +71,8 @@ test_that("AREA skip: POSITION is no-op on Illumina", {
   }
 })
 
-test_that("source-level: skip predicates live in assoc_run_marker", {
-  src <- paste(deparse(SEMseeker:::assoc_run_marker), collapse = "\n")
+test_that("source-level: skip predicates live in assoc_marker_run", {
+  src <- paste(deparse(SEMseeker:::assoc_marker_run), collapse = "\n")
   expect_true(
     grepl('key\\$AREA\\s*==\\s*"POSITION"\\s*&&\\s*!tech_is_longread', src),
     info = "POSITION skip on Illumina must be present"
@@ -83,7 +83,7 @@ test_that("source-level: skip predicates live in assoc_run_marker", {
   )
 })
 
-# ---- assoc_lmfit_chunked_by_chr: chromosome taken from the AREA string ----
+# ---- assoc_lmfit_chr_chunked_run: chromosome taken from the AREA string ----
 
 test_that("long-read chunking finds every chromosome from the AREA prefix and fits every position", {
   skip_on_cran()
@@ -100,7 +100,7 @@ test_that("long-read chunking finds every chromosome from the AREA prefix and fi
   pivot_df <- data.frame(AREA = probes, values, check.names = FALSE, stringsAsFactors = FALSE)
   design <- cbind(`(Intercept)` = 1, IV_1 = seq_along(sample_names))
 
-  fit <- SEMseeker:::assoc_lmfit_chunked_by_chr(
+  fit <- SEMseeker:::assoc_lmfit_chr_chunked_run(
     SEMseeker:::io_engine_frame_register(pivot_df), sample_names, design, "limma",
     key = list(MARKER = "TEST", FIGURE = "MEAN", AREA = "POSITION", SUBAREA = "WHOLE"),
     family_test = "limma_1", probe_features = NULL, tech_is_longread = TRUE)

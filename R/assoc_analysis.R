@@ -186,7 +186,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
   sem_deltaX_get()
   anno_position_pivot_annotate()
 
-  inference_details <- assoc_validate_inference_schema(unique(inference_details))
+  inference_details <- assoc_request_schema_validate(unique(inference_details))
   # shape first, then meaning. Refuse a request that cannot be honoured
   # before any result is written: checking it inside the per-marker loop would
   # surface the mistake after part of the output exists.
@@ -196,18 +196,18 @@ association_analysis <- function(inference_details, result_folder, maxResources 
   # they exist at SCOPE = SAMPLE and nowhere else; asking for them per instance
   # used to travel all the way to io_pivot_build() and stop there, with the run
   # already under way.
-  inference_details <- assoc_validate_scope(inference_details)
-  inference_details <- assoc_validate_aggregation(inference_details)
-  inference_details <- assoc_validate_transformation(inference_details)
+  inference_details <- assoc_request_scope_validate(inference_details)
+  inference_details <- assoc_request_aggregation_validate(inference_details)
+  inference_details <- assoc_request_transformation_validate(inference_details)
   # and the model. A family test that is absent or unknown used to make
   # the row vanish from the loop below, leaving a result file indistinguishable
   # from one where the test had run.
-  inference_details <- assoc_validate_family(inference_details)
+  inference_details <- assoc_family_validate(inference_details)
 
   for (z in seq_len(nrow(inference_details))) {
     start_time <- Sys.time()
     inference_detail <- inference_details[z, ]
-    filter_p_value <- .assoc_filter_p_value(inference_detail)
+    filter_p_value <- .assoc_pvalue_filter(inference_detail)
 
     core_log_inference_header_write(inference_detail)
 
@@ -216,7 +216,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
     # could produce a complete-looking file.
     family_test <- util_string_split_clean(inference_detail$family_test)
 
-    # the models read artefacts, not columns - assoc_run_marker() opens
+    # the models read artefacts, not columns - assoc_marker_run() opens
     # the pivot for every key, collapsed or not. So what this needs from the
     # sample sheet is the phenotype and the covariates, and joining the
     # per-sample statistics onto it would build artefacts nobody then reads:
@@ -267,8 +267,8 @@ association_analysis <- function(inference_details, result_folder, maxResources 
       # have the same shape now, so a model handed a row does not know, and has
       # no reason to ask, whether the key of that row is a gene symbol or
       # PROBE_WHOLE. It fits. The scope travels in the key; the batch-family
-      # exclusion travels with it (see .assoc_marker_keys).
-      dn <- assoc_run_marker(prep, marker, family_test, fileNameResults,
+      # exclusion travels with it (see .assoc_marker_key_list).
+      dn <- assoc_marker_run(prep, marker, family_test, fileNameResults,
         filter_p_value, ssEnv, selected_areas = areas_selection,
         data.frame(), start_time, processed_items, ...)
       results <- dn$results
@@ -297,31 +297,129 @@ association_analysis <- function(inference_details, result_folder, maxResources 
       )
     }
 
-    assoc_job_results_finalize(last_results, prep$inference_detail, family_test,
+    assoc_result_job_finalize(last_results, prep$inference_detail, family_test,
       filter_p_value, last_filename, start_time, processed_items)
   }
 
   core_env_close()
 }
 
-#' Whether a request keeps only its significant results
+assoc_analysis_log_write <- function(inference_detail, start_time, end_time, processed_items)
+{
+  ssEnv <- core_env_get()
+  log_folder <- ssEnv$session_folder
+  association_file <- paste0(log_folder, "/association_analysis.csv")
+  inference_detail$node_name <- as.character(Sys.info()["nodename"])
+  inference_detail$session_id <- ssEnv$session_id
+  # inference_detail$start_time <- as.character(format(start_time, "%a %b %d %X %Y"))
+  # inference_detail$end_time <- as.character(format(end_time, "%a %b %d %X %Y"))
+  inference_detail$processed_time <- as.numeric(difftime(end_time, start_time, units  =  "mins"))
+  inference_detail$processed_items <- processed_items
+  if(!file.exists(association_file))
+  {
+    utils::write.csv2(inference_detail, file  =  association_file, row.names  =  FALSE)
+  } else
+  {
+    # convert all columns of inference detail as character
+    tryCatch({
+      association_file_data <- utils::read.csv2(association_file, header  =  TRUE, stringsAsFactors  =  FALSE)
+      association_file_data <- plyr::rbind.fill(inference_detail, association_file_data)
+      utils::write.csv2(association_file_data, file  =  association_file, row.names  =  FALSE)
+    }, error = function(e) {
+      # print("ERROR: I'm stopping here, data to associate are not correct, file a bug!")
+    })
+  }
+
+}
+
+#' Summarise an association result over its metric columns
 #'
-#' `filter_p_value` is optional in a request, and absent it means TRUE. The
-#' schema validator fills an absent optional column with NA, so a test for NULL
-#' alone let NA through, and NA stopped the run at the very end, when the
-#' results were saved ("missing value where TRUE/FALSE needed"). A request with
-#' only the required columns could not complete.
+#' Reduces a result table to the metrics it carries, which means deciding what
+#' counts as a metric. That decision is \code{metrics_properties}, a dataset
+#' shipped with the package: it names the metrics and says, for each, whether
+#' scaling affects it and whether higher is better. Columns not in that registry
+#' are dropped.
 #'
-#' @param inference_detail one row of the validated `inference_details`; its
-#'   `filter_p_value` field may be missing, NULL, NA, or a logical (or a value
-#'   `as.logical()` reads, such as "TRUE").
-#' @return `TRUE` when the field is missing, NULL or NA; otherwise the field as
-#'   a single logical, `FALSE` for any value that does not read as `TRUE`.
+#' @section Two kinds of column are carried past the registry:
+#' A p-value is not a metric to rank and there is one per adjustment family and
+#' per method, so registering them is neither possible nor useful; they are
+#' matched by name instead. The bounds of a confidence interval are the same kind
+#' of thing - an attribute of a metric rather than a metric - so they travel the
+#' same way, matched as \code{_CI_LOWER} and \code{_CI_UPPER}.
+#'
+#' Without that second exception the AUC would appear in a summary while its
+#' interval vanished from it, silently, because \code{C_STATISTIC_AUC} is
+#' registered and its two bounds are not.
+#'
+#' @section A limitation of the registry, not of this function:
+#' \code{Higher_the_Better} is a boolean, which presupposes that goodness is
+#' monotone in the value. For an AUC it is not - 0.1 is as informative as 0.9,
+#' and what is monotone is the distance from 0.5 - and the same holds for a
+#' correlation. No value of the flag is right for those, so a ranking over them
+#' is wrong whichever way it is set. Fixing it means changing the schema of a
+#' bundled dataset and the behaviour of \code{sem_metrics_ranking()}, so it is
+#' tracked rather than done here.
+#'
+#' @param inference_details The request rows whose results are summarised. The
+#'   result table itself is read by \code{assoc_data_extract()}, not passed in.
+#' @param destination_folder Where the summary is written.
+#' @param result_folder The results to read. When given, the session is reopened
+#'   on it with \code{start_fresh = FALSE}; when empty the current session is
+#'   used. A reopen applies the defaults for whatever the call does not name, so
+#'   a summary of a folder whose run used non-default coordinates has to name
+#'   them.
+#' @param ... Passed to the session setup and to the extractor.
+#' @return The summary table.
+#'
 #' @keywords internal
 #' @noRd
-.assoc_filter_p_value <- function(inference_detail) {
-  requested <- inference_detail$filter_p_value
-  if (length(requested) == 0 || is.na(requested[1]))
-    return(TRUE)
-  isTRUE(as.logical(requested[1]))
+assoc_analysis_summary_build <- function(inference_details,destination_folder="", result_folder="", ...)
+{
+  if(result_folder!="")
+    ssEnv <- core_env_init( result_folder =  result_folder, start_fresh = FALSE, ...)
+  else
+    ssEnv <- core_env_get()
+  association_data <- assoc_data_extract(inference_details, destination_folder, result_folder, ...)
+
+  sem_available_metrics <- toupper(SEMseeker::metrics_properties[,"Metric"])
+
+  # The registry says which metrics are comparable and in which direction, so a
+  # p-value column is carried past it rather than registered: there is one per
+  # adjustment family and per method, and they are not metrics to rank. The
+  # bounds of a confidence interval are the same kind of thing - an attribute of
+  # a metric, not a metric - so they travel the same way. Without this the AUC
+  # would appear in a summary and its interval would vanish from it, silently.
+  carried <- grepl("PVALUE|_CI_LOWER$|_CI_UPPER$", colnames(association_data))
+  if(any(carried))
+    sem_available_metrics <- c(sem_available_metrics, colnames(association_data)[carried])
+
+  # remove not numeric columns metrics
+  metrics_to_remove <- colnames(association_data[,!vapply(association_data, is.numeric, logical(1))])
+  sem_available_metrics <- sem_available_metrics[!(sem_available_metrics %in% metrics_to_remove)]
+
+  sem_available_metrics <- sem_available_metrics[sem_available_metrics %in% colnames(association_data)]
+
+  #  create a summary table for the association analysis grouping by AREA,SUBAREA,MARKER,FIGURE and SAMPLES_SQL_CONDITION if exists
+  if(any("SAMPLES_SQL_CONDITION" %in% colnames(association_data))) {
+    summary_table <- association_data %>%
+      dplyr::group_by(.data$AREA, .data$SUBAREA, .data$MARKER, .data$FIGURE, .data$SAMPLES_SQL_CONDITION) %>%
+      dplyr::summarise(dplyr::across(sem_available_metrics, list(
+        max= ~max(., na.rm=TRUE),
+        min= ~min(., na.rm=TRUE),
+        mean = ~mean(., na.rm = TRUE),
+        sd = ~sd(., na.rm = TRUE),
+        count_below_0.05 = ~sum(. < 0.05, na.rm = TRUE))))
+  } else {
+    summary_table <- association_data %>%
+      dplyr::group_by(.data$AREA, .data$SUBAREA, .data$MARKER, .data$FIGURE) %>%
+      dplyr::summarise(dplyr::across(sem_available_metrics, list(
+        max= ~max(., na.rm=TRUE),
+        min= ~min(., na.rm=TRUE),
+        mean = ~mean(., na.rm = TRUE),
+        sd = ~sd(., na.rm = TRUE),
+        count_below_0.05 = ~sum(. < 0.05, na.rm = TRUE))))
+  }
+
+  summary_table <- as.data.frame(summary_table)
+  return(summary_table)
 }

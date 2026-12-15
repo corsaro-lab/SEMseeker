@@ -15,7 +15,7 @@
 #' It exists as a function, and not as two literals, because it used to be two
 #' literals, written out by hand in all five backends. Nothing declared the
 #' invariant and nothing enforced it: a sixth backend asking for `ISLAND` would
-#' have been served, because [assoc_results_get()] accepts any region class (the
+#' have been served, because [assoc_result_read()] accepts any region class (the
 #' cross-study overlaps iterate over all of them legitimately).
 #'
 #' @return list with `scope` and `area`.

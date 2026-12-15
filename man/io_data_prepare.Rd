@@ -39,7 +39,7 @@ g_start:g_end does not point at exactly those.}
 to name the artefact in the log when degenerate columns are dropped}
 
 \item{transformation_x}{not applied here: the independent variable is
-transformed upstream, in assoc_predictors_prepare(), into a column of its own.
+transformed upstream, in assoc_predictor_prepare(), into a column of its own.
 Kept so the callers' signature does not change.}
 
 \item{independent_variable_order}{optional order of the levels of an ordinal

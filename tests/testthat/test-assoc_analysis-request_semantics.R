@@ -28,7 +28,7 @@ test_that("every column the documentation names is a column the package accepts"
   documented <- unique(documented[nzchar(documented)])
   expect_gt(length(documented), 0)
 
-  accepted <- colnames(SEMseeker:::assoc_validate_inference_schema(
+  accepted <- colnames(SEMseeker:::assoc_request_schema_validate(
     data.frame(independent_variable = "x", stringsAsFactors = FALSE)))
 
   undocumented_but_accepted <- setdiff(accepted, documented)
@@ -58,7 +58,7 @@ test_that("a retired column is named as retired, not guessed at as a typo", {
   for (col in c("scopes", "depth_analysis")) {
     d <- data.frame(independent_variable = "x", stringsAsFactors = FALSE)
     d[[col]] <- "whatever"
-    err <- expect_error(SEMseeker:::assoc_validate_inference_schema(d))
+    err <- expect_error(SEMseeker:::assoc_request_schema_validate(d))
     expect_match(conditionMessage(err), "no longer exist")
     expect_match(conditionMessage(err), col, fixed = TRUE)
   }
@@ -250,7 +250,7 @@ test_that("no two (region class, aggregation) pairs answer with the same numbers
 test_that("the enrichment input invariant is declared once, not five times", {
   # It used to be two literals written out by hand in every backend, so nothing
   # stated the invariant and nothing enforced it: a sixth backend asking for
-  # ISLAND would have been served, because assoc_results_get() accepts any
+  # ISLAND would have been served, because assoc_result_read() accepts any
   # region class: the cross-study overlaps iterate over all of them.
   want <- SEMseeker:::enrich_input_invariant_get()
   expect_equal(want$scope, "INSTANCE")

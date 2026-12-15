@@ -61,7 +61,7 @@ enrich_WebGestalt_run <- function(study,
           progress_bar(sprintf("Searching for disease using WebGestalt: %s with %s and %s",keys[i,]$COMBINED,enrich_method,type))
         key <- paste(keys[i,]$FIGURE,keys[i,]$MARKER,keys[i,]$AREA,keys[i,]$SUBAREA, sep="_")
 
-        results_inference <- assoc_results_get(
+        results_inference <- assoc_result_read(
           inference_detail =  inference_detail,
           # enrichment happens for genes and nothing else - a pathway is a set
           # of genes. And it needs a p-value PER gene, so a collapsed artefact (one

@@ -233,7 +233,7 @@ test_that("enrich_ctdR_run runs without error on synthetic association results",
   )
 
   # ── association_analysis at scope INSTANCE: enrichment reads SCOPE = INSTANCE
-  #    and AREA = GENE (assoc_results_get()), so the collapsed branch would leave
+  #    and AREA = GENE (assoc_result_read()), so the collapsed branch would leave
   #    it nothing to read ─────────────────────────────────────────────────────
   inference_details <- data.frame(
     independent_variable = "Phenotest",

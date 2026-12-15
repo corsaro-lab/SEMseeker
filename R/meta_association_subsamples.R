@@ -83,7 +83,7 @@ meta_association_subsamples_compare <- function(inference_details,alpha = 0.05, 
     for (i in seq_len(nrow(inference_details)))
     {
       # get the inference detail
-      temp_res <- assoc_results_get(inference_detail = inference_details[i,], marker = MARKER,
+      temp_res <- assoc_result_read(inference_detail = inference_details[i,], marker = MARKER,
         area = AREA, scope = "INSTANCE",
         pvalue_column= pvalue_column,
         adjustment_method = adjustment_method, significance = NULL)
@@ -98,7 +98,7 @@ meta_association_subsamples_compare <- function(inference_details,alpha = 0.05, 
   # replace empty SAMPLES_SQL_CONDITION with "ALL"
   aggregated_results$SAMPLES_SQL_CONDITION[aggregated_results$SAMPLES_SQL_CONDITION == ""] <- "ALL"
 
-  aggregated_results <- assoc_filter_sql(inference_details$association_results_sql_condition, aggregated_results)
+  aggregated_results <- assoc_data_sql_filter(inference_details$association_results_sql_condition, aggregated_results)
 
   core_log_event_write("INFO: ",format(Sys.time(), "%a %b %d %X %Y")," inference files aggregated!")
 
@@ -166,7 +166,7 @@ meta_association_subsamples_compare <- function(inference_details,alpha = 0.05, 
       # for each SAMPLES_SQL_CONDITION in inference_details
       for (i in seq_len(nrow(inference_details)))
       {
-        temp_res <- assoc_results_get(inference_detail = inference_details[i,], marker = MARKER,
+        temp_res <- assoc_result_read(inference_detail = inference_details[i,], marker = MARKER,
           area = AREA, scope = "INSTANCE",
           pvalue_column= pvalue_column,
           adjustment_method = adjustment_method, significance = signif)
@@ -178,7 +178,7 @@ meta_association_subsamples_compare <- function(inference_details,alpha = 0.05, 
 
     # replace empty SAMPLES_SQL_CONDITION with "ALL"
     aggregated_results$SAMPLES_SQL_CONDITION[aggregated_results$SAMPLES_SQL_CONDITION == ""] <- "ALL"
-    aggregated_results <- assoc_filter_sql(inference_details$association_results_sql_condition, aggregated_results)
+    aggregated_results <- assoc_data_sql_filter(inference_details$association_results_sql_condition, aggregated_results)
 
     if(nrow(aggregated_results)==0)
       next

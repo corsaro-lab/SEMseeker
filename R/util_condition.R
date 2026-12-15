@@ -31,7 +31,7 @@ util_condition_folder_get <- function(sql_condition) {
 #' tested only its length, which is 1 for NA: a request without a samples
 #' condition wrote its results under a folder called `NA`, and the extractor
 #' compared NA with "" inside an if(), which stops. The filter itself already
-#' skipped NA (assoc_filter_sql()); this gives every other reader the same
+#' skipped NA (assoc_data_sql_filter()); this gives every other reader the same
 #' answer.
 #'
 #' @param sql_condition the field as read from one request row: may be NULL,

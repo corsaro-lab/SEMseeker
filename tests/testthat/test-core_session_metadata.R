@@ -4,7 +4,7 @@
 ##   core_session_metadata_write()        session_metadata.json provenance
 ##   core_pivot_sidecar_write()           per-pivot _meta.json sidecar
 ##   core_session_metadata_compatibility_check()   cross-session build/tech enforcement
-##   assoc_quantreg_metrics()             pinball loss / QQ metrics, and its charts
+##   assoc_quantreg_metric_compute()             pinball loss / QQ metrics, and its charts
 ##
 
 # ---------------------------------------------------------------------------
@@ -97,15 +97,15 @@ test_that("core_session_metadata_compatibility_check is a no-op for a single ses
 })
 
 # ---------------------------------------------------------------------------
-# assoc_quantreg_metrics
+# assoc_quantreg_metric_compute
 # ---------------------------------------------------------------------------
 
-test_that("assoc_quantreg_metrics computes pinball loss and QQ metrics", {
+test_that("assoc_quantreg_metric_compute computes pinball loss and QQ metrics", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
-  out <- SEMseeker:::assoc_quantreg_metrics(
+  out <- SEMseeker:::assoc_quantreg_metric_compute(
     predicted_values     = c(1, 2, 3),
     expected_values      = c(1, 2, 4),
     tau                  = 0.5,
@@ -123,12 +123,12 @@ test_that("assoc_quantreg_metrics computes pinball loss and QQ metrics", {
   expect_equal(out$below_quantile, 2 / 3)
 })
 
-test_that("assoc_quantreg_metrics with plot = TRUE writes both fitted-model charts", {
+test_that("assoc_quantreg_metric_compute with plot = TRUE writes both fitted-model charts", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
-  out <- SEMseeker:::assoc_quantreg_metrics(
+  out <- SEMseeker:::assoc_quantreg_metric_compute(
     predicted_values     = c(1.1, 2.3, 3.0, 4.5),
     expected_values      = c(1.0, 2.0, 3.0, 4.0),
     tau                  = 0.5,
@@ -151,14 +151,14 @@ test_that("assoc_quantreg_metrics with plot = TRUE writes both fitted-model char
                             "QUANTREG_0_5_X_VS_Y_HISTOGRAM.png"))
 })
 
-test_that("assoc_quantreg_metrics with plot = TRUE and no data warns and draws nothing", {
+test_that("assoc_quantreg_metric_compute with plot = TRUE and no data warns and draws nothing", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   warnings <- character(0)
   withCallingHandlers(
-    SEMseeker:::assoc_quantreg_metrics(
+    SEMseeker:::assoc_quantreg_metric_compute(
       predicted_values     = numeric(0),
       expected_values      = numeric(0),
       tau                  = 0.5,

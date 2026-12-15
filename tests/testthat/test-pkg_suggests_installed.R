@@ -130,8 +130,8 @@ test_that("known-required CI packages are explicitly checked", {
       "Required feature packages NOT installed: ",
       paste(missing, collapse = ", "),
       ". These are needed to exercise:\n",
-      "  Rfast → tests/testthat/test-assoc_glm_model_bulk.R\n",
-      "  limma → tests/testthat/test-assoc_apply_stat_model_batch.R\n",
+      "  Rfast → tests/testthat/test-assoc_glm-bulk.R\n",
+      "  limma → tests/testthat/test-assoc_model_apply-batch.R\n",
       "Add them to both CI workflows install lists."
     ))
   }

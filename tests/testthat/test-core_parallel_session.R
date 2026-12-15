@@ -1,4 +1,4 @@
-# The statistical models are parallelised: assoc_apply_stat_model() runs one
+# The statistical models are parallelised: assoc_model_apply() runs one
 # foreach %dorng% per area, and that is the loop the whole design is built
 # around. Nothing ever asserted that the loop actually runs anywhere but here.
 #
@@ -20,7 +20,7 @@
 # work was distributed. If they all report this process, it was not. No
 # threshold, no stopwatch, nothing to tune.
 #
-# WHY THE BACKEND AND NOT assoc_apply_stat_model() ITSELF.
+# WHY THE BACKEND AND NOT assoc_model_apply() ITSELF.
 # The model loop has no seam through which a body can report which worker ran
 # it, and adding one would mean changing production code to satisfy a test. The
 # backend under test here is the same one that loop uses: core_env_init()

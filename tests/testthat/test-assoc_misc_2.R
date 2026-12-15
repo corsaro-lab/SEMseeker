@@ -2,11 +2,11 @@
 ## Session-based tests for model functions that require an active SEMseeker session.
 ##
 ## Covered:
-##   assoc_quantreg_model          — quantile regression (lqmm), tau in result
-##   assoc_mean_permutation        — CPU permutation test, p-value in result
-##   assoc_test_model_paired       — wilcoxon.paired branch
-##   assoc_predictors_prepare        : no-op pass-through (no scaling, no PCA, no dummies)
-##   assoc_model_polynomial — polynomial lm, degree in result  [requires caret]
+##   assoc_quantreg_fit         : quantile regression (lqmm), tau in result
+##   assoc_permutation_mean_run       : CPU permutation test, p-value in result
+##   assoc_htest_paired_run      : wilcoxon.paired branch
+##   assoc_predictor_prepare        : no-op pass-through (no scaling, no PCA, no dummies)
+##   assoc_polynomial_fit: polynomial lm, degree in result  [requires caret]
 ##
 ## Each test takes its own session folder from sem_test_folder(), to avoid
 ## collisions with other test files.
@@ -28,10 +28,10 @@
 }
 
 # ---------------------------------------------------------------------------
-# assoc_quantreg_model
+# assoc_quantreg_fit
 # ---------------------------------------------------------------------------
 
-test_that("assoc_quantreg_model returns a data.frame with tau column", {
+test_that("assoc_quantreg_fit returns a data.frame with tau column", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -41,7 +41,7 @@ test_that("assoc_quantreg_model returns a data.frame with tau column", {
   f   <- stats::as.formula("y ~ x")
   key <- .make_key2()
 
-  res <- SEMseeker:::assoc_quantreg_model(
+  res <- SEMseeker:::assoc_quantreg_fit(
     family_test           = "quantreg_0.5",
     sig.formula           = f,
     tempDataFrame         = df,
@@ -57,7 +57,7 @@ test_that("assoc_quantreg_model returns a data.frame with tau column", {
   expect_equal(res$tau, 0.5)
 })
 
-test_that("assoc_quantreg_model: tau is preserved correctly for 0.25 quantile", {
+test_that("assoc_quantreg_fit: tau is preserved correctly for 0.25 quantile", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -67,7 +67,7 @@ test_that("assoc_quantreg_model: tau is preserved correctly for 0.25 quantile", 
   f   <- stats::as.formula("y ~ x")
   key <- .make_key2()
 
-  res <- SEMseeker:::assoc_quantreg_model(
+  res <- SEMseeker:::assoc_quantreg_fit(
     family_test           = "quantreg_0.25",
     sig.formula           = f,
     tempDataFrame         = df,
@@ -83,10 +83,10 @@ test_that("assoc_quantreg_model: tau is preserved correctly for 0.25 quantile", 
 })
 
 # ---------------------------------------------------------------------------
-# assoc_mean_permutation
+# assoc_permutation_mean_run
 # ---------------------------------------------------------------------------
 
-test_that("assoc_mean_permutation returns a data.frame with pvalue", {
+test_that("assoc_permutation_mean_run returns a data.frame with pvalue", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -96,7 +96,7 @@ test_that("assoc_mean_permutation returns a data.frame with pvalue", {
   f   <- stats::as.formula("BURDEN ~ GROUP")
   key <- .make_key2()
 
-  res <- SEMseeker:::assoc_mean_permutation(
+  res <- SEMseeker:::assoc_permutation_mean_run(
     family_test           = "mean-permutation_20_20_0.95",
     sig.formula           = f,
     tempDataFrame         = df,
@@ -111,7 +111,7 @@ test_that("assoc_mean_permutation returns a data.frame with pvalue", {
   expect_true(is.numeric(res$pvalue))
 })
 
-test_that("assoc_mean_permutation: well-separated groups give small p-value", {
+test_that("assoc_permutation_mean_run: well-separated groups give small p-value", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -124,7 +124,7 @@ test_that("assoc_mean_permutation: well-separated groups give small p-value", {
   f   <- stats::as.formula("BURDEN ~ GROUP")
   key <- .make_key2()
 
-  res <- SEMseeker:::assoc_mean_permutation(
+  res <- SEMseeker:::assoc_permutation_mean_run(
     family_test           = "mean-permutation_50_50_0.95",
     sig.formula           = f,
     tempDataFrame         = df,
@@ -138,10 +138,10 @@ test_that("assoc_mean_permutation: well-separated groups give small p-value", {
 })
 
 # ---------------------------------------------------------------------------
-# assoc_test_model_paired  (wilcoxon.paired branch)
+# assoc_htest_paired_run  (wilcoxon.paired branch)
 # ---------------------------------------------------------------------------
 
-test_that("assoc_test_model_paired wilcoxon.paired returns data.frame with pvalue", {
+test_that("assoc_htest_paired_run wilcoxon.paired returns data.frame with pvalue", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -155,7 +155,7 @@ test_that("assoc_test_model_paired wilcoxon.paired returns data.frame with pvalu
   key <- .make_key2()
   f   <- stats::as.formula("BURDEN ~ GROUP")
 
-  res <- SEMseeker:::assoc_test_model_paired(
+  res <- SEMseeker:::assoc_htest_paired_run(
     family_test           = "wilcoxon.paired@PATIENT_ID",
     tempDataFrame         = df,
     sig.formula           = f,
@@ -172,7 +172,7 @@ test_that("assoc_test_model_paired wilcoxon.paired returns data.frame with pvalu
   expect_true(is.numeric(res$pvalue))
 })
 
-test_that("assoc_test_model_paired wilcoxon.paired: pre/post shift gives small p-value", {
+test_that("assoc_htest_paired_run wilcoxon.paired: pre/post shift gives small p-value", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -190,7 +190,7 @@ test_that("assoc_test_model_paired wilcoxon.paired: pre/post shift gives small p
   key <- .make_key2()
   f   <- stats::as.formula("BURDEN ~ GROUP")
 
-  res <- SEMseeker:::assoc_test_model_paired(
+  res <- SEMseeker:::assoc_htest_paired_run(
     family_test           = "wilcoxon.paired@PATIENT_ID",
     tempDataFrame         = df,
     sig.formula           = f,
@@ -205,7 +205,7 @@ test_that("assoc_test_model_paired wilcoxon.paired: pre/post shift gives small p
   expect_lt(res$pvalue, 0.01)
 })
 
-test_that("assoc_test_model_paired: >2 group levels returns NA pvalue early", {
+test_that("assoc_htest_paired_run: >2 group levels returns NA pvalue early", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -218,7 +218,7 @@ test_that("assoc_test_model_paired: >2 group levels returns NA pvalue early", {
   key <- .make_key2()
   f   <- stats::as.formula("BURDEN ~ GROUP")
 
-  res <- SEMseeker:::assoc_test_model_paired(
+  res <- SEMseeker:::assoc_htest_paired_run(
     family_test           = "wilcoxon.paired@PATIENT_ID",
     tempDataFrame         = df,
     sig.formula           = f,
@@ -234,10 +234,10 @@ test_that("assoc_test_model_paired: >2 group levels returns NA pvalue early", {
 })
 
 # ---------------------------------------------------------------------------
-# assoc_predictors_prepare  (no-op: no scaling, no PCA, no collinearity, no dummies)
+# assoc_predictor_prepare  (no-op: no scaling, no PCA, no collinearity, no dummies)
 # ---------------------------------------------------------------------------
 
-test_that("assoc_predictors_prepare: no-op returns list with covariates and study_summary", {
+test_that("assoc_predictor_prepare: no-op returns list with covariates and study_summary", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -263,7 +263,7 @@ test_that("assoc_predictors_prepare: no-op returns list with covariates and stud
     samples_sql_condition = NULL
   )
 
-  result <- SEMseeker:::assoc_predictors_prepare(inference_detail, study_summary)
+  result <- SEMseeker:::assoc_predictor_prepare(inference_detail, study_summary)
 
   expect_type(result, "list")
   expect_true("covariates" %in% names(result))
@@ -272,10 +272,10 @@ test_that("assoc_predictors_prepare: no-op returns list with covariates and stud
 })
 
 # ---------------------------------------------------------------------------
-# assoc_model_polynomial  [requires caret]
+# assoc_polynomial_fit  [requires caret]
 # ---------------------------------------------------------------------------
 
-test_that("assoc_model_polynomial: degree-2 no-covariate returns PL_DEGREE", {
+test_that("assoc_polynomial_fit: degree-2 no-covariate returns PL_DEGREE", {
   skip_if_not_installed("caret")
 
   tf <- sem_test_folder()
@@ -287,7 +287,7 @@ test_that("assoc_model_polynomial: degree-2 no-covariate returns PL_DEGREE", {
   f   <- stats::as.formula("y ~ x")
   key <- .make_key2()
 
-  res <- SEMseeker:::assoc_model_polynomial(
+  res <- SEMseeker:::assoc_polynomial_fit(
     family_test           = "polynomial_2_0.8",
     tempDataFrame         = df,
     sig.formula           = f,
@@ -302,7 +302,7 @@ test_that("assoc_model_polynomial: degree-2 no-covariate returns PL_DEGREE", {
   expect_equal(res$PL_PERC,   0.8)
 })
 
-test_that("assoc_model_polynomial: with covariate exercises assoc_polynomial_formula_build", {
+test_that("assoc_polynomial_fit: with covariate exercises assoc_polynomial_formula_build", {
   skip_if_not_installed("caret")
 
   tf <- sem_test_folder()
@@ -319,7 +319,7 @@ test_that("assoc_model_polynomial: with covariate exercises assoc_polynomial_for
   f   <- stats::as.formula("y ~ x + cov")
   key <- .make_key2()
 
-  res <- SEMseeker:::assoc_model_polynomial(
+  res <- SEMseeker:::assoc_polynomial_fit(
     family_test           = "polynomial_2_0.8",
     tempDataFrame         = df,
     sig.formula           = f,
@@ -340,7 +340,7 @@ test_that("assoc_model_polynomial: with covariate exercises assoc_polynomial_for
   expect_false(any(grepl("^I_X_[0-9]+_COV", colnames(res))))
 })
 
-test_that("assoc_model_polynomial: the three columns of a term agree on the term's name", {
+test_that("assoc_polynomial_fit: the three columns of a term agree on the term's name", {
   skip_if_not_installed("caret")
 
   tf <- sem_test_folder()
@@ -351,7 +351,7 @@ test_that("assoc_model_polynomial: the three columns of a term agree on the term
   n  <- 60
   df <- data.frame(y = seq_len(n) + stats::rnorm(n), STAGE = rep(1:6, each = 10))
 
-  res <- SEMseeker:::assoc_model_polynomial(
+  res <- SEMseeker:::assoc_polynomial_fit(
     family_test           = "polynomial_2_1",
     tempDataFrame         = df,
     sig.formula           = stats::as.formula("y ~ STAGE"),
@@ -378,7 +378,7 @@ test_that("assoc_model_polynomial: the three columns of a term agree on the term
   expect_true(all(res[["I_STAGE_1_STD_ERROR"]] > 0))
 })
 
-test_that("assoc_model_polynomial: without covariates the fit is unchanged", {
+test_that("assoc_polynomial_fit: without covariates the fit is unchanged", {
   # The one branch now serves both cases, and the branch it replaced wrote its
   # own model with stats::poly(..., raw = TRUE). A raw poly IS the monomials, so
   # the design matrix is the same one and the fit must be identical - not close.

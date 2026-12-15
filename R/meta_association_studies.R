@@ -165,7 +165,7 @@ meta_association_studies_compare <- function(inference_detail, studies,alpha = 0
       # get the inference details for the study
       result_folder_study <- studies[s,"RESULT_FOLDER"]
       ssEnv <- core_env_init( result_folder =  result_folder_study, start_fresh = FALSE,alpha=alpha, ...)
-      temp_res <- assoc_results_get(inference_detail = inference_detail, marker = MARKER,
+      temp_res <- assoc_result_read(inference_detail = inference_detail, marker = MARKER,
         area = AREA, scope = "INSTANCE",
         pvalue_column= pvalue_column,
         adjustment_method = adjustment_method, significance = NULL)
@@ -256,7 +256,7 @@ meta_association_studies_compare <- function(inference_detail, studies,alpha = 0
         # get the inference details for the study
         result_folder_study <- studies[s,"RESULT_FOLDER"]
         ssEnv <- core_env_init( result_folder =  result_folder_study, start_fresh = FALSE,alpha=alpha, ...)
-        temp_res <- assoc_results_get(inference_detail = inference_detail, marker = MARKER,
+        temp_res <- assoc_result_read(inference_detail = inference_detail, marker = MARKER,
           area = AREA, scope = "INSTANCE",
           pvalue_column= pvalue_column,
           adjustment_method = adjustment_method, significance = signif)

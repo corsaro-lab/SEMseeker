@@ -8,32 +8,32 @@
 ## deterministic.
 ##
 ## Covered:
-##   .assoc_volcano_pick_estimate_col()  choose the estimate column to plot
+##   .assoc_volcano_estimate_column_pick()  choose the estimate column to plot
 ##   .plot_box_pvalue_label_format()     format a group-comparison p-value label
 
 # ---------------------------------------------------------------------------
-# .assoc_volcano_pick_estimate_col
+# .assoc_volcano_estimate_column_pick
 # ---------------------------------------------------------------------------
 
-test_that(".assoc_volcano_pick_estimate_col returns NULL when there is no usable estimate", {
-  expect_null(SEMseeker:::.assoc_volcano_pick_estimate_col(data.frame(X = 1, Y = 2)))
+test_that(".assoc_volcano_estimate_column_pick returns NULL when there is no usable estimate", {
+  expect_null(SEMseeker:::.assoc_volcano_estimate_column_pick(data.frame(X = 1, Y = 2)))
   # intercept estimates are excluded
-  expect_null(SEMseeker:::.assoc_volcano_pick_estimate_col(
+  expect_null(SEMseeker:::.assoc_volcano_estimate_column_pick(
     data.frame(INTERCEPT_ESTIMATE = 1)))
 })
 
-test_that(".assoc_volcano_pick_estimate_col falls back to the first estimate w/o PVALUE", {
+test_that(".assoc_volcano_estimate_column_pick falls back to the first estimate w/o PVALUE", {
   expect_equal(
-    SEMseeker:::.assoc_volcano_pick_estimate_col(data.frame(AGE_ESTIMATE = 0.5)),
+    SEMseeker:::.assoc_volcano_estimate_column_pick(data.frame(AGE_ESTIMATE = 0.5)),
     "AGE_ESTIMATE")
 })
 
-test_that(".assoc_volcano_pick_estimate_col matches the estimate whose PVALUE equals PVALUE", {
+test_that(".assoc_volcano_estimate_column_pick matches the estimate whose PVALUE equals PVALUE", {
   df <- data.frame(
     AGE_ESTIMATE = 0.5, AGE_PVALUE = 0.01,
     BMI_ESTIMATE = 0.2, BMI_PVALUE = 0.40,
     PVALUE       = 0.01)
-  expect_equal(SEMseeker:::.assoc_volcano_pick_estimate_col(df), "AGE_ESTIMATE")
+  expect_equal(SEMseeker:::.assoc_volcano_estimate_column_pick(df), "AGE_ESTIMATE")
 })
 
 # ---------------------------------------------------------------------------
@@ -60,7 +60,7 @@ test_that(".plot_box_pvalue_label_format returns NA for an unsupported family", 
 })
 
 # ---------------------------------------------------------------------------
-# .assoc_volcano_marker_from_name
+# .assoc_volcano_marker_parse
 #
 # The volcano chart finds which markers to draw by reading the inference file
 # names, and it read the part before "_DEPTH_" to do it. The names carried that
@@ -71,8 +71,8 @@ test_that(".plot_box_pvalue_label_format returns NA for an unsupported family", 
 # that looks like an empty result.
 # ---------------------------------------------------------------------------
 
-test_that(".assoc_volcano_marker_from_name reads the marker off the leading token", {
-  f <- SEMseeker:::.assoc_volcano_marker_from_name
+test_that(".assoc_volcano_marker_parse reads the marker off the leading token", {
+  f <- SEMseeker:::.assoc_volcano_marker_parse
 
   # The shape io_file_name_inference_compose() writes: marker, independent variable,
   # transformation, family.

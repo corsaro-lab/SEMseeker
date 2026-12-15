@@ -16,7 +16,7 @@ io_area_is_single_position <- function(area) {
 #' `PROBE` and `POSITION` are two names for the same bottom of the
 #' lattice, and each technology has exactly one that means anything: Illumina
 #' reports probe ids (`cg00000029`), long reads have no probe concept and are
-#' keyed by coordinate. `assoc_run_marker()` already skips the other one, the
+#' keyed by coordinate. `assoc_marker_run()` already skips the other one, the
 #' symmetric tech-aware guard, so the two never both reach a result.
 #'
 #' At `SCOPE = SAMPLE` that guard is not enough on its own. The registry always

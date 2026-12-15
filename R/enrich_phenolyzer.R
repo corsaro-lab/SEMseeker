@@ -60,7 +60,7 @@ enrich_phenolyzer_run <- function(study,
     if(file.exists(phenotype_report_path))
       next
 
-    results_inference <- assoc_results_get(
+    results_inference <- assoc_result_read(
       inference_detail =  inference_detail,
       marker = keys[i,"MARKER"],
       # neither coordinate was declared here, so this read took the

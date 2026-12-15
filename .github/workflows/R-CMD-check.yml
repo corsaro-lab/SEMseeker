@@ -155,7 +155,7 @@ jobs:
           #
           #   IlluminaHumanMethylation*anno  array tech detection
           #   limma                          lmFit+eBayes batch path
-          #                                  (test-assoc_apply_stat_model_batch.R)
+          #                                  (test-assoc_model_apply-batch.R)
           #   AnnotationHub                  test-anno_area_granges.R
           #   TxDb.Hsapiens.UCSC.hg19.knownGene
           #                                  test-anno_concordance.R,
@@ -217,7 +217,7 @@ jobs:
               #          ways and nothing would join. test-anno_area_granges.R
               "org.Hs.eg.db",
               # qvalue   test-io_misc_2.R: the `q` estimator of
-              #          .assoc_adjust_vector(). Without it the test skips, and
+              #          .assoc_pvalue_adjust_vector(). Without it the test skips, and
               #          test-pkg_suggests_installed.R fails on purpose: a silent
               #          skip hides a coverage gap instead of reporting one.
               "qvalue",
@@ -238,8 +238,8 @@ jobs:
           # dependencies = "Suggests") because the full Suggests set pulls
           # in heavy chains (pathfindR → ggkegg, etc.) that are not
           # needed for R CMD check and that have repeatedly broken CI.
-          #   Rfast     test-assoc_glm_model_bulk.R (binomial_bulk)
-          #   mockery   test-assoc_model_limma.R (mocked bindings)
+          #   Rfast     test-assoc_glm-bulk.R (binomial_bulk)
+          #   mockery   test-assoc_limma.R (mocked bindings)
           #   ggpubr    test-plot_box.R (box plot rendering)
           #   circlize  test-enrich_circos.R (the circos drawing itself).
           #             test-coverage.yml already listed it; this file did not,
