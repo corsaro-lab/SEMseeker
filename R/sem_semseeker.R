@@ -5,7 +5,7 @@
 #' Illumina probe-indexed matrices, or already-loaded data frames - normalises
 #' them to the internal format, fixes the assembly of the run (see
 #' \code{genome_build}),
-#' and delegates to the core pipeline \code{\link{sem_core}}. Input
+#' and delegates to the core pipeline \code{\link{sem_pipeline_run}}. Input
 #' values are passed through unchanged: if you need to convert M-values to
 #' beta, call \code{\link{sem_mvalue_to_beta}} explicitly before \code{semseeker()}.
 #'
@@ -69,7 +69,7 @@
 #'   when fewer than two reference values are left to compute the quartiles,
 #'   and, for \code{"leave_one_out"}, with \code{bulk_population = FALSE}. A
 #'   result folder keeps the mode of its first run.
-#' @param ... Additional arguments forwarded to \code{\link{sem_core}}
+#' @param ... Additional arguments forwarded to \code{\link{sem_pipeline_run}}
 #'   and \code{core_env_init()} (e.g. \code{parallel_strategy}, \code{alpha},
 #'   \code{LESIONS_BP}, \code{marker}, \code{areas}). \code{LESIONS_BP}
 #'   (default 2000) is the maximum bp distance between two probes for them to
@@ -133,7 +133,7 @@ semseeker <- function(input,
 
   # ---- Step 0: the assembly of the run, refused before any folder exists --
   genome_build <- .sem_genome_build_resolve(input, input_type, tech, genome_build, result_folder)
-  .sem_regions_check(list(...)[["areas"]], list(...)[["subareas"]], genome_build)
+  .sem_region_check(list(...)[["areas"]], list(...)[["subareas"]], genome_build)
   # The roles of the samples, checked before anything exists as well, so that
   # a refused sheet writes nothing.
   reference_mode <- sem_reference_mode_resolve(sample_sheet, reference_mode, list(...)[["bulk_population"]])
@@ -159,10 +159,10 @@ semseeker <- function(input,
   # ---- Step 3: normalise input to SEMseeker signal_data ----------------
   # Values are passed through unchanged. The beta-vs-M-value flag is
   # detected and stored downstream by core_meth_tech_get() (ssEnv$beta).
-  signal_data <- .sem_dispatch_one(input, input_type)
+  signal_data <- .sem_input_dispatch(input, input_type)
 
   # ---- Step 4: delegate to core pipeline -------------------------------
-  sem_core(
+  sem_pipeline_run(
     sample_sheet  = sample_sheet,
     signal_data   = signal_data,
     result_folder = result_folder
@@ -172,11 +172,11 @@ semseeker <- function(input,
 # --- Internal helpers --------------------------------------------------------
 
 #' @keywords internal
-.sem_dispatch_one <- function(input, input_type) {
+.sem_input_dispatch <- function(input, input_type) {
 
   # Auto-detect when requested
   if (identical(input_type, "auto")) {
-    input_type <- .sem_detect_input_type(input)
+    input_type <- .sem_input_type_detect(input)
   }
 
   signal_data <- switch(
@@ -184,7 +184,7 @@ semseeker <- function(input,
     bedmethyl = io_bedmethyl_read(input),
     coord_df  = io_signal_input_normalize(input),
     matrix    = input,
-    stop(".sem_dispatch_one(): unknown input_type '", input_type, "'.")
+    stop(".sem_input_dispatch(): unknown input_type '", input_type, "'.")
   )
 
   # coord_df path: io_signal_input_normalize() returns probe-ID-indexed df already
@@ -197,22 +197,22 @@ semseeker <- function(input,
 }
 
 #' @keywords internal
-.sem_detect_input_type <- function(input) {
+.sem_input_type_detect <- function(input) {
   # List of inputs → apply per element; dispatcher delegates one-by-one
-  # (sem_core itself iterates lists, so we just need each element
+  # (sem_pipeline_run itself iterates lists, so we just need each element
   # normalised before being wrapped again.)
   if (is.character(input)) {
     exts <- tolower(tools::file_ext(input))
     if (all(exts %in% c("bed", "tsv", "bedmethyl", "gz")))
       return("bedmethyl")
-    stop(".sem_detect_input_type(): character input with unsupported extensions: ",
+    stop(".sem_input_type_detect(): character input with unsupported extensions: ",
          paste(unique(exts), collapse = ", "))
   }
   if (is.data.frame(input) && io_coord_is_format(input))
     return("coord_df")
   if (is.matrix(input) || is.data.frame(input))
     return("matrix")
-  stop(".sem_detect_input_type(): cannot infer input_type for object of class '",
+  stop(".sem_input_type_detect(): cannot infer input_type for object of class '",
        class(input)[1L], "'. Pass input_type explicitly.")
 }
 
@@ -244,7 +244,7 @@ semseeker <- function(input,
          paste(genome_build, collapse = "', '"), "'.", call. = FALSE)
 
   sources <- if (is.list(input) && !is.data.frame(input)) input else list(input)
-  source_kinds <- vapply(sources, .sem_source_kind, character(1), input_type = input_type, tech = tech)
+  source_kinds <- vapply(sources, .sem_input_source_kind_get, character(1), input_type = input_type, tech = tech)
 
   if (any(source_kinds == "coordinates") && is.null(genome_build))
     stop("genome_build is required for coordinate input (bedmethyl, WGBS, long reads): declare the assembly ",
@@ -304,7 +304,7 @@ semseeker <- function(input,
 #' @return Invisibly \code{NULL}; stops naming the unknown values and the
 #'   values allowed.
 #' @keywords internal
-.sem_regions_check <- function(areas, subareas, genome_build = NULL) {
+.sem_region_check <- function(areas, subareas, genome_build = NULL) {
   unavailable_areas <- intersect(areas, anno_area_unavailable_list(genome_build))
   if (length(unavailable_areas) > 0L)
     stop("areas: ", paste0("'", unavailable_areas, "'", collapse = ", "), " cannot be built on ", genome_build,
@@ -331,10 +331,10 @@ semseeker <- function(input,
 #' @param tech as in \code{.sem_genome_build_resolve()}.
 #' @return \code{"illumina"} or \code{"coordinates"}.
 #' @keywords internal
-.sem_source_kind <- function(one_input, input_type, tech) {
+.sem_input_source_kind_get <- function(one_input, input_type, tech) {
   if (!is.null(tech) && nzchar(tech))
     return(if (tech %in% names(.ANNO_PKGS)) "illumina" else "coordinates")
-  source_type <- if (identical(input_type, "auto")) .sem_detect_input_type(one_input) else input_type
+  source_type <- if (identical(input_type, "auto")) .sem_input_type_detect(one_input) else input_type
   if (!identical(source_type, "matrix"))
     return("coordinates")
   # a matrix keyed by CHR_START is coordinate data, as core_meth_tech_get() reads it

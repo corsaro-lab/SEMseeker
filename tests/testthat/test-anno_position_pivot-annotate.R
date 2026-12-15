@@ -13,32 +13,32 @@ test_that("annotations", {
 
   if (!exists("signal_thresholds"))
   {
-    signal_data <- SEMseeker:::sem_inpute_missing_values(signal_data)
-    signal_thresholds <<- SEMseeker:::sem_signal_range_values(signal_data, batch_id)
+    signal_data <- SEMseeker:::sem_missing_value_impute(signal_data)
+    signal_thresholds <<- SEMseeker:::sem_threshold_range_get(signal_data, batch_id)
   }
   probe_features <<- probe_features[probe_features$PROBE %in% rownames(signal_data), ]
 
   keys <- ssEnv$keys_markers_figures_default
-  sp <- SEMseeker:::sem_analyze_population(signal_data=signal_data,
+  sp <- SEMseeker:::sem_population_analyze(signal_data=signal_data,
     signal_thresholds = signal_thresholds,
     sample_sheet = mySampleSheet[mySampleSheet$Sample_Group == "Case",],
     probe_features = probe_features
   )
   SEMseeker:::anno_position_pivot_create(mySampleSheet[mySampleSheet$Sample_Group == "Case",],keys)
 
-  sp <- SEMseeker:::sem_analyze_population(signal_data=signal_data,
+  sp <- SEMseeker:::sem_population_analyze(signal_data=signal_data,
     signal_thresholds = signal_thresholds,
     sample_sheet = mySampleSheet[mySampleSheet$Sample_Group == "Control",],
     probe_features = probe_features
   )
   SEMseeker:::anno_position_pivot_create(mySampleSheet[mySampleSheet$Sample_Group == "Control",],keys)
 
-  # sem_deltaX_get needs sample sheet CSV (normally written by sem_analyze_batch)
+  # sem_deltax_get needs sample sheet CSV (normally written by sem_batch_analyze)
   ssEnv2 <- SEMseeker:::core_env_get()
   sample_sheet_csv <- SEMseeker:::io_file_path_build(ssEnv2$result_folderData, "1_sample_sheet_original", "csv", FALSE)
   utils::write.csv2(mySampleSheet, file=sample_sheet_csv)
 
-  SEMseeker:::sem_deltaX_get()
+  SEMseeker:::sem_deltax_get()
 
   SEMseeker:::anno_position_pivot_annotate()
 

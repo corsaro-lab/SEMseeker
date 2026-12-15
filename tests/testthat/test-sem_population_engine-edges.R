@@ -1,7 +1,7 @@
 # Edge cases of the population markers computed in the data engine: a missing
 # signal, a constant reference, and values that fall exactly on a bin edge.
 # The expected values are worked out by hand from the formulas in the header
-# of sem_analyze_population_bulk() and sem_deltaX_get(), not by running them.
+# of sem_population_bulk_analyze() and sem_deltax_get(), not by running them.
 
 #' Open a session in a fresh folder for one test.
 #'
@@ -41,7 +41,7 @@ test_that("a missing signal stays missing in DELTAS, MUTATIONS and DELTAR", {
                            signal_inferior_thresholds = c(0.2, 0.2, 0.5),
                            stringsAsFactors = FALSE)
 
-  # LESIONS is out of scope here, and sem_lesions_get_bulk() stops on a
+  # LESIONS is out of scope here, and sem_lesion_bulk_get() stops on a
   # missing MUTATIONS value (the pipeline imputes the signal before this
   # step): existing LESIONS pivots make the function skip it.
   for (figure in c("HYPER", "HYPO")) {
@@ -50,7 +50,7 @@ test_that("a missing signal stays missing in DELTAS, MUTATIONS and DELTAR", {
     nanoparquet::write_parquet(signal_pivot[, c("CHR", "START", "END")], lesions_path)
   }
 
-  SEMseeker:::sem_analyze_population_bulk(signal_data = NULL, sample_sheet = NULL,
+  SEMseeker:::sem_population_bulk_analyze(signal_data = NULL, sample_sheet = NULL,
                                           signal_thresholds = thresholds, probe_features = NULL)
 
   # DELTAS_HYPER = max(S1 - high, 0): 0.1, NA, 0
@@ -81,7 +81,7 @@ test_that("DELTAP bins are closed on the right and leave zero and missing values
     nanoparquet::write_parquet(deltas, deltas_path)
   }
 
-  SEMseeker:::sem_deltaX_get(markers = "DELTAP")
+  SEMseeker:::sem_deltax_get(markers = "DELTAP")
 
   # 1 and 2 (on the edge) fall in the first bin, 3 (on the edge) in the
   # second, 5 in the last; 0 and NA give no label

@@ -5,7 +5,7 @@
 #   Illumina input: rownames = probe IDs (e.g. "cg00000029")
 #   WGBS/LONGREAD:  columns CHR, START, [END,] sample1, sample2, ...
 #
-#   io_signal_input_normalize() is called transparently inside sem_analyze_batch()
+#   io_signal_input_normalize() is called transparently inside sem_batch_analyze()
 #   before core_meth_tech_get(). If the input has CHR/START columns, it converts
 #   the data frame to a probe-ID-indexed matrix using a synthetic probe ID:
 #
@@ -119,7 +119,7 @@ io_coord_probe_id_parse <- function(probe_ids) {
 
 #' Build a minimal probe_features data frame from synthetic probe IDs.
 #'
-#' Used inside \code{sem_analyze_batch()} for WGBS/LONGREAD data in place of the
+#' Used inside \code{sem_batch_analyze()} for WGBS/LONGREAD data in place of the
 #' Bioconductor-annotation-based \code{anno_probe_features_get("PROBE")} call.
 #'
 #' @param probe_ids Character vector of synthetic probe IDs.

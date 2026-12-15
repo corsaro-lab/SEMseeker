@@ -4,13 +4,13 @@
 #' it is converted to the probe-ID-indexed format expected by SEMseeker.
 #' Illumina matrices (rownames = probe IDs) are returned unchanged.
 #'
-#' Called inside \code{sem_analyze_batch()} before \code{core_meth_tech_get()}.
+#' Called inside \code{sem_batch_analyze()} before \code{core_meth_tech_get()}.
 #'
 #' @param signal_data A data frame (probe-indexed or coordinate-based).
 #' @return A data frame with rownames = probe IDs (real or synthetic).
 io_signal_input_normalize <- function(signal_data) {
   if (io_coord_is_format(signal_data)) {
-    # Logging is done by the caller (sem_analyze_batch) which has an active session.
+    # Logging is done by the caller (sem_batch_analyze) which has an active session.
     signal_data <- io_coord_semseeker_convert(signal_data)
   }
   signal_data
@@ -81,9 +81,9 @@ io_signal_save <- function(signal_data, sample_sheet, batch_id,
 {
   ssEnv <- core_env_get()
   # Resolve probe_features in priority order: explicit arg > attribute
-  # attached by sem_prepare_batch_signal() > legacy anno_probe_features_get() refetch.
-  # In the normal pipeline sem_analyze_batch() routes signal_data through
-  # sem_prepare_batch_signal() so attr(., "probe_features") is set and the
+  # attached by sem_batch_signal_prepare() > legacy anno_probe_features_get() refetch.
+  # In the normal pipeline sem_batch_analyze() routes signal_data through
+  # sem_batch_signal_prepare() so attr(., "probe_features") is set and the
   # third branch is never taken.
   if (is.null(probe_features))
     probe_features <- attr(signal_data, "probe_features")

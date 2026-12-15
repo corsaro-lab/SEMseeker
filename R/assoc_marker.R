@@ -5,7 +5,7 @@
 #' corresponding pivot parquet, chunks it (6e6 cells / ncol), transposes
 #' and merges with sample_names, then applies the stat model per chunk.
 #'
-#' @param prep list returned by sem_prepare_study_for_analysis().
+#' @param prep list returned by sem_study_analysis_prepare().
 #' @param marker character. The marker name (e.g. "MUTATIONS").
 #' @param family_test character.
 #' @param fileNameResults character. Path of the output CSV.
@@ -420,7 +420,7 @@ assoc_marker_run <- function(prep, marker, family_test, fileNameResults,
 #' The collapsed branch therefore rewrites the single-position class to the
 #' technology's own ([io_area_single_position_get()]) and deduplicates.
 #'
-#' @param prep list from sem_prepare_study_for_analysis().
+#' @param prep list from sem_study_analysis_prepare().
 #' @param marker the marker being tested.
 #' @param ssEnv session environment.
 #' @param family_test unused here since scope pilots a single branch: `SCOPE = SAMPLE` with a

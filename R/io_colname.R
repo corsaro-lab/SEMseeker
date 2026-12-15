@@ -126,13 +126,13 @@ io_colname_stat_compose <- function(scope, stat) {
 #'
 #' **The rule stated here is no longer the only place the string is built.**
 #' The region classes of a run now come from the registry
-#' `ssEnv$keys_areas_subareas`, and `.sem_regions_resolve()` takes the scope
+#' `ssEnv$keys_areas_subareas`, and `.sem_study_summary_region_resolve()` takes the scope
 #' string from its `COMBINED` column rather than calling this function, which is
 #' left with no caller in `R/` (the tests still exercise it). On a region class
 #' the two agree, because `combine_not_empty()` in [util_keys_create()] joins
 #' `AREA` and `SUBAREA` by the same rule and cleans the result the same way; the
 #' `SAMPLE` case they do *not* share - `COMBINED` gives `""` for an empty pair
-#' and `.sem_regions_resolve()` intercepts `"SAMPLE"` before it reaches the
+#' and `.sem_study_summary_region_resolve()` intercepts `"SAMPLE"` before it reaches the
 #' registry. So the agreement holds by construction, not by contract, which is
 #' the arrangement this helper was written to prevent. Still to be cleaned up.
 #'

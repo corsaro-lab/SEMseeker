@@ -38,8 +38,8 @@ test_that("mouse gene ids map to mouse symbols", {
 # ---------------------------------------------------------------------------
 
 test_that("ISLAND on mm10 is refused, and ALL leaves it out", {
-  expect_error(SEMseeker:::.sem_regions_check(c("GENE", "ISLAND"), NULL, "mm10"), "cannot be built on mm10")
-  expect_silent(SEMseeker:::.sem_regions_check(c("GENE", "ISLAND"), NULL, "hg38"))
+  expect_error(SEMseeker:::.sem_region_check(c("GENE", "ISLAND"), NULL, "mm10"), "cannot be built on mm10")
+  expect_silent(SEMseeker:::.sem_region_check(c("GENE", "ISLAND"), NULL, "hg38"))
 
   result_folder <- sem_test_folder()
   on.exit({ SEMseeker:::core_env_close(); unlink(result_folder, recursive = TRUE) }, add = TRUE)

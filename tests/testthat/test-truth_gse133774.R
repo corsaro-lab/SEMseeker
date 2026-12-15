@@ -44,7 +44,7 @@ test_that("GSE133774: the affected siblings are found and the father is not", {
   beta <- beta[intersect(rownames(beta), features$PROBE), ]
 
   reference <- beta[, paste0("CTRL0", 1:6)]
-  th <- SEMseeker:::sem_signal_range_values(reference, "gse133774_truth",
+  th <- SEMseeker:::sem_threshold_range_get(reference, "gse133774_truth",
                                             features[features$PROBE %in% rownames(beta), ])
   # The thresholds are indexed by position, the beta matrix by probe id: the
   # fixture's own coordinates link the two.

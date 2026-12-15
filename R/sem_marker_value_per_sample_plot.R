@@ -73,7 +73,7 @@ sem_marker_value_per_sample_plot <- function(marker, figure, probe,
                                             overwrite = FALSE,
                                             result_folder = NULL) {
 
-  .sem_position_ids_check(probe, "probe")
+  .sem_marker_value_position_id_check(probe, "probe")
   if (core_result_folder_open(result_folder))
     on.exit(core_env_close(), add = TRUE)
   ssEnv <- core_env_get()
@@ -91,7 +91,7 @@ sem_marker_value_per_sample_plot <- function(marker, figure, probe,
     return(invisible(filename))
   }
 
-  values <- .sem_probe_row_get(marker, figure, probe, samples_selection)
+  values <- .sem_plot_probe_row_get(marker, figure, probe, samples_selection)
   if (is.null(values)) {
     core_log_event_write("WARNING: ", format(Sys.time(), "%a %b %d %X %Y"),
               " no ", marker, "/", figure, " values at probe ", probe,
@@ -99,8 +99,8 @@ sem_marker_value_per_sample_plot <- function(marker, figure, probe,
     return(invisible(NULL))
   }
 
-  hyper <- .sem_probe_row_get(marker, "HYPER", probe, values$SAMPLE)
-  hypo  <- .sem_probe_row_get(marker, "HYPO",  probe, values$SAMPLE)
+  hyper <- .sem_plot_probe_row_get(marker, "HYPER", probe, values$SAMPLE)
+  hypo  <- .sem_plot_probe_row_get(marker, "HYPO",  probe, values$SAMPLE)
 
   class_of_sample <- rep("Non-outlier", nrow(values))
   if (!is.null(hyper))
@@ -112,7 +112,7 @@ sem_marker_value_per_sample_plot <- function(marker, figure, probe,
     sample_sheet$Sample_ID[sample_sheet$Sample_Group == "Reference"])
   class_of_sample[values$SAMPLE %in% references] <- "Reference"
 
-  palette <- .sem_outlier_palette(ssEnv)
+  palette <- .sem_marker_value_outlier_palette(ssEnv)
   drawn_value <- ifelse(class_of_sample %in% c("Hyper", "Hypo"),
                         values$VALUE, 0)
 
@@ -132,14 +132,14 @@ sem_marker_value_per_sample_plot <- function(marker, figure, probe,
 }
 
 # One probe's row of one pivot, as SAMPLE / VALUE, or NULL when the pivot or the
-# probe is not there. The transpose of .sem_probe_column_get(): same read, the
+# probe is not there. The transpose of .sem_marker_value_probe_column_get(): same read, the
 # other axis.
 # Refuse probe names that are not positions, before anything is read. The PROBE
 # pivots are keyed by CHR_START whatever the technology, so a manufacturer's
 # probe id would match no row and the chart would come back empty without a
 # word. position_ids: the values given; argument_name: the argument they came
 # in, for the message. Returns NULL invisibly, or stops.
-.sem_position_ids_check <- function(position_ids, argument_name) {
+.sem_marker_value_position_id_check <- function(position_ids, argument_name) {
   if (is.null(position_ids))
     return(invisible(NULL))
   not_positions <- position_ids[!grepl("^[^_]+_[0-9]+$", as.character(position_ids))]
@@ -150,7 +150,7 @@ sem_marker_value_per_sample_plot <- function(marker, figure, probe,
   invisible(NULL)
 }
 
-.sem_probe_row_get <- function(marker, figure, probe,
+.sem_plot_probe_row_get <- function(marker, figure, probe,
                                samples_selection = NULL) {
 
   pivot_lazy <- io_pivot_read(marker, figure, area = "PROBE", subarea = "WHOLE")

@@ -64,13 +64,13 @@ test_that("the row is read across samples, which is the other axis", {
           add = TRUE)
   .write_cohort()
 
-  row <- SEMseeker:::.sem_probe_row_get("DELTAS", "BOTH", "1_1001")
+  row <- SEMseeker:::.sem_plot_probe_row_get("DELTAS", "BOTH", "1_1001")
   expect_setequal(row$SAMPLE, c("CASE_1", "CASE_2", "REF_1"))
   expect_equal(row$VALUE[row$SAMPLE == "CASE_2"], 9)
   expect_equal(row$VALUE[row$SAMPLE == "REF_1"], 0)
 
   # a probe that is not in the pivot is nothing to draw.
-  expect_null(SEMseeker:::.sem_probe_row_get("DELTAS", "BOTH", "1_9999"))
+  expect_null(SEMseeker:::.sem_plot_probe_row_get("DELTAS", "BOTH", "1_9999"))
   expect_null(SEMseeker::sem_marker_value_per_sample_plot(
     "DELTAS", "BOTH", "1_9999", .cohort_sheet()))
 })
@@ -82,10 +82,10 @@ test_that("samples_selection keeps only the samples it names", {
           add = TRUE)
   .write_cohort()
 
-  kept <- SEMseeker:::.sem_probe_row_get("DELTAS", "BOTH", "1_1001",
+  kept <- SEMseeker:::.sem_plot_probe_row_get("DELTAS", "BOTH", "1_1001",
                                         samples_selection = c("CASE_1", "REF_1"))
   expect_setequal(kept$SAMPLE, c("CASE_1", "REF_1"))
-  expect_null(SEMseeker:::.sem_probe_row_get("DELTAS", "BOTH", "1_1001",
+  expect_null(SEMseeker:::.sem_plot_probe_row_get("DELTAS", "BOTH", "1_1001",
                                             samples_selection = "NOBODY"))
 })
 
@@ -106,7 +106,7 @@ test_that("a reference sample is a class and is not removed", {
   # and it is still drawn as a reference.
   .write_probe_pivot_s("HYPER", c("1_1001", "1_1002"),
                        CASE_1 = c(5, 0), CASE_2 = c(0, 1), REF_1 = c(3, 0))
-  row <- SEMseeker:::.sem_probe_row_get("DELTAS", "HYPER", "1_1001")
+  row <- SEMseeker:::.sem_plot_probe_row_get("DELTAS", "HYPER", "1_1001")
   expect_equal(row$VALUE[row$SAMPLE == "REF_1"], 3)
   redrawn <- SEMseeker::sem_marker_value_per_sample_plot(
     "DELTAS", "BOTH", "1_1001", .cohort_sheet(), overwrite = TRUE)

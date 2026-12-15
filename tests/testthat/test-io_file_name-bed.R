@@ -10,7 +10,7 @@
 # was tested end to end by test-6 and test-7, was false: nothing in the package
 # called it, so no pipeline reached it, and it could not have drawn anything if one
 # had. It is now sem_marker_value_per_area_plot(), with its own tests.
-# The tests here focus on the low-level I/O helper used by sem_analyze_single_sample().
+# The tests here focus on the low-level I/O helper used by sem_sample_analyze().
 
 # ---------------------------------------------------------------------------
 # Helper: build a minimal BED-like data.frame

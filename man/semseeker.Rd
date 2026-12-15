@@ -71,7 +71,7 @@ when fewer than two reference values are left to compute the quartiles,
 and, for \code{"leave_one_out"}, with \code{bulk_population = FALSE}. A
 result folder keeps the mode of its first run.}
 
-\item{...}{Additional arguments forwarded to \code{\link{sem_core}}
+\item{...}{Additional arguments forwarded to \code{\link{sem_pipeline_run}}
 and \code{core_env_init()} (e.g. \code{parallel_strategy}, \code{alpha},
 \code{LESIONS_BP}, \code{marker}, \code{areas}). \code{LESIONS_BP}
 (default 2000) is the maximum bp distance between two probes for them to
@@ -97,7 +97,7 @@ Public entry point. Accepts a wide range of inputs - bedmethyl files
 Illumina probe-indexed matrices, or already-loaded data frames - normalises
 them to the internal format, fixes the assembly of the run (see
 \code{genome_build}),
-and delegates to the core pipeline \code{\link{sem_core}}. Input
+and delegates to the core pipeline \code{\link{sem_pipeline_run}}. Input
 values are passed through unchanged: if you need to convert M-values to
 beta, call \code{\link{sem_mvalue_to_beta}} explicitly before \code{semseeker()}.
 }

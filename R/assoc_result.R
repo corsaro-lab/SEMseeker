@@ -300,7 +300,7 @@ assoc_result_read <- function (inference_detail, marker,
   # remove rows ehere pvalue_column is inf or -inf
   results_inference <- results_inference[!is.infinite(results_inference[,pvalue_column]),]
 
-  # sem_metrics_name_collect() removed from here. Its body is commented
+  # sem_metric_name_collect() removed from here. Its body is commented
   # out in full, so the call did nothing - but what it used to do is the reason
   # it does not belong on a read path: it wrote a metrics registry to disk while
   # a consumer was reading. A reader reads.

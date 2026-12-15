@@ -512,9 +512,9 @@ test_that("an unknown region class is refused at the door, not silently ignored"
                             areas = c("POSITION"), markers = c("MUTATIONS"),
                             start_fresh = TRUE, showprogress = FALSE, verbosity = 1)
 
-  expect_error(SEMseeker:::.sem_regions_resolve(c("SAMPLE", "GENE_NOWHERE")),
+  expect_error(SEMseeker:::.sem_study_summary_region_resolve(c("SAMPLE", "GENE_NOWHERE")),
                "GENE_NOWHERE")
   # ... and the one that is not a region class at all still resolves, because
   # "no restriction" is a legal request.
-  expect_equal(SEMseeker:::.sem_regions_resolve("SAMPLE")[[1]]$area, "PROBE")
+  expect_equal(SEMseeker:::.sem_study_summary_region_resolve("SAMPLE")[[1]]$area, "PROBE")
 })

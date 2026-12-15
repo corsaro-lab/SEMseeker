@@ -183,7 +183,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
 
   localKeys <- ssEnv$keys_markers_figures
 
-  sem_deltaX_get()
+  sem_deltax_get()
   anno_position_pivot_annotate()
 
   inference_details <- assoc_request_schema_validate(unique(inference_details))
@@ -246,7 +246,7 @@ association_analysis <- function(inference_details, result_folder, maxResources 
         inference_detail$samples_sql_condition,
         regions = unique(c("SAMPLE", as.character(ssEnv$keys_areas_subareas$COMBINED))))
     }
-    prep <- sem_prepare_study_for_analysis(inference_detail, study_summary, family_test)
+    prep <- sem_study_analysis_prepare(inference_detail, study_summary, family_test)
     if (is.null(prep)) next
 
     processed_items <- 0L
@@ -357,7 +357,7 @@ assoc_analysis_log_write <- function(inference_detail, start_time, end_time, pro
 #' and what is monotone is the distance from 0.5 - and the same holds for a
 #' correlation. No value of the flag is right for those, so a ranking over them
 #' is wrong whichever way it is set. Fixing it means changing the schema of a
-#' bundled dataset and the behaviour of \code{sem_metrics_ranking()}, so it is
+#' bundled dataset and the behaviour of \code{sem_metric_rank()}, so it is
 #' tracked rather than done here.
 #'
 #' @param inference_details The request rows whose results are summarised. The
@@ -381,7 +381,7 @@ assoc_analysis_summary_build <- function(inference_details,destination_folder=""
     ssEnv <- core_env_get()
   association_data <- assoc_data_extract(inference_details, destination_folder, result_folder, ...)
 
-  sem_available_metrics <- toupper(SEMseeker::metrics_properties[,"Metric"])
+  sem_metric_available_list <- toupper(SEMseeker::metrics_properties[,"Metric"])
 
   # The registry says which metrics are comparable and in which direction, so a
   # p-value column is carried past it rather than registered: there is one per
@@ -391,19 +391,19 @@ assoc_analysis_summary_build <- function(inference_details,destination_folder=""
   # would appear in a summary and its interval would vanish from it, silently.
   carried <- grepl("PVALUE|_CI_LOWER$|_CI_UPPER$", colnames(association_data))
   if(any(carried))
-    sem_available_metrics <- c(sem_available_metrics, colnames(association_data)[carried])
+    sem_metric_available_list <- c(sem_metric_available_list, colnames(association_data)[carried])
 
   # remove not numeric columns metrics
   metrics_to_remove <- colnames(association_data[,!vapply(association_data, is.numeric, logical(1))])
-  sem_available_metrics <- sem_available_metrics[!(sem_available_metrics %in% metrics_to_remove)]
+  sem_metric_available_list <- sem_metric_available_list[!(sem_metric_available_list %in% metrics_to_remove)]
 
-  sem_available_metrics <- sem_available_metrics[sem_available_metrics %in% colnames(association_data)]
+  sem_metric_available_list <- sem_metric_available_list[sem_metric_available_list %in% colnames(association_data)]
 
   #  create a summary table for the association analysis grouping by AREA,SUBAREA,MARKER,FIGURE and SAMPLES_SQL_CONDITION if exists
   if(any("SAMPLES_SQL_CONDITION" %in% colnames(association_data))) {
     summary_table <- association_data %>%
       dplyr::group_by(.data$AREA, .data$SUBAREA, .data$MARKER, .data$FIGURE, .data$SAMPLES_SQL_CONDITION) %>%
-      dplyr::summarise(dplyr::across(sem_available_metrics, list(
+      dplyr::summarise(dplyr::across(sem_metric_available_list, list(
         max= ~max(., na.rm=TRUE),
         min= ~min(., na.rm=TRUE),
         mean = ~mean(., na.rm = TRUE),
@@ -412,7 +412,7 @@ assoc_analysis_summary_build <- function(inference_details,destination_folder=""
   } else {
     summary_table <- association_data %>%
       dplyr::group_by(.data$AREA, .data$SUBAREA, .data$MARKER, .data$FIGURE) %>%
-      dplyr::summarise(dplyr::across(sem_available_metrics, list(
+      dplyr::summarise(dplyr::across(sem_metric_available_list, list(
         max= ~max(., na.rm=TRUE),
         min= ~min(., na.rm=TRUE),
         mean = ~mean(., na.rm = TRUE),

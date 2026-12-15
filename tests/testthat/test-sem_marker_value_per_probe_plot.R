@@ -58,12 +58,12 @@ test_that("the direction of each probe comes from HYPER and HYPO", {
 
   # Reach the classification through the helper the door uses, so the assertion
   # is on the data that reaches the drawing rather than on a PNG.
-  hyper <- SEMseeker:::.sem_probe_column_get("DELTAS", "HYPER", "CASE_1")
-  hypo  <- SEMseeker:::.sem_probe_column_get("DELTAS", "HYPO",  "CASE_1")
+  hyper <- SEMseeker:::.sem_marker_value_probe_column_get("DELTAS", "HYPER", "CASE_1")
+  hypo  <- SEMseeker:::.sem_marker_value_probe_column_get("DELTAS", "HYPO",  "CASE_1")
   expect_equal(hyper$AREA[hyper$VALUE != 0], "1_1001")
   expect_equal(hypo$AREA[hypo$VALUE != 0], "1_1003")
 
-  both <- SEMseeker:::.sem_probe_column_get("DELTAS", "BOTH", "CASE_1")
+  both <- SEMseeker:::.sem_marker_value_probe_column_get("DELTAS", "BOTH", "CASE_1")
   expect_equal(both$VALUE, c(4, 0, 7))
   # the row order of the pivot is the order of the axis, so it is preserved.
   expect_equal(both$AREA, c("1_1001", "1_1002", "1_1003"))
@@ -89,13 +89,13 @@ test_that("probes_selection names the probes instead of indexing a row order", {
           add = TRUE)
   .write_three()
 
-  kept <- SEMseeker:::.sem_probe_column_get("DELTAS", "BOTH", "CASE_1",
+  kept <- SEMseeker:::.sem_marker_value_probe_column_get("DELTAS", "BOTH", "CASE_1",
                                            probes_selection = c("1_1001", "1_1003"))
   expect_equal(kept$AREA, c("1_1001", "1_1003"))
   expect_equal(kept$VALUE, c(4, 7))
 
   # a selection naming nothing present is nothing to draw, not an error.
-  expect_null(SEMseeker:::.sem_probe_column_get("DELTAS", "BOTH", "CASE_1",
+  expect_null(SEMseeker:::.sem_marker_value_probe_column_get("DELTAS", "BOTH", "CASE_1",
                                                probes_selection = "cg_absent"))
 })
 
@@ -138,7 +138,7 @@ test_that("the outlier palette names exactly the four classes the drawing knows"
   on.exit({ SEMseeker:::core_env_close(); unlink(folder, recursive = TRUE) },
           add = TRUE)
 
-  palette <- SEMseeker:::.sem_outlier_palette(SEMseeker:::core_env_get())
+  palette <- SEMseeker:::.sem_marker_value_outlier_palette(SEMseeker:::core_env_get())
   expect_setequal(names(palette),
                   c("Hyper", "Hypo", "Non-outlier", "Reference"))
   expect_true(all(nzchar(palette)))

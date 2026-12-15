@@ -661,7 +661,7 @@ assoc_model_batch_apply <- function(tempDataFrame, g_start, family_test,
 #'   for one (MARKER, FIGURE, AREA, SUBAREA) key, with at least an
 #'   AREA column and one column per sample.
 #' @param sample_sheet data.frame. Per-sample metadata returned by
-#'   sem_prepare_study_for_analysis(); must contain Sample_ID, the
+#'   sem_study_analysis_prepare(); must contain Sample_ID, the
 #'   independent variable, and any covariates referenced.
 #' @param family_test character, of the form 'limma_<degree>' or
 #'   'voom_<degree>' (optional '_<partition>' suffix is ignored).

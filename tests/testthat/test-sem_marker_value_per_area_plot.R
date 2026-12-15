@@ -12,7 +12,7 @@
     phenotype = rep(phenotype, 3),
     stringsAsFactors = FALSE)
 }
-.build <- function(...) SEMseeker:::.sem_area_value_plot_build(...)
+.build <- function(...) SEMseeker:::.sem_marker_value_area_build(...)
 .pal   <- c("#1f78b4", "#e31a1c", "#33a02c")
 
 # ---- the two defects that stopped it drawing ---------------------------------

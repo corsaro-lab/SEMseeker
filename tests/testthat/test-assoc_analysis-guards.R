@@ -83,15 +83,15 @@ test_that("assoc_data_extract returns an empty frame for zero inference rows", {
 })
 
 # ---------------------------------------------------------------------------
-# sem_available_metrics — no inference rows -> NULL
+# sem_metric_available_list: no inference rows -> NULL
 # ---------------------------------------------------------------------------
 
-test_that("sem_available_metrics is a no-op (NULL) when there are no inference rows", {
+test_that("sem_metric_available_list is a no-op (NULL) when there are no inference rows", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
-  res <- SEMseeker:::sem_available_metrics(
+  res <- SEMseeker:::sem_metric_available_list(
     inference_details = data.frame(),
     result_folder     = tf)
 

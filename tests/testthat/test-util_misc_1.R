@@ -1,13 +1,13 @@
 # Tests for additional pure / deterministic helper functions
 #
 # Covered:
-#  - sem_thresholds_values_join()  Polars positional inner join (join_values_to_thresholds.R)
-#  - sem_metrics_ranking()            ranking helper using metrics_properties (metrics_ranking.R)
+#  - sem_threshold_value_join()  Polars positional inner join (join_values_to_thresholds.R)
+#  - sem_metric_rank()            ranking helper using metrics_properties (metrics_ranking.R)
 #  - assoc_performance_compute()          train+test path and overfitting detection (model_performance.R)
 #  - assoc_permutation_quantreg_compute() quantile regression single-permutation draw
 
 # ---------------------------------------------------------------------------
-# 1. sem_thresholds_values_join
+# 1. sem_threshold_value_join
 # ---------------------------------------------------------------------------
 
 # Helpers ----------------------------------------------------------------
@@ -35,10 +35,10 @@
 }
 # ------------------------------------------------------------------------
 
-test_that("sem_thresholds_values_join: full overlap returns all rows with correct columns", {
+test_that("sem_threshold_value_join: full overlap returns all rows with correct columns", {
   v <- .jvt_values("1", 1:5 * 1000L, seq(0.1, 0.5, by = 0.1))
   t <- .jvt_thresholds("1", 1:5 * 1000L, rep(0.2, 5), rep(0.8, 5))
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   expect_s3_class(res, "data.frame")
   expect_equal(nrow(res), 5L)
   expect_true(all(c("CHR", "START", "END", "VALUE",
@@ -46,86 +46,86 @@ test_that("sem_thresholds_values_join: full overlap returns all rows with correc
                     "signal_superior_thresholds") %in% colnames(res)))
 })
 
-test_that("sem_thresholds_values_join: partial overlap — only shared positions returned", {
+test_that("sem_threshold_value_join: partial overlap: only shared positions returned", {
   v <- .jvt_values("1", c(1000L, 2000L, 3000L), c(0.5, 0.5, 0.5))
   t <- .jvt_thresholds("1", c(2000L, 3000L, 4000L), rep(0.2, 3), rep(0.8, 3))
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   expect_equal(nrow(res), 2L)           # 2000 and 3000 shared
   expect_equal(sort(res$START), c(2000L, 3000L))
 })
 
-test_that("sem_thresholds_values_join: zero overlap returns 0-row data.frame without crash", {
+test_that("sem_threshold_value_join: zero overlap returns 0-row data.frame without crash", {
   v <- .jvt_values("chr1", c(1000L, 2000L), c(0.5, 0.6))
   t <- .jvt_thresholds("chr2", c(1000L, 2000L), rep(0.2, 2), rep(0.8, 2))
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   expect_s3_class(res, "data.frame")
   expect_equal(nrow(res), 0L)
 })
 
-test_that("sem_thresholds_values_join: VALUE column is preserved correctly", {
+test_that("sem_threshold_value_join: VALUE column is preserved correctly", {
   v <- .jvt_values("1", c(1000L, 2000L), c(0.3, 0.9))
   t <- .jvt_thresholds("1", c(1000L, 2000L), c(0.2, 0.2), c(0.8, 0.8))
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   res_sorted <- res[order(res$START), ]
   expect_equal(res_sorted$VALUE, c(0.3, 0.9), tolerance = 1e-10)
 })
 
-test_that("sem_thresholds_values_join: threshold columns are preserved", {
+test_that("sem_threshold_value_join: threshold columns are preserved", {
   v <- .jvt_values("1", 1000L, 0.5)
   t <- .jvt_thresholds("1", 1000L, 0.1, 0.9)
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   expect_equal(res$signal_inferior_thresholds, 0.1, tolerance = 1e-10)
   expect_equal(res$signal_superior_thresholds, 0.9, tolerance = 1e-10)
 })
 
-test_that("sem_thresholds_values_join: CHR prefix is normalised — '1' matches 'chr1'", {
+test_that("sem_threshold_value_join: CHR prefix is normalised: '1' matches 'chr1'", {
   # See E-13 in R/join_values_to_thresholds.R: strip_chr() normalises the CHR
   # column so bed-file values (chr1) match threshold values (1). The join is
   # semantically chr-prefix-insensitive, not exact-string.
   v <- .jvt_values("1",    1000L, 0.5)
   t <- .jvt_thresholds("chr1", 1000L, 0.1, 0.9)
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   expect_equal(nrow(res), 1L)
 })
 
-test_that("sem_thresholds_values_join: genuinely different CHR gives zero rows", {
+test_that("sem_threshold_value_join: genuinely different CHR gives zero rows", {
   # The join still rejects CHR pairs that differ on more than the 'chr' prefix.
   v <- .jvt_values("1", 1000L, 0.5)
   t <- .jvt_thresholds("2", 1000L, 0.1, 0.9)
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   expect_equal(nrow(res), 0L)
 })
 
-test_that("sem_thresholds_values_join: large (genome-scale) position values work", {
+test_that("sem_threshold_value_join: large (genome-scale) position values work", {
   big_starts <- c(100000000L, 150000000L, 200000000L)
   v <- .jvt_values("1", big_starts, c(0.2, 0.5, 0.8))
   t <- .jvt_thresholds("1", big_starts, rep(0.1, 3), rep(0.9, 3))
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   expect_equal(nrow(res), 3L)
 })
 
-test_that("sem_thresholds_values_join: optional columns (iqr, q1, q3) are passed through", {
+test_that("sem_threshold_value_join: optional columns (iqr, q1, q3) are passed through", {
   v <- .jvt_values("1", c(1000L, 2000L), c(0.4, 0.6))
   t <- .jvt_thresholds("1", c(1000L, 2000L), c(0.1, 0.1), c(0.9, 0.9),
                         extra = data.frame(iqr = c(0.2, 0.2),
                                            q1  = c(0.3, 0.3),
                                            q3  = c(0.7, 0.7)))
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   expect_equal(nrow(res), 2L)
   expect_true(all(c("iqr", "q1", "q3") %in% colnames(res)))
 })
 
-test_that("sem_thresholds_values_join: extra columns not in keep-list are dropped", {
+test_that("sem_threshold_value_join: extra columns not in keep-list are dropped", {
   v <- .jvt_values("1", 1000L, 0.5)
   t <- .jvt_thresholds("1", 1000L, 0.1, 0.9,
                         extra = data.frame(GENE_TSS200 = "BRCA1",  # annotation column
                                            stringsAsFactors = FALSE))
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   # Annotation columns not in the keep_cols list must be absent
   expect_false("GENE_TSS200" %in% colnames(res))
 })
 
-test_that("sem_thresholds_values_join: multiple chromosomes handled correctly", {
+test_that("sem_threshold_value_join: multiple chromosomes handled correctly", {
   starts <- rep(1000L, 6)
   v <- data.frame(
     CHR   = c("1","1","2","2","X","X"),
@@ -142,7 +142,7 @@ test_that("sem_thresholds_values_join: multiple chromosomes handled correctly", 
     signal_superior_thresholds = 0.8,
     stringsAsFactors           = FALSE
   )
-  res <- SEMseeker:::sem_thresholds_values_join(v, t)
+  res <- SEMseeker:::sem_threshold_value_join(v, t)
   # Two value rows per chromosome but only one threshold row → 3 match rows total
   # (polars inner join: each chr1 value with each chr1 threshold → cross-join within chr)
   # Actually: positions are unique per chr since all starts are 1000 → 2 values match 1 threshold each
@@ -150,34 +150,34 @@ test_that("sem_thresholds_values_join: multiple chromosomes handled correctly", 
 })
 
 # ---------------------------------------------------------------------------
-# 2. sem_metrics_ranking
+# 2. sem_metric_rank
 # ---------------------------------------------------------------------------
 
-test_that("sem_metrics_ranking: returns data.frame with SCORE and METRIC columns", {
+test_that("sem_metric_rank: returns data.frame with SCORE and METRIC columns", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df <- data.frame(REBASED = c(0.01, 0.05, 0.001, 0.20), stringsAsFactors = FALSE)
-  result <- SEMseeker:::sem_metrics_ranking("PVALUE", df, column_to_rank = "REBASED")
+  result <- SEMseeker:::sem_metric_rank("PVALUE", df, column_to_rank = "REBASED")
   expect_s3_class(result, "data.frame")
   expect_true("SCORE"  %in% colnames(result))
   expect_true("METRIC" %in% colnames(result))
 })
 
-test_that("sem_metrics_ranking: PVALUE is lower-is-better — lower p-value gets higher score", {
+test_that("sem_metric_rank: PVALUE is lower-is-better: lower p-value gets higher score", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df     <- data.frame(REBASED = c(0.001, 0.05, 0.5, 0.9), stringsAsFactors = FALSE)
-  result <- SEMseeker:::sem_metrics_ranking("PVALUE", df, column_to_rank = "REBASED")
+  result <- SEMseeker:::sem_metric_rank("PVALUE", df, column_to_rank = "REBASED")
   best_idx  <- which.min(df$REBASED)   # p = 0.001
   worst_idx <- which.max(df$REBASED)   # p = 0.9
   expect_gt(result$SCORE[best_idx], result$SCORE[worst_idx])
 })
 
-test_that("sem_metrics_ranking: R_SQUARED is higher-is-better — higher value gets higher score", {
+test_that("sem_metric_rank: R_SQUARED is higher-is-better: higher value gets higher score", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -186,53 +186,53 @@ test_that("sem_metrics_ranking: R_SQUARED is higher-is-better — higher value g
           "R_SQUARED not in metrics_properties")
 
   df     <- data.frame(REBASED = c(0.1, 0.5, 0.9, 0.95), stringsAsFactors = FALSE)
-  result <- SEMseeker:::sem_metrics_ranking("R_SQUARED", df, column_to_rank = "REBASED")
+  result <- SEMseeker:::sem_metric_rank("R_SQUARED", df, column_to_rank = "REBASED")
   best_idx  <- which.max(df$REBASED)   # 0.95
   worst_idx <- which.min(df$REBASED)   # 0.1
   expect_gt(result$SCORE[best_idx], result$SCORE[worst_idx])
 })
 
-test_that("sem_metrics_ranking: uniform input → all scores equal 1", {
+test_that("sem_metric_rank: uniform input → all scores equal 1", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df     <- data.frame(REBASED = c(0.5, 0.5, 0.5), stringsAsFactors = FALSE)
-  result <- SEMseeker:::sem_metrics_ranking("PVALUE", df, column_to_rank = "REBASED")
+  result <- SEMseeker:::sem_metric_rank("PVALUE", df, column_to_rank = "REBASED")
   expect_true(all(result$SCORE == 1))
 })
 
-test_that("sem_metrics_ranking: METRIC column is set to the requested metric name", {
+test_that("sem_metric_rank: METRIC column is set to the requested metric name", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df     <- data.frame(REBASED = c(0.01, 0.05, 0.10), stringsAsFactors = FALSE)
-  result <- SEMseeker:::sem_metrics_ranking("PVALUE", df, column_to_rank = "REBASED")
+  result <- SEMseeker:::sem_metric_rank("PVALUE", df, column_to_rank = "REBASED")
   expect_true(all(result$METRIC == "PVALUE"))
 })
 
-test_that("sem_metrics_ranking: PVALUE_ADJ is recognised as lower-is-better via grep", {
+test_that("sem_metric_rank: PVALUE_ADJ is recognised as lower-is-better via grep", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df <- data.frame(REBASED = c(0.001, 0.01, 0.05, 0.20), stringsAsFactors = FALSE)
   # Any metric containing "PVALUE" (by grep) is treated as lower-is-better
-  result_pv    <- SEMseeker:::sem_metrics_ranking("PVALUE",     df, column_to_rank = "REBASED")
-  result_pvadj <- SEMseeker:::sem_metrics_ranking("PVALUE_ADJ", df, column_to_rank = "REBASED")
+  result_pv    <- SEMseeker:::sem_metric_rank("PVALUE",     df, column_to_rank = "REBASED")
+  result_pvadj <- SEMseeker:::sem_metric_rank("PVALUE_ADJ", df, column_to_rank = "REBASED")
   # Both should rank the same way
   expect_equal(result_pv$SCORE, result_pvadj$SCORE)
 })
 
-test_that("sem_metrics_ranking: Inf values are replaced before ranking (no infinite scores)", {
+test_that("sem_metric_rank: Inf values are replaced before ranking (no infinite scores)", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
 
   df <- data.frame(REBASED = c(0.01, Inf, 0.5), stringsAsFactors = FALSE)
   # Should not crash — Inf is replaced with 1E300 internally
-  result <- SEMseeker:::sem_metrics_ranking("PVALUE", df, column_to_rank = "REBASED")
+  result <- SEMseeker:::sem_metric_rank("PVALUE", df, column_to_rank = "REBASED")
   expect_s3_class(result, "data.frame")
   expect_equal(nrow(result), 3L)
   expect_false(any(is.infinite(result$SCORE)))

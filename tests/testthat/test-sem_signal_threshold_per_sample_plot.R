@@ -141,7 +141,7 @@ test_that("the thresholds are read and not recomputed, and a missing probe is NU
           add = TRUE)
 
   # no file at all
-  expect_null(SEMseeker:::.sem_probe_thresholds_get("1_1001"))
+  expect_null(SEMseeker:::.sem_signal_threshold_probe_get("1_1001"))
 
   thresholds_path <- SEMseeker:::io_file_path_build(
     SEMseeker:::core_env_get()$result_folderData,
@@ -154,14 +154,14 @@ test_that("the thresholds are read and not recomputed, and a missing probe is NU
     iqr = c(0.2, 0.3), q1 = c(0.4, 0.35), q3 = c(0.6, 0.65),
     stringsAsFactors = FALSE), thresholds_path)
 
-  envelope <- SEMseeker:::.sem_probe_thresholds_get("1_1001")
+  envelope <- SEMseeker:::.sem_signal_threshold_probe_get("1_1001")
   expect_equal(envelope$superior, 0.8)
   expect_equal(envelope$inferior, 0.2)
   expect_equal(envelope$q1, 0.4)
   # the row is found by its coordinates.
-  expect_equal(SEMseeker:::.sem_probe_thresholds_get("1_1002")$superior, 0.9)
+  expect_equal(SEMseeker:::.sem_signal_threshold_probe_get("1_1002")$superior, 0.9)
   # a probe with no thresholds is nothing to draw.
-  expect_null(SEMseeker:::.sem_probe_thresholds_get("1_9999"))
+  expect_null(SEMseeker:::.sem_signal_threshold_probe_get("1_9999"))
 })
 
 test_that("the door writes a file and refuses to invent an envelope", {

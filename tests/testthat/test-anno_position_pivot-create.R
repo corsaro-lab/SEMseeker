@@ -18,19 +18,19 @@ test_that("anno_position_pivot_create", {
 
   if (!exists("signal_thresholds"))
   {
-    signal_data <- SEMseeker:::sem_inpute_missing_values(signal_data)
-    signal_thresholds <<- SEMseeker:::sem_signal_range_values(signal_data[,ss_reference$Sample_ID],batch_id)
+    signal_data <- SEMseeker:::sem_missing_value_impute(signal_data)
+    signal_thresholds <<- SEMseeker:::sem_threshold_range_get(signal_data[,ss_reference$Sample_ID],batch_id)
   }
   probe_features <<- probe_features[probe_features$PROBE %in% rownames(signal_data), ]
 
-  sp <- SEMseeker:::sem_analyze_population(
+  sp <- SEMseeker:::sem_population_analyze(
     signal_data=signal_data,
     signal_thresholds = signal_thresholds,
     sample_sheet = mySampleSheet[mySampleSheet$Sample_Group == "Case",],
     probe_features = probe_features
   )
 
-  sp <- SEMseeker:::sem_analyze_population(
+  sp <- SEMseeker:::sem_population_analyze(
     signal_data=signal_data,
     signal_thresholds = signal_thresholds,
     sample_sheet = mySampleSheet[mySampleSheet$Sample_Group == "Control",],
