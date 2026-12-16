@@ -172,3 +172,23 @@ test_that("quantile-permutation compares the groups at the requested quantile, n
   expect_equal(abs(run$result$statistic_parameter), 3.8, tolerance = 0.1)
   expect_lt(run$result$pvalue, 0.05)
 })
+
+# Guards the poisson family end to end and checks it against stats::glm on the
+# same data (class III). The burden of epimutations is a count, so poisson is
+# the plain model for it; the chart object of assoc_glm_fit() was defined only
+# on the gaussian and binomial branches and read on every branch, so poisson
+# could stop even with plot = FALSE.
+test_that("poisson glm through the dispatcher matches stats::glm", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(16)
+  exposure <- stats::rnorm(60)
+  data_frame <- data.frame(BURDEN = stats::rpois(60, lambda = exp(0.5 + 0.8 * exposure)), EXPOSURE = exposure)
+
+  run <- .dispatch_run("poisson", data_frame, "BURDEN ~ EXPOSURE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- summary(stats::glm(BURDEN ~ EXPOSURE, family = stats::poisson(), data = data_frame))$coefficients
+  expect_equal(nrow(run$result), 1L)
+  expect_equal(run$result$EXPOSURE_ESTIMATE, reference["EXPOSURE", "Estimate"], tolerance = 1e-8)
+  expect_equal(run$result$EXPOSURE_PVALUE, reference["EXPOSURE", "Pr(>|z|)"], tolerance = 1e-8)
+})

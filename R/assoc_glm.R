@@ -65,6 +65,11 @@ assoc_glm_fit <- function(family_test, tempDataFrame, sig.formula, transformatio
   predictions <- stats::predict(result_glm)
   res <- cbind(res, assoc_performance_compute(predictions, train.data[,dependent_variable], c(),c()))
 
+  # Only the gaussian and binomial branches draw a chart, but the chart is
+  # read on every branch: without this default poisson stopped on a missing
+  # object, with or without plot.
+  ggp <- NULL
+
   if(family_test=="gaussian")
   {
     ggp <- NULL

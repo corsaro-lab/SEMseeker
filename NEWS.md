@@ -66,6 +66,9 @@
 - **`gaussian` and `binomial` models with `plot = TRUE` write their chart.**
   The chart file is named after the model's covariates too, so the same model
   with and without covariates writes two charts.
+- **`poisson` models run.** The family stopped on a chart object defined only
+  for `gaussian` and `binomial`, with or without `plot`; its estimates and
+  p-values now match `stats::glm()` on the same data.
 
 ## Removed
 
