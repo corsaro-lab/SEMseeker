@@ -38,6 +38,14 @@
   list(result = result, result_folder = result_folder)
 }
 
+# Guards three defects of spearman-permutation, each of which stopped the
+# family before any result:
+# - the dispatcher passed the arguments by position, so key landed in plot and
+#   the function stopped on a missing key;
+# - alpha was read from a session the function never fetched;
+# - the result started as an empty data frame, which refused its first column.
+# A red test here means the family no longer runs end to end from the
+# dispatcher; the expected values only say that a clear correlation is found.
 test_that("spearman-permutation reaches its p-value through the dispatcher", {
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
   set.seed(11)
@@ -53,6 +61,11 @@ test_that("spearman-permutation reaches its p-value through the dispatcher", {
   expect_gt(run$result$statistic_parameter, 0.8)
 })
 
+# Guards the call of quantile-permutation: the dispatcher passed the arguments
+# by position, so key landed in transformation_y and the function stopped on a
+# missing key. At tau = 0.5 two groups five standard deviations apart differ
+# at the median as well, so the p-value is small whatever the quantile handling
+# does; the quantile itself is guarded by the last test of this file.
 test_that("quantile-permutation reaches its p-value through the dispatcher", {
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
   set.seed(12)
@@ -68,6 +81,11 @@ test_that("quantile-permutation reaches its p-value through the dispatcher", {
   expect_lt(run$result$pvalue, 0.05)
 })
 
+# Guards mediation-linear, which could not complete: the outcome model was
+# built on utils::data instead of the data frame, alpha was read without the
+# session, and the result of mediation::mediate() was indexed as a table. The
+# effects are now read by name, so the test checks their values: a wrong
+# column would give a number far from 6 or from 0.
 test_that("mediation-linear recovers a known indirect effect through the dispatcher", {
   skip_if_not_installed("mediation")
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
@@ -89,6 +107,10 @@ test_that("mediation-linear recovers a known indirect effect through the dispatc
   expect_lt(run$result$acme_pvalue, 0.05)
 })
 
+# Guards the chart of the gaussian and binomial families: with plot = TRUE the
+# file name was built from covariates the function never defined, so every
+# call with a chart stopped. The covariate now names the file, so a model with
+# covariates does not overwrite the chart of the same model without them.
 test_that("gaussian glm with plot = TRUE writes its chart through the dispatcher", {
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
   set.seed(14)
@@ -99,11 +121,37 @@ test_that("gaussian glm with plot = TRUE writes its chart through the dispatcher
 
   expect_equal(nrow(run$result), 1L)
   charts <- list.files(run$result_folder, recursive = TRUE, pattern = "AGE")
-  # the covariate names the chart, so a model with covariates does not
-  # overwrite the chart of the same model without them
   expect_length(charts, 1L)
 })
 
+# Same defect as above, on the binomial branch, which draws its own chart.
+# binomial inverts the roles: the 0/1 group is the response and the burden a
+# regressor. The burden raises the log-odds of being a case, so its estimate
+# is positive; the check on the sign keeps the test from passing on a chart
+# alone.
+test_that("binomial glm with plot = TRUE writes its chart through the dispatcher", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(15)
+  burden <- stats::rnorm(80)
+  case_probability <- stats::plogis(2 * burden)
+  data_frame <- data.frame(
+    GROUP = stats::rbinom(80, size = 1, prob = case_probability),
+    BURDEN = burden,
+    AGE = stats::rnorm(80, mean = 50)
+  )
+
+  run <- .dispatch_run("binomial", data_frame, "GROUP ~ BURDEN + AGE", "BURDEN", plot = TRUE)
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  expect_equal(nrow(run$result), 1L)
+  expect_gt(run$result$BURDEN_ESTIMATE, 0)
+  charts <- list.files(run$result_folder, recursive = TRUE, pattern = "AGE")
+  expect_length(charts, 1L)
+})
+
+# Guards two defects of quantile-permutation: tau was read as the last
+# parameter, against the documented order (quantile first), and the observed
+# difference was taken at the median while the permutations used tau.
 test_that("quantile-permutation compares the groups at the requested quantile, not at the median", {
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
   # Same median, different upper tail: the control values are the normal
