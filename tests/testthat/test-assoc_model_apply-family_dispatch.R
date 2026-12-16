@@ -192,3 +192,100 @@ test_that("poisson glm through the dispatcher matches stats::glm", {
   expect_equal(run$result$EXPOSURE_ESTIMATE, reference["EXPOSURE", "Estimate"], tolerance = 1e-8)
   expect_equal(run$result$EXPOSURE_PVALUE, reference["EXPOSURE", "Pr(>|z|)"], tolerance = 1e-8)
 })
+
+## Two-group and contingency tests, each checked against the stats function it
+## wraps, called directly on the same data (class III).
+
+# Two groups shifted by one standard deviation. The values are continuous and
+# not rounded, so there are no ties: the exact Wilcoxon p-value is defined and
+# the AUC is the plain share of pairs, with no half counts for ties.
+.two_group_frame <- function(seed) {
+  set.seed(seed)
+  data.frame(
+    BURDEN = c(stats::rnorm(20, mean = 0), stats::rnorm(20, mean = 1)),
+    GROUP = factor(rep(c("ctrl", "case"), each = 20), levels = c("ctrl", "case"))
+  )
+}
+
+# A 0/1 burden (epimutated or not) more frequent among cases: the shape on
+# which a contingency test of burden against group has a meaning.
+.binary_frame <- function() {
+  data.frame(
+    BURDEN = c(rep(1, 4), rep(0, 16), rep(1, 13), rep(0, 7)),
+    GROUP = factor(rep(c("ctrl", "case"), each = 20), levels = c("ctrl", "case"))
+  )
+}
+
+test_that("wilcoxon through the dispatcher matches stats::wilcox.test and its AUC", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .two_group_frame(21)
+
+  run <- .dispatch_run("wilcoxon", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::wilcox.test(BURDEN ~ GROUP, data = data_frame, exact = TRUE)
+  control_values <- data_frame$BURDEN[data_frame$GROUP == "ctrl"]
+  case_values <- data_frame$BURDEN[data_frame$GROUP == "case"]
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  # AUC as its definition: the share of (control, case) pairs in which the
+  # control value is the larger one, counted directly on the pairs
+  expect_equal(run$result$C_STATISTIC_AUC, mean(outer(control_values, case_values, ">")), tolerance = 1e-10)
+  expect_equal(run$result$RANK_BISERIAL_CORRELATION, 2 * mean(outer(control_values, case_values, ">")) - 1, tolerance = 1e-10)
+})
+
+test_that("t.test through the dispatcher matches the Welch test of stats::t.test", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .two_group_frame(22)
+
+  run <- .dispatch_run("t.test", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::t.test(BURDEN ~ GROUP, data = data_frame)
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  # difference of the means, first level minus second
+  expect_equal(run$result$statistic_parameter, mean(data_frame$BURDEN[data_frame$GROUP == "ctrl"]) - mean(data_frame$BURDEN[data_frame$GROUP == "case"]),
+    tolerance = 1e-10)
+})
+
+test_that("fisher.test through the dispatcher matches stats::fisher.test on a 0/1 burden", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .binary_frame()
+
+  run <- .dispatch_run("fisher.test", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::fisher.test(table(data_frame$BURDEN, data_frame$GROUP))
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  expect_equal(unname(run$result$statistic_parameter), unname(reference$estimate), tolerance = 1e-8)
+})
+
+test_that("chisq.test through the dispatcher matches stats::chisq.test on a 0/1 burden", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .binary_frame()
+
+  run <- .dispatch_run("chisq.test", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::chisq.test(table(data_frame$BURDEN, data_frame$GROUP))
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  expect_equal(unname(run$result$statistic_parameter), unname(reference$statistic), tolerance = 1e-10)
+})
+
+# One test per correlation method: the dispatcher passes the method name to
+# stats::cor.test, so a family string that reached the wrong method would give
+# a different coefficient.
+for (correlation_method in c("pearson", "spearman", "kendall")) {
+  test_that(paste(correlation_method, "through the dispatcher matches stats::cor.test"), {
+    on.exit(SEMseeker:::core_env_close(), add = TRUE)
+    set.seed(24)
+    exposure <- stats::rnorm(30)
+    data_frame <- data.frame(BURDEN = exposure + stats::rnorm(30), EXPOSURE = exposure)
+
+    run <- .dispatch_run(correlation_method, data_frame, "BURDEN ~ EXPOSURE", "EXPOSURE")
+    on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+    reference <- stats::cor.test(data_frame$BURDEN, data_frame$EXPOSURE, method = correlation_method)
+    expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+    expect_equal(unname(run$result$rho), unname(reference$estimate), tolerance = 1e-10)
+  })
+}
