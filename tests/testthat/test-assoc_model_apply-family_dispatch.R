@@ -359,3 +359,60 @@ test_that("binomial glm with a covariate through the dispatcher matches stats::g
   expect_equal(run$result$AGE_PVALUE, reference["AGE", "Pr(>|z|)"], tolerance = 1e-8)
   expect_equal(run$result$AIC_VALUE, stats::AIC(reference_model), tolerance = 1e-8)
 })
+
+## Paired families: the family string names the pairing variable after "@".
+## The data are in long form, two rows per subject, in shuffled order, so the
+## test also checks that the pairs are rebuilt by subject and not by row
+## position. The reference is the stats function on the vectors matched by
+## subject, first condition (the first one met in the data) minus the second.
+
+# Twelve subjects measured before and after, the after value raised by about
+# one unit; rows shuffled. Values not rounded, so there are no tied
+# differences and the exact signed-rank p-value is defined.
+.paired_frame <- function() {
+  set.seed(27)
+  before <- stats::rnorm(12)
+  after <- before + 1 + stats::rnorm(12, sd = 0.5)
+  long_frame <- data.frame(
+    SUBJECT = rep(sprintf("S%02d", 1:12), times = 2),
+    TIME = rep(c("before", "after"), each = 12),
+    BURDEN = c(before, after)
+  )
+  long_frame[c(1, sample(2:24)), ]
+}
+
+# Values of one condition ordered by subject, for the reference call.
+.paired_values <- function(long_frame, condition) {
+  condition_rows <- long_frame[long_frame$TIME == condition, ]
+  condition_rows$BURDEN[order(condition_rows$SUBJECT)]
+}
+
+test_that("wilcoxon.paired through the dispatcher matches stats::wilcox.test on pairs matched by subject", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .paired_frame()
+
+  run <- .dispatch_run("wilcoxon.paired@SUBJECT", data_frame, "BURDEN ~ TIME", "TIME")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::wilcox.test(.paired_values(data_frame, "before"), .paired_values(data_frame, "after"), paired = TRUE, exact = TRUE)
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  expect_equal(unname(run$result$Wilcox_Value), unname(reference$statistic), tolerance = 1e-10)
+})
+
+# Guards t.test.paired, listed as a known defect: stats::t.test refuses
+# paired = TRUE with a formula since R 4.4, and the dispatcher's error handler
+# dropped the row.
+test_that("t.test.paired through the dispatcher matches stats::t.test on pairs matched by subject", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .paired_frame()
+
+  run <- .dispatch_run("t.test.paired@SUBJECT", data_frame, "BURDEN ~ TIME", "TIME")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  before_values <- .paired_values(data_frame, "before")
+  after_values <- .paired_values(data_frame, "after")
+  reference <- stats::t.test(before_values, after_values, paired = TRUE)
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  # mean of the within-subject differences, before minus after
+  expect_equal(run$result$statistic_parameter, mean(before_values - after_values), tolerance = 1e-10)
+})
