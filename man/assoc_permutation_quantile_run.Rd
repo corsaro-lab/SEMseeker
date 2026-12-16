@@ -9,9 +9,9 @@ assoc_permutation_quantile_run(
   sig.formula,
   tempDataFrame,
   independent_variable,
-  transformation_y,
-  plot = plot,
-  samples_sql_condition = samples_sql_condition,
+  transformation_y = "",
+  plot = FALSE,
+  samples_sql_condition = "",
   key
 )
 }

@@ -38,6 +38,9 @@ assoc_glm_fit <- function(family_test, tempDataFrame, sig.formula, transformatio
   dep_var <- assoc_formula_var_list(sig.formula)
   dependent_variable <- dep_var$dependent_variable
   independent_variable <- dep_var$independent_variable
+  # the covariates name the chart file, so the same model with and without
+  # them does not write the same file
+  covariates <- dep_var$covariates
 
   coefficients <- summary(result_glm)$coeff
   # extract the p-value

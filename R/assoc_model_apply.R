@@ -168,6 +168,10 @@ assoc_model_apply <- function(tempDataFrame, g_start, family_test, covariates = 
   # the calls below were qualified with the namespace on that basis - while the
   # same names were already in the list above. The prefix was doing nothing, and
   # R CMD check was reporting it.
+  # burdenValue is the iteration variable of the foreach below, bound by
+  # foreach in each task; declared here so that R CMD check does not read it
+  # as a global variable.
+  burdenValue <- NULL
   result_temp <- foreach::foreach(
     burdenValue = burden_cols,
     .combine = plyr::rbind.fill,
@@ -1034,11 +1038,17 @@ assoc_model_execute <- function(family_test, tempDataFrame, sig.formula, burdenV
   if(grepl("mean-permutation",family_test))
     model_result <- assoc_permutation_mean_run(family_test, sig.formula, tempDataFrame, independent_variable,plot, samples_sql_condition=samples_sql_condition,key)
 
+  # The two permutation families below are called by name: called by
+  # position, key landed in plot (spearman) or in transformation_y (quantile)
+  # and both stopped on a missing key before computing anything.
   if(grepl("quantile-permutation",family_test))
-    model_result <- assoc_permutation_quantile_run(family_test, sig.formula, tempDataFrame, independent_variable, samples_sql_condition=samples_sql_condition,key)
+    model_result <- assoc_permutation_quantile_run(family_test = family_test, sig.formula = sig.formula, tempDataFrame = tempDataFrame,
+      independent_variable = independent_variable, transformation_y = transformation_y, plot = plot,
+      samples_sql_condition = samples_sql_condition, key = key)
 
   if(grepl("spearman-permutation",family_test))
-    model_result <- assoc_permutation_spearman_run(family_test, sig.formula, tempDataFrame, independent_variable, samples_sql_condition=samples_sql_condition,key)
+    model_result <- assoc_permutation_spearman_run(family_test = family_test, sig.formula = sig.formula, tempDataFrame = tempDataFrame,
+      independent_variable = independent_variable, plot = plot, samples_sql_condition = samples_sql_condition, key = key)
 
   if(grepl("polynomial",family_test))
     model_result <- assoc_polynomial_fit(family_test, tempDataFrame, sig.formula, transformation_y, plot, samples_sql_condition=samples_sql_condition,key)

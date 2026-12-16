@@ -140,12 +140,17 @@ assoc_permutation_spearman_run <- function(family_test, sig.formula, tempDataFra
   marker <- as.character(key$MARKER)
   figure <- as.character(key$FIGURE)
 
+  # alpha decides whether the second, longer round of permutations runs
+  ssEnv <- core_env_get()
+
   spearman_params <- unlist(strsplit(as.character(family_test),"_"))
-  res <- data.frame()
   # spearman_params template spearman + first_round_of_permutations + second_round_of_permutations + confidence_interval_of_beta
   # apply permutation to obtain signal using spearman
   # Define function to compute delta spearman regression coefficient
   n_permutations_test <- as.numeric(spearman_params[2])
+  # one row from the start: columns added to a zero-row data frame stop with
+  # "replacement has 1 row, data has 0"
+  res <- data.frame(n_permutations = n_permutations_test)
   n_permutations <- as.numeric(spearman_params[3])
   conf.level <- as.numeric(spearman_params[4])
   res$conf.level <- conf.level
@@ -226,7 +231,7 @@ assoc_permutation_quantile_compute <- function(sig.formula,df, shuffle = FALSE, 
 #'
 #' @return A numeric p-value from the permutation-based quantile-difference test.
 #'
-assoc_permutation_quantile_run <- function(family_test, sig.formula, tempDataFrame, independent_variable, transformation_y, plot =plot, samples_sql_condition=samples_sql_condition, key)
+assoc_permutation_quantile_run <- function(family_test, sig.formula, tempDataFrame, independent_variable, transformation_y = "", plot = FALSE, samples_sql_condition = "", key)
 {
   quantile_params <- unlist(strsplit(as.character(family_test),"_"))
   area <- as.character(key$AREA)
@@ -238,13 +243,16 @@ assoc_permutation_quantile_run <- function(family_test, sig.formula, tempDataFra
   # apply permutation to obtain signal using quantile
   # Define function to compute delta quantile regression coefficient
 
-  n_permutations_test <- as.numeric(quantile_params[2])
+  # Read in the documented order, the one the template above, the validator,
+  # the vignette and quantreg-permutation use: tau first. Read with tau last, a
+  # documented request ran 0.5 test permutations with a confidence of 1000.
+  tau <- as.numeric(quantile_params[2])
+  n_permutations_test <- as.numeric(quantile_params[3])
   res <- data.frame(n_permutations = n_permutations_test)
 
-  n_permutations <- as.numeric(quantile_params[3])
-  conf.level <- as.numeric(quantile_params[4])
+  n_permutations <- as.numeric(quantile_params[4])
+  conf.level <- as.numeric(quantile_params[5])
   res$conf.level <- conf.level
-  tau <- as.numeric(quantile_params[5])
   res$tau <- tau
 
   res$independent_variable <- as.character(all.vars(sig.formula)[2])
@@ -259,7 +267,10 @@ assoc_permutation_quantile_run <- function(family_test, sig.formula, tempDataFra
   # res$... and read back as bare names three lines later, which are two
   # different things: the bare names never existed and the function died
   # here every time it was called.
-  statistic_parameter <- assoc_permutation_quantile_compute(sig.formula = sig.formula, df = tempDataFrame, shuffle = FALSE)
+  # The observed statistic is taken at tau, like the permutations: taken at
+  # the default 0.5 it compared the medians against a null of tau-quantile
+  # differences, and for tau other than 0.5 the p-value was wrong with no error.
+  statistic_parameter <- assoc_permutation_quantile_compute(sig.formula = sig.formula, df = tempDataFrame, shuffle = FALSE, quantile = tau)
   res$statistic_parameter <- statistic_parameter
   permutation_vector <- replicate(n_permutations_test, assoc_permutation_quantile_compute(sig.formula=sig.formula, df=tempDataFrame, shuffle = TRUE, quantile = tau))
   pvalue <- mean(abs(permutation_vector) >= abs(statistic_parameter))

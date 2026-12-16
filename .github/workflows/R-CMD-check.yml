@@ -235,7 +235,9 @@ jobs:
           #             suggests-installed meta-test failed the run.
           #   nanoparquet  test-io_engine.R (reads back the parquet files the
           #             data engine writes, with a reader that is not the engine)
-          install.packages(c("Rfast", "mockery", "ggpubr", "circlize", "nanoparquet"))
+          #   mediation  test-assoc_model_apply-family_dispatch.R (mediation-linear
+          #             through the dispatcher)
+          install.packages(c("Rfast", "mockery", "ggpubr", "circlize", "nanoparquet", "mediation"))
         shell: Rscript {0}
 
       # The biological truth goes first: seconds, and if it fails the hour of
