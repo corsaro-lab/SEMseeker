@@ -69,6 +69,10 @@
 - **`poisson` models run.** The family stopped on a chart object defined only
   for `gaussian` and `binomial`, with or without `plot`; its estimates and
   p-values now match `stats::glm()` on the same data.
+- **`kruskal.test` reports every pair of groups.** The pairwise Wilcoxon
+  p-values kept only the pairs of adjacent levels, so with three groups the
+  first-against-third column was missing. The p-values written before were
+  right; only columns were missing.
 
 ## Removed
 

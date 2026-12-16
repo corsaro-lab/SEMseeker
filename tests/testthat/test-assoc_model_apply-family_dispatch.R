@@ -194,7 +194,9 @@ test_that("poisson glm through the dispatcher matches stats::glm", {
 })
 
 ## Two-group and contingency tests, each checked against the stats function it
-## wraps, called directly on the same data (class III).
+## wraps, called directly on the same data (class III). The Kruskal-Wallis data
+## are rounded to three decimals because that branch rounds the burden before
+## testing; on rounded data the rounding changes nothing.
 
 # Two groups shifted by one standard deviation. The values are continuous and
 # not rounded, so there are no ties: the exact Wilcoxon p-value is defined and
@@ -269,6 +271,28 @@ test_that("chisq.test through the dispatcher matches stats::chisq.test on a 0/1 
   reference <- stats::chisq.test(table(data_frame$BURDEN, data_frame$GROUP))
   expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
   expect_equal(unname(run$result$statistic_parameter), unname(reference$statistic), tolerance = 1e-10)
+})
+
+test_that("kruskal.test through the dispatcher matches stats::kruskal.test and reports every pair", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(23)
+  data_frame <- data.frame(
+    BURDEN = round(c(stats::rnorm(15, mean = 0), stats::rnorm(15, mean = 1), stats::rnorm(15, mean = 2)), 3),
+    GROUP = factor(rep(c("A", "B", "C"), each = 15))
+  )
+
+  run <- .dispatch_run("kruskal.test", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::kruskal.test(BURDEN ~ GROUP, data = data_frame)
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  expect_equal(unname(run$result$kw_runk_sum), unname(reference$statistic), tolerance = 1e-10)
+  # three groups make three pairs: A-B, A-C and B-C, each with its own
+  # pairwise Wilcoxon p-value (Holm adjusted, the default of the function)
+  pairwise <- suppressWarnings(stats::pairwise.wilcox.test(data_frame$BURDEN, data_frame$GROUP))$p.value
+  pair_columns <- grep("^PVALUE_KW_", colnames(run$result), value = TRUE)
+  expect_setequal(pair_columns, c("PVALUE_KW_A_B", "PVALUE_KW_A_C", "PVALUE_KW_B_C"))
+  expect_equal(run$result$PVALUE_KW_A_C, pairwise["C", "A"], tolerance = 1e-10)
 })
 
 # One test per correlation method: the dispatcher passes the method name to

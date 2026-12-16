@@ -185,7 +185,11 @@ assoc_htest_run <- function (family_test, tempDataFrame, sig.formula,burdenValue
         p_value <- kruska_wallis_summary[i,j][1]
         row <- as.character(rownames(kruska_wallis_summary)[i])
         col <- as.character(colnames(kruska_wallis_summary)[j])
-        if(i!=j)
+        # pairwise.wilcox.test returns the lower triangle: row i is level i + 1
+        # and column j is level j, so every cell with j <= i is a pair. Keeping
+        # only the diagonal dropped all pairs of non-adjacent levels (A-C with
+        # three groups).
+        if(j > i)
           next
         pval_name <- paste0("PVALUE_KW_",as.character(col),"_",as.character(row),sep="")
         p_value <- data.frame(p_value)
