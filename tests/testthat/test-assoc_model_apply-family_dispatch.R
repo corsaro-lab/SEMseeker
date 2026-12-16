@@ -313,3 +313,49 @@ for (correlation_method in c("pearson", "spearman", "kendall")) {
     expect_equal(unname(run$result$rho), unname(reference$estimate), tolerance = 1e-10)
   })
 }
+
+## gaussian and binomial against stats::glm, with a covariate, so the test also
+## sees which coefficient lands in which column: a model that wrote the
+## covariate's estimate under the regressor's name would fail here.
+
+test_that("gaussian glm with a covariate through the dispatcher matches stats::glm", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(25)
+  exposure <- stats::rnorm(50)
+  age <- stats::rnorm(50, mean = 50, sd = 10)
+  data_frame <- data.frame(BURDEN = 2 * exposure + 0.1 * age + stats::rnorm(50), EXPOSURE = exposure, AGE = age)
+
+  run <- .dispatch_run("gaussian", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference_model <- stats::glm(BURDEN ~ EXPOSURE + AGE, family = stats::gaussian(), data = data_frame)
+  reference <- summary(reference_model)$coefficients
+  expect_equal(run$result$EXPOSURE_ESTIMATE, reference["EXPOSURE", "Estimate"], tolerance = 1e-8)
+  expect_equal(run$result$EXPOSURE_PVALUE, reference["EXPOSURE", "Pr(>|t|)"], tolerance = 1e-8)
+  expect_equal(run$result$AGE_ESTIMATE, reference["AGE", "Estimate"], tolerance = 1e-8)
+  expect_equal(run$result$AGE_PVALUE, reference["AGE", "Pr(>|t|)"], tolerance = 1e-8)
+  expect_equal(run$result$AIC_VALUE, stats::AIC(reference_model), tolerance = 1e-8)
+})
+
+test_that("binomial glm with a covariate through the dispatcher matches stats::glm", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(26)
+  burden <- stats::rnorm(120)
+  age <- stats::rnorm(120, mean = 50, sd = 10)
+  data_frame <- data.frame(
+    GROUP = stats::rbinom(120, size = 1, prob = stats::plogis(1.5 * burden + 0.05 * (age - 50))),
+    BURDEN = burden,
+    AGE = age
+  )
+
+  run <- .dispatch_run("binomial", data_frame, "GROUP ~ BURDEN + AGE", "BURDEN")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference_model <- stats::glm(GROUP ~ BURDEN + AGE, family = stats::binomial(), data = data_frame)
+  reference <- summary(reference_model)$coefficients
+  expect_equal(run$result$BURDEN_ESTIMATE, reference["BURDEN", "Estimate"], tolerance = 1e-8)
+  expect_equal(run$result$BURDEN_PVALUE, reference["BURDEN", "Pr(>|z|)"], tolerance = 1e-8)
+  expect_equal(run$result$AGE_ESTIMATE, reference["AGE", "Estimate"], tolerance = 1e-8)
+  expect_equal(run$result$AGE_PVALUE, reference["AGE", "Pr(>|z|)"], tolerance = 1e-8)
+  expect_equal(run$result$AIC_VALUE, stats::AIC(reference_model), tolerance = 1e-8)
+})
