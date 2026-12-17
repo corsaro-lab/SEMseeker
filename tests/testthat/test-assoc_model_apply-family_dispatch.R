@@ -703,3 +703,22 @@ test_that("wilcoxon reports the same divergence as jsd", {
   expect_lt(wilcoxon_run$result$jsd, 1)
 })
 
+# Guards the chart of quantreg: the metric function warned that there was no
+# permutation vector to draw a histogram of, on every area of every run with
+# charts, although only quantreg-permutation ever has one. The chart of
+# observed against predicted values is still drawn.
+test_that("quantreg with plot = TRUE draws its chart without a warning about permutations", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(41)
+  exposure <- stats::rnorm(40)
+  data_frame <- data.frame(BURDEN = 2 * exposure + stats::rnorm(40), EXPOSURE = exposure)
+
+  expect_no_warning(
+    run <- .dispatch_run("quantreg_0.5", data_frame, "BURDEN ~ EXPOSURE", "EXPOSURE", plot = TRUE),
+    message = "histogram"
+  )
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  charts <- list.files(run$result_folder, pattern = "^QUANTREG_0_5_EXPOSURE_VS_BURDEN", recursive = TRUE)
+  expect_length(charts, 1L)
+})
