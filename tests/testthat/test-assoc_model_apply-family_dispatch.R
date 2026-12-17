@@ -452,3 +452,98 @@ test_that("multinomial through the dispatcher matches the Wald p-values of nnet:
   expect_equal(run$result$PVALUE_C, unname(wald_pvalue["C"]), tolerance = 1e-6)
   expect_equal(run$result$pvalue, max(wald_pvalue), tolerance = 1e-6)
 })
+
+## quantreg against lqmm::lqm, the estimator the family calls, with the same
+## quantile and the same convergence settings.
+
+# The family wraps the fit in try(): a failure leaves a row with tau and
+# r_model only, which looks like a result. The test therefore checks the
+# coefficient, its p-value and the bounds, not that a row comes back, and
+# puts a covariate in the model so that a coefficient read from the wrong row
+# of the table would differ.
+test_that("quantreg through the dispatcher matches lqmm::lqm at the requested quantile", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(32)
+  exposure <- stats::rnorm(60)
+  age <- stats::rnorm(60, mean = 50, sd = 10)
+  data_frame <- data.frame(BURDEN = 2 * exposure + 0.05 * age + stats::rnorm(60), EXPOSURE = exposure, AGE = age)
+
+  run <- .dispatch_run("quantreg_0.75", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference_fit <- lqmm::lqm(BURDEN ~ EXPOSURE + AGE, tau = 0.75, data = data_frame,
+    control = list(loop_tol_ll = 1e-5, loop_max_iter = 10000, verbose = FALSE))
+  reference_table <- suppressMessages(summary(reference_fit)$tTable)
+
+  expect_equal(nrow(run$result), 1L)
+  expect_equal(run$result$tau, 0.75)
+  expect_equal(run$result$regressor_coefficient, reference_table["EXPOSURE", "Value"], tolerance = 1e-6)
+  # summary.lqm estimates the standard error by bootstrap, so two calls agree
+  # only roughly; the coefficient is deterministic
+  expect_equal(run$result$std.error, reference_table["EXPOSURE", "Std. Error"], tolerance = 0.2)
+  expect_lt(run$result$pvalue, 1e-6)
+  expect_lt(run$result$ci.lower, run$result$regressor_coefficient)
+  expect_gt(run$result$ci.upper, run$result$regressor_coefficient)
+})
+
+## polynomial against stats::lm on the monomials of the regressor. With a
+## partition of 1 the model is fitted on every sample, so the coefficients are
+## those of lm on the whole frame.
+
+# Guards the names and the values of the per-term columns: the estimate of a
+# term once carried the literal string INDEPENDENT_VARIABLE in its name while
+# its p-value carried the variable, and the standard error was never written.
+# The covariate is there so that a value written under the wrong term would
+# differ.
+test_that("polynomial through the dispatcher matches stats::lm term by term", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(33)
+  exposure <- stats::rnorm(60)
+  age <- stats::rnorm(60, mean = 50, sd = 10)
+  data_frame <- data.frame(BURDEN = 1 + exposure - 0.5 * exposure^2 + 0.05 * age + stats::rnorm(60, sd = 0.3), EXPOSURE = exposure, AGE = age)
+
+  run <- .dispatch_run("polynomial_2_1", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::coef(summary(stats::lm(BURDEN ~ I(EXPOSURE^1) + I(EXPOSURE^2) + AGE, data = data_frame)))
+
+  expect_equal(nrow(run$result), 1L)
+  expect_equal(run$result$I_EXPOSURE_1_ESTIMATE, reference["I(EXPOSURE^1)", "Estimate"], tolerance = 1e-10)
+  expect_equal(run$result$I_EXPOSURE_2_ESTIMATE, reference["I(EXPOSURE^2)", "Estimate"], tolerance = 1e-10)
+  expect_equal(run$result$I_EXPOSURE_2_STD_ERROR, reference["I(EXPOSURE^2)", "Std. Error"], tolerance = 1e-10)
+  expect_equal(run$result$I_EXPOSURE_2_PVALUE, reference["I(EXPOSURE^2)", "Pr(>|t|)"], tolerance = 1e-10)
+  expect_equal(run$result$AGE_ESTIMATE, reference["AGE", "Estimate"], tolerance = 1e-10)
+})
+
+## jsd against the Jensen-Shannon divergence written from its definition:
+## JSD(P, Q) = KL(P || M) / 2 + KL(Q || M) / 2 with M = (P + Q) / 2, in bits,
+## the unit philentropy::JSD uses by default. The family reports no p-value.
+
+# A count burden keeps the two distributions on a shared support; the
+# divergence is then strictly between 0 and 1 and a value computed on the
+# wrong pair of distributions, or in another unit, would differ.
+test_that("jsd through the dispatcher matches the Jensen-Shannon divergence of the two groups", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(37)
+  data_frame <- data.frame(
+    BURDEN = c(stats::rpois(40, lambda = 2), stats::rpois(40, lambda = 4)),
+    GROUP = factor(c(rep("ctrl", 40), rep("case", 40)), levels = c("ctrl", "case"))
+  )
+
+  run <- .dispatch_run("jsd", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  support <- sort(unique(data_frame$BURDEN))
+  first_distribution <- tabulate(match(data_frame$BURDEN[data_frame$GROUP == "ctrl"], support), nbins = length(support)) / 40
+  second_distribution <- tabulate(match(data_frame$BURDEN[data_frame$GROUP == "case"], support), nbins = length(support)) / 40
+  mixture <- (first_distribution + second_distribution) / 2
+  kullback_leibler_bits <- function(distribution, reference) {
+    kept <- distribution > 0
+    sum(distribution[kept] * log2(distribution[kept] / reference[kept]))
+  }
+  expected_divergence <- kullback_leibler_bits(first_distribution, mixture) / 2 + kullback_leibler_bits(second_distribution, mixture) / 2
+
+  expect_equal(nrow(run$result), 1L)
+  expect_equal(unname(run$result$statistic_parameter), expected_divergence, tolerance = 1e-10)
+  expect_true(is.na(run$result$pvalue))
+})
