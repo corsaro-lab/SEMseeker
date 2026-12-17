@@ -607,8 +607,8 @@ test_that("log_1 shifts a regressor that reaches below zero and reports the shif
 })
 
 ## jsd against the Jensen-Shannon divergence written from its definition:
-## JSD(P, Q) = KL(P || M) / 2 + KL(Q || M) / 2 with M = (P + Q) / 2, in bits,
-## the unit philentropy::JSD uses by default. The family reports no p-value.
+## JSD(P, Q) = KL(P || M) / 2 + KL(Q || M) / 2 with M = (P + Q) / 2, in bits.
+## The p-value comes from relabelling the groups.
 
 # A count burden keeps the two distributions on a shared support; the
 # divergence is then strictly between 0 and 1 and a value computed on the
@@ -636,5 +636,70 @@ test_that("jsd through the dispatcher matches the Jensen-Shannon divergence of t
 
   expect_equal(nrow(run$result), 1L)
   expect_equal(unname(run$result$statistic_parameter), expected_divergence, tolerance = 1e-10)
-  expect_true(is.na(run$result$pvalue))
+  # two Poisson means two apart: no relabelling of the groups reaches the
+  # observed divergence, so the permutation p-value sits at its floor
+  expect_lt(run$result$pvalue, 0.01)
 })
+
+# Guards the support of a continuous burden and the p-value. The distributions
+# were built on the distinct values rounded to three decimals: on a continuous
+# burden the groups share almost none, so the divergence was close to 1 even
+# for two samples of one distribution, and the family reported no p-value.
+# Now a continuous burden is cut into classes shared by the two groups, as
+# many as the Freedman-Diaconis rule gives on the pooled values, and the
+# p-value comes from relabelling the groups.
+test_that("jsd on a continuous burden compares shared classes and reports a permutation p-value", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(39)
+  same_distribution <- data.frame(
+    BURDEN = stats::rnorm(80),
+    GROUP = factor(rep(c("ctrl", "case"), each = 40), levels = c("ctrl", "case"))
+  )
+  shifted <- same_distribution
+  shifted$BURDEN[shifted$GROUP == "case"] <- shifted$BURDEN[shifted$GROUP == "case"] + 2
+
+  same_run <- .dispatch_run("jsd", same_distribution, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(same_run$result_folder, recursive = TRUE), add = TRUE)
+  shifted_run <- .dispatch_run("jsd", shifted, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(shifted_run$result_folder, recursive = TRUE), add = TRUE)
+
+  # the expected divergence on classes cut by the Freedman-Diaconis rule
+  pooled <- same_distribution$BURDEN
+  breaks <- seq(min(pooled), max(pooled), length.out = grDevices::nclass.FD(pooled) + 1)
+  class_of <- cut(pooled, breaks = breaks, include.lowest = TRUE)
+  first_distribution <- as.numeric(table(class_of[same_distribution$GROUP == "ctrl"])) / 40
+  second_distribution <- as.numeric(table(class_of[same_distribution$GROUP == "case"])) / 40
+  mixture <- (first_distribution + second_distribution) / 2
+  kullback_leibler_bits <- function(distribution, reference) {
+    kept <- distribution > 0
+    sum(distribution[kept] * log2(distribution[kept] / reference[kept]))
+  }
+  expected_divergence <- kullback_leibler_bits(first_distribution, mixture) / 2 + kullback_leibler_bits(second_distribution, mixture) / 2
+
+  expect_equal(unname(same_run$result$statistic_parameter), expected_divergence, tolerance = 1e-10)
+  expect_lt(same_run$result$statistic_parameter, 0.5)
+  expect_gt(same_run$result$pvalue, 0.05)
+  expect_gt(shifted_run$result$statistic_parameter, same_run$result$statistic_parameter)
+  expect_lt(shifted_run$result$pvalue, 0.01)
+})
+
+# wilcoxon reports the divergence of the same two groups next to its own
+# statistic; it had its own copy of the computation, on unrounded values, so
+# on a continuous burden it was 1 whatever the data.
+test_that("wilcoxon reports the same divergence as jsd", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(40)
+  data_frame <- data.frame(
+    BURDEN = c(stats::rnorm(40), stats::rnorm(40, mean = 0.5)),
+    GROUP = factor(rep(c("ctrl", "case"), each = 40), levels = c("ctrl", "case"))
+  )
+
+  jsd_run <- .dispatch_run("jsd", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(jsd_run$result_folder, recursive = TRUE), add = TRUE)
+  wilcoxon_run <- .dispatch_run("wilcoxon", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(wilcoxon_run$result_folder, recursive = TRUE), add = TRUE)
+
+  expect_equal(unname(wilcoxon_run$result$jsd), unname(jsd_run$result$statistic_parameter), tolerance = 1e-12)
+  expect_lt(wilcoxon_run$result$jsd, 1)
+})
+

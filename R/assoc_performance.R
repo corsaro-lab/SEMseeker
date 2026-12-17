@@ -443,19 +443,11 @@ assoc_performance_diagnostic_compute <-
                 sample1 <- as.numeric(tempDataFrameComb[phenotype,c])
                 sample2 <- as.numeric(tempDataFrameComb[!phenotype,c])
 
-                # Combine the unique elements from both samples to create a common event space
-                common_events <- unique(c(sample1, sample2))
-
-                # Create adjusted frequency tables for both samples
-                frequency_table1_adjusted <- tabulate(match(sample1, common_events), nbins = length(common_events))
-                frequency_table2_adjusted <- tabulate(match(sample2, common_events), nbins = length(common_events))
-
-                # Convert adjusted frequencies to probabilities
-                probability_distribution1_adjusted <- frequency_table1_adjusted / sum(frequency_table1_adjusted)
-                probability_distribution2_adjusted <- frequency_table2_adjusted / sum(frequency_table2_adjusted)
-
-                # Calculate the Jensen-Shannon distance
-                jsd <- suppressMessages(suppressWarnings(philentropy::JSD(rbind(probability_distribution1_adjusted, probability_distribution2_adjusted))))
+                # Jensen-Shannon divergence of the two groups, computed as the
+                # jsd family does: this copy built the distributions on the
+                # distinct values, which on a continuous burden gave 1 whatever
+                # the data.
+                jsd <- assoc_jsd_divergence(sample1, sample2)
 
                 # data.frame("MARKER"= as.character(keys[k, "MARKER"]),"FIGURE"= as.character(keys[k, "FIGURE"]),
                 #   "AREA"= as.character(keys[k, "AREA"]), "SUBAREA"= as.character(keys[k, "SUBAREA"]),

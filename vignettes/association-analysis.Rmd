@@ -142,7 +142,7 @@ one whose order is declared with `independent_variable_order`.
 
 | Family | Syntax | Use |
 |---|---|---|
-| Two groups | `"wilcoxon"`, `"t.test"`, `"jsd"` | Burden or marker between two levels; `jsd` is the Jensen-Shannon divergence |
+| Two groups | `"wilcoxon"`, `"t.test"`, `"jsd"` | Burden or marker between two levels; `jsd` is the Jensen-Shannon divergence in bits, on the values of a count burden or on classes shared by the two groups (Freedman-Diaconis rule) for a continuous one, with a p-value from 1000 relabellings of the groups |
 | Paired | `"wilcoxon.paired@<pairing variable>"`, `"t.test.paired@<pairing variable>"` | Matched samples, paired by a column of the sample sheet |
 | More groups, counts | `"kruskal.test"`, `"chisq.test"`, `"fisher.test"` | Several levels, or a categorical outcome |
 | Correlation | `"pearson"`, `"spearman"` [@spearman1904], `"kendall"` [@kendall1938] | Monotone or linear association with a numeric variable |

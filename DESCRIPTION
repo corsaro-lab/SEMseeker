@@ -28,7 +28,7 @@ Imports: caret, DBI, dbplyr (>= 2.6.0), dplyr, duckdb, methods, doFuture, doRNG,
         GenomicRanges, ggplot2, ggvenn, graphics, grDevices, gtools,
         jsonlite, lqmm, matrixStats, plyr, progressr,
         reshape2, R.utils, rlang, stats, stringr, tools, utils, withr,
-        effsize, pwr, philentropy, parallelly,
+        effsize, pwr, parallelly,
         knitr, lmtest, glmnet, readr, tidyr, readxl, xtable
 VignetteBuilder: knitr
 Suggests: ctdR, pathfindR, GEOquery, stringi, testthat,
