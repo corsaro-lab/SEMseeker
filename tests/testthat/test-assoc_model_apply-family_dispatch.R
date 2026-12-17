@@ -172,3 +172,247 @@ test_that("quantile-permutation compares the groups at the requested quantile, n
   expect_equal(abs(run$result$statistic_parameter), 3.8, tolerance = 0.1)
   expect_lt(run$result$pvalue, 0.05)
 })
+
+# Guards the poisson family end to end and checks it against stats::glm on the
+# same data (class III). The burden of epimutations is a count, so poisson is
+# the plain model for it; the chart object of assoc_glm_fit() was defined only
+# on the gaussian and binomial branches and read on every branch, so poisson
+# could stop even with plot = FALSE.
+test_that("poisson glm through the dispatcher matches stats::glm", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(16)
+  exposure <- stats::rnorm(60)
+  data_frame <- data.frame(BURDEN = stats::rpois(60, lambda = exp(0.5 + 0.8 * exposure)), EXPOSURE = exposure)
+
+  run <- .dispatch_run("poisson", data_frame, "BURDEN ~ EXPOSURE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- summary(stats::glm(BURDEN ~ EXPOSURE, family = stats::poisson(), data = data_frame))$coefficients
+  expect_equal(nrow(run$result), 1L)
+  expect_equal(run$result$EXPOSURE_ESTIMATE, reference["EXPOSURE", "Estimate"], tolerance = 1e-8)
+  expect_equal(run$result$EXPOSURE_PVALUE, reference["EXPOSURE", "Pr(>|z|)"], tolerance = 1e-8)
+})
+
+## Two-group and contingency tests, each checked against the stats function it
+## wraps, called directly on the same data (class III). The Kruskal-Wallis data
+## are rounded to three decimals because that branch rounds the burden before
+## testing; on rounded data the rounding changes nothing.
+
+# Two groups shifted by one standard deviation. The values are continuous and
+# not rounded, so there are no ties: the exact Wilcoxon p-value is defined and
+# the AUC is the plain share of pairs, with no half counts for ties.
+.two_group_frame <- function(seed) {
+  set.seed(seed)
+  data.frame(
+    BURDEN = c(stats::rnorm(20, mean = 0), stats::rnorm(20, mean = 1)),
+    GROUP = factor(rep(c("ctrl", "case"), each = 20), levels = c("ctrl", "case"))
+  )
+}
+
+# A 0/1 burden (epimutated or not) more frequent among cases: the shape on
+# which a contingency test of burden against group has a meaning.
+.binary_frame <- function() {
+  data.frame(
+    BURDEN = c(rep(1, 4), rep(0, 16), rep(1, 13), rep(0, 7)),
+    GROUP = factor(rep(c("ctrl", "case"), each = 20), levels = c("ctrl", "case"))
+  )
+}
+
+test_that("wilcoxon through the dispatcher matches stats::wilcox.test and its AUC", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .two_group_frame(21)
+
+  run <- .dispatch_run("wilcoxon", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::wilcox.test(BURDEN ~ GROUP, data = data_frame, exact = TRUE)
+  control_values <- data_frame$BURDEN[data_frame$GROUP == "ctrl"]
+  case_values <- data_frame$BURDEN[data_frame$GROUP == "case"]
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  # AUC as its definition: the share of (control, case) pairs in which the
+  # control value is the larger one, counted directly on the pairs
+  expect_equal(run$result$C_STATISTIC_AUC, mean(outer(control_values, case_values, ">")), tolerance = 1e-10)
+  expect_equal(run$result$RANK_BISERIAL_CORRELATION, 2 * mean(outer(control_values, case_values, ">")) - 1, tolerance = 1e-10)
+})
+
+test_that("t.test through the dispatcher matches the Welch test of stats::t.test", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .two_group_frame(22)
+
+  run <- .dispatch_run("t.test", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::t.test(BURDEN ~ GROUP, data = data_frame)
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  # difference of the means, first level minus second
+  expect_equal(run$result$statistic_parameter, mean(data_frame$BURDEN[data_frame$GROUP == "ctrl"]) - mean(data_frame$BURDEN[data_frame$GROUP == "case"]),
+    tolerance = 1e-10)
+})
+
+test_that("fisher.test through the dispatcher matches stats::fisher.test on a 0/1 burden", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .binary_frame()
+
+  run <- .dispatch_run("fisher.test", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::fisher.test(table(data_frame$BURDEN, data_frame$GROUP))
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  expect_equal(unname(run$result$statistic_parameter), unname(reference$estimate), tolerance = 1e-8)
+})
+
+test_that("chisq.test through the dispatcher matches stats::chisq.test on a 0/1 burden", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .binary_frame()
+
+  run <- .dispatch_run("chisq.test", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::chisq.test(table(data_frame$BURDEN, data_frame$GROUP))
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  expect_equal(unname(run$result$statistic_parameter), unname(reference$statistic), tolerance = 1e-10)
+})
+
+test_that("kruskal.test through the dispatcher matches stats::kruskal.test and reports every pair", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(23)
+  data_frame <- data.frame(
+    BURDEN = round(c(stats::rnorm(15, mean = 0), stats::rnorm(15, mean = 1), stats::rnorm(15, mean = 2)), 3),
+    GROUP = factor(rep(c("A", "B", "C"), each = 15))
+  )
+
+  run <- .dispatch_run("kruskal.test", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::kruskal.test(BURDEN ~ GROUP, data = data_frame)
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  expect_equal(unname(run$result$kw_runk_sum), unname(reference$statistic), tolerance = 1e-10)
+  # three groups make three pairs: A-B, A-C and B-C, each with its own
+  # pairwise Wilcoxon p-value (Holm adjusted, the default of the function)
+  pairwise <- suppressWarnings(stats::pairwise.wilcox.test(data_frame$BURDEN, data_frame$GROUP))$p.value
+  pair_columns <- grep("^PVALUE_KW_", colnames(run$result), value = TRUE)
+  expect_setequal(pair_columns, c("PVALUE_KW_A_B", "PVALUE_KW_A_C", "PVALUE_KW_B_C"))
+  expect_equal(run$result$PVALUE_KW_A_C, pairwise["C", "A"], tolerance = 1e-10)
+})
+
+# One test per correlation method: the dispatcher passes the method name to
+# stats::cor.test, so a family string that reached the wrong method would give
+# a different coefficient.
+for (correlation_method in c("pearson", "spearman", "kendall")) {
+  test_that(paste(correlation_method, "through the dispatcher matches stats::cor.test"), {
+    on.exit(SEMseeker:::core_env_close(), add = TRUE)
+    set.seed(24)
+    exposure <- stats::rnorm(30)
+    data_frame <- data.frame(BURDEN = exposure + stats::rnorm(30), EXPOSURE = exposure)
+
+    run <- .dispatch_run(correlation_method, data_frame, "BURDEN ~ EXPOSURE", "EXPOSURE")
+    on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+    reference <- stats::cor.test(data_frame$BURDEN, data_frame$EXPOSURE, method = correlation_method)
+    expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+    expect_equal(unname(run$result$rho), unname(reference$estimate), tolerance = 1e-10)
+  })
+}
+
+## gaussian and binomial against stats::glm, with a covariate, so the test also
+## sees which coefficient lands in which column: a model that wrote the
+## covariate's estimate under the regressor's name would fail here.
+
+test_that("gaussian glm with a covariate through the dispatcher matches stats::glm", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(25)
+  exposure <- stats::rnorm(50)
+  age <- stats::rnorm(50, mean = 50, sd = 10)
+  data_frame <- data.frame(BURDEN = 2 * exposure + 0.1 * age + stats::rnorm(50), EXPOSURE = exposure, AGE = age)
+
+  run <- .dispatch_run("gaussian", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference_model <- stats::glm(BURDEN ~ EXPOSURE + AGE, family = stats::gaussian(), data = data_frame)
+  reference <- summary(reference_model)$coefficients
+  expect_equal(run$result$EXPOSURE_ESTIMATE, reference["EXPOSURE", "Estimate"], tolerance = 1e-8)
+  expect_equal(run$result$EXPOSURE_PVALUE, reference["EXPOSURE", "Pr(>|t|)"], tolerance = 1e-8)
+  expect_equal(run$result$AGE_ESTIMATE, reference["AGE", "Estimate"], tolerance = 1e-8)
+  expect_equal(run$result$AGE_PVALUE, reference["AGE", "Pr(>|t|)"], tolerance = 1e-8)
+  expect_equal(run$result$AIC_VALUE, stats::AIC(reference_model), tolerance = 1e-8)
+})
+
+test_that("binomial glm with a covariate through the dispatcher matches stats::glm", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(26)
+  burden <- stats::rnorm(120)
+  age <- stats::rnorm(120, mean = 50, sd = 10)
+  data_frame <- data.frame(
+    GROUP = stats::rbinom(120, size = 1, prob = stats::plogis(1.5 * burden + 0.05 * (age - 50))),
+    BURDEN = burden,
+    AGE = age
+  )
+
+  run <- .dispatch_run("binomial", data_frame, "GROUP ~ BURDEN + AGE", "BURDEN")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference_model <- stats::glm(GROUP ~ BURDEN + AGE, family = stats::binomial(), data = data_frame)
+  reference <- summary(reference_model)$coefficients
+  expect_equal(run$result$BURDEN_ESTIMATE, reference["BURDEN", "Estimate"], tolerance = 1e-8)
+  expect_equal(run$result$BURDEN_PVALUE, reference["BURDEN", "Pr(>|z|)"], tolerance = 1e-8)
+  expect_equal(run$result$AGE_ESTIMATE, reference["AGE", "Estimate"], tolerance = 1e-8)
+  expect_equal(run$result$AGE_PVALUE, reference["AGE", "Pr(>|z|)"], tolerance = 1e-8)
+  expect_equal(run$result$AIC_VALUE, stats::AIC(reference_model), tolerance = 1e-8)
+})
+
+## Paired families: the family string names the pairing variable after "@".
+## The data are in long form, two rows per subject, in shuffled order, so the
+## test also checks that the pairs are rebuilt by subject and not by row
+## position. The reference is the stats function on the vectors matched by
+## subject, first condition (the first one met in the data) minus the second.
+
+# Twelve subjects measured before and after, the after value raised by about
+# one unit; rows shuffled. Values not rounded, so there are no tied
+# differences and the exact signed-rank p-value is defined.
+.paired_frame <- function() {
+  set.seed(27)
+  before <- stats::rnorm(12)
+  after <- before + 1 + stats::rnorm(12, sd = 0.5)
+  long_frame <- data.frame(
+    SUBJECT = rep(sprintf("S%02d", 1:12), times = 2),
+    TIME = rep(c("before", "after"), each = 12),
+    BURDEN = c(before, after)
+  )
+  long_frame[c(1, sample(2:24)), ]
+}
+
+# Values of one condition ordered by subject, for the reference call.
+.paired_values <- function(long_frame, condition) {
+  condition_rows <- long_frame[long_frame$TIME == condition, ]
+  condition_rows$BURDEN[order(condition_rows$SUBJECT)]
+}
+
+test_that("wilcoxon.paired through the dispatcher matches stats::wilcox.test on pairs matched by subject", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .paired_frame()
+
+  run <- .dispatch_run("wilcoxon.paired@SUBJECT", data_frame, "BURDEN ~ TIME", "TIME")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::wilcox.test(.paired_values(data_frame, "before"), .paired_values(data_frame, "after"), paired = TRUE, exact = TRUE)
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  expect_equal(unname(run$result$Wilcox_Value), unname(reference$statistic), tolerance = 1e-10)
+})
+
+# Guards t.test.paired, listed as a known defect: stats::t.test refuses
+# paired = TRUE with a formula since R 4.4, and the dispatcher's error handler
+# dropped the row.
+test_that("t.test.paired through the dispatcher matches stats::t.test on pairs matched by subject", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .paired_frame()
+
+  run <- .dispatch_run("t.test.paired@SUBJECT", data_frame, "BURDEN ~ TIME", "TIME")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  before_values <- .paired_values(data_frame, "before")
+  after_values <- .paired_values(data_frame, "after")
+  reference <- stats::t.test(before_values, after_values, paired = TRUE)
+  expect_equal(run$result$pvalue, reference$p.value, tolerance = 1e-10)
+  # mean of the within-subject differences, before minus after
+  expect_equal(run$result$statistic_parameter, mean(before_values - after_values), tolerance = 1e-10)
+})

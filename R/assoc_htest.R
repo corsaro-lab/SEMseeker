@@ -185,7 +185,11 @@ assoc_htest_run <- function (family_test, tempDataFrame, sig.formula,burdenValue
         p_value <- kruska_wallis_summary[i,j][1]
         row <- as.character(rownames(kruska_wallis_summary)[i])
         col <- as.character(colnames(kruska_wallis_summary)[j])
-        if(i!=j)
+        # pairwise.wilcox.test returns the lower triangle: row i is level i + 1
+        # and column j is level j, so every cell with j <= i is a pair. Keeping
+        # only the diagonal dropped all pairs of non-adjacent levels (A-C with
+        # three groups).
+        if(j > i)
           next
         pval_name <- paste0("PVALUE_KW_",as.character(col),"_",as.character(row),sep="")
         p_value <- data.frame(p_value)
@@ -454,14 +458,21 @@ assoc_htest_paired_run <- function (family_test, tempDataFrame, sig.formula,burd
     if (plot)
       plot_box_draw(tempDataFrameOriginal, independent_variable,burdenValue, transformation_y, family_test, samples_sql_condition, key)
 
-    result_w  <-stats::t.test(formula= sig.formula, data = as.data.frame(tempDataFrame), paired = TRUE)
+    # stats::t.test refuses paired = TRUE with a formula since R 4.4, so the
+    # test runs on the two columns of the pairs, matched by the merge above.
+    first_values <- tempDataFrame[,first_category]
+    second_values <- tempDataFrame[,second_category]
+    result_w  <- stats::t.test(first_values, second_values, paired = TRUE)
     res$pvalue <- result_w$p.value
-    res$r_model <- "stats_t.test"
-    dep_var <- strsplit(gsub("\ ","",as.character(sig.formula)),"~")
-    SPLIT <- split(tempDataFrame[,dep_var[[2]]], tempDataFrame[,dep_var[[3]]])
-    res$statistic_parameter <- mean(SPLIT[[1]]) - mean(SPLIT[[2]])
-    power_result <- pwr::pwr.t2n.test(d = res$statistic_parameter, n1 = length(SPLIT[[1]]), n2=length(SPLIT[[2]]), sig.level = as.numeric(ssEnv$alpha), power = NULL)
-    res$power <- power_result$power
+    res$r_model <- "stats_t.test.paired"
+    within_pair_differences <- first_values - second_values
+    res$statistic_parameter <- mean(within_pair_differences)
+    # power of the paired design: the effect is the mean difference over the
+    # standard deviation of the differences, on the number of pairs
+    paired_effect_size <- mean(within_pair_differences) / stats::sd(within_pair_differences)
+    res$power <- tryCatch(
+      pwr::pwr.t.test(d = paired_effect_size, n = length(within_pair_differences), sig.level = as.numeric(ssEnv$alpha), type = "paired")$power,
+      error = function(e) NA_real_)
   }
 
   return(res)
