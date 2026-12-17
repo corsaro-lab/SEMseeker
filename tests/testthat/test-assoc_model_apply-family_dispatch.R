@@ -515,6 +515,72 @@ test_that("polynomial through the dispatcher matches stats::lm term by term", {
   expect_equal(run$result$AGE_ESTIMATE, reference["AGE", "Estimate"], tolerance = 1e-10)
 })
 
+## The non-linear families against stats::lm. Each fits
+## BURDEN = a + b * f(EXPOSURE) + c * AGE with stats::nls; the model is linear
+## in its parameters, so lm on f(EXPOSURE) gives the same estimates and is the
+## reference. The partition of 1 fits every sample.
+
+# Builds a frame whose burden follows f(EXPOSURE) plus an age effect.
+#
+# @param transform function applied to the exposure in the true model.
+# @param exposure_range numeric of length 2, range of the uniform exposure.
+# @param seed integer seed of the draw.
+# @return data frame with BURDEN, EXPOSURE and AGE.
+.nonlinear_frame <- function(transform, exposure_range, seed) {
+  set.seed(seed)
+  exposure <- stats::runif(60, exposure_range[1], exposure_range[2])
+  age <- stats::rnorm(60, mean = 50, sd = 10)
+  data.frame(BURDEN = 1 + 2 * transform(exposure) + 0.05 * age + stats::rnorm(60, sd = 0.2), EXPOSURE = exposure, AGE = age)
+}
+
+# Guards three defects:
+# - log and log10 shifted the exposure by one whenever its minimum was not
+#   below zero, so on a positive exposure they fitted log(x + 1), a model the
+#   family string does not name;
+# - pow10 called a function pow10 that R does not have, and stopped;
+# - the starting values came from lm on f(AGE) while nls used AGE, so exp with
+#   a covariate started from exp(50) and stopped on a singular gradient.
+nonlinear_cases <- list(
+  list(family = "log_1", transform = log, exposure_range = c(1, 5)),
+  list(family = "log10_1", transform = log10, exposure_range = c(1, 5)),
+  list(family = "pow10_1", transform = function(x) 10^x, exposure_range = c(0, 1)),
+  list(family = "exp_1", transform = exp, exposure_range = c(0, 2))
+)
+for (nonlinear_case in nonlinear_cases) {
+  test_that(paste(nonlinear_case$family, "with a covariate through the dispatcher matches stats::lm on the transformed exposure"), {
+    on.exit(SEMseeker:::core_env_close(), add = TRUE)
+    data_frame <- .nonlinear_frame(nonlinear_case$transform, nonlinear_case$exposure_range, seed = 35)
+
+    run <- .dispatch_run(nonlinear_case$family, data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+    on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+    reference_frame <- data.frame(BURDEN = data_frame$BURDEN, TRANSFORMED = nonlinear_case$transform(data_frame$EXPOSURE), AGE = data_frame$AGE)
+    reference <- stats::coef(summary(stats::lm(BURDEN ~ TRANSFORMED + AGE, data = reference_frame)))
+
+    expect_equal(nrow(run$result), 1L)
+    expect_equal(run$result$EXPOSURE_ESTIMATE, reference["TRANSFORMED", "Estimate"], tolerance = 1e-6)
+    expect_equal(run$result$EXPOSURE_PVALUE, reference["TRANSFORMED", "Pr(>|t|)"], tolerance = 1e-6)
+    expect_equal(run$result$AGE_ESTIMATE, reference["AGE", "Estimate"], tolerance = 1e-6)
+  })
+}
+
+# The other side of the shift: a regressor that reaches below zero is moved by
+# the whole number that brings its minimum above zero, the fit is the one on
+# the shifted regressor, and the shift is written to the result.
+test_that("log_1 shifts a regressor that reaches below zero and reports the shift", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .nonlinear_frame(function(x) log(x + 3), c(-2.5, 2), seed = 36)
+
+  run <- .dispatch_run("log_1", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  # min(EXPOSURE) lies in (-2.5, -2], so ceiling() gives -2 and the shift is 3
+  expect_equal(run$result$INDEPENDENT_VARIABLE_SHIFT, 3)
+  reference_frame <- data.frame(BURDEN = data_frame$BURDEN, TRANSFORMED = log(data_frame$EXPOSURE + 3), AGE = data_frame$AGE)
+  reference <- stats::coef(summary(stats::lm(BURDEN ~ TRANSFORMED + AGE, data = reference_frame)))
+  expect_equal(run$result$EXPOSURE_ESTIMATE, reference["TRANSFORMED", "Estimate"], tolerance = 1e-6)
+})
+
 ## jsd against the Jensen-Shannon divergence written from its definition:
 ## JSD(P, Q) = KL(P || M) / 2 + KL(Q || M) / 2 with M = (P + Q) / 2, in bits,
 ## the unit philentropy::JSD uses by default. The family reports no p-value.
