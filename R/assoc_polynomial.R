@@ -73,6 +73,21 @@ assoc_polynomial_fit <- function (family_test, tempDataFrame, sig.formula , tran
   else
     res <- cbind(res, assoc_performance_compute(predictions, train.data[,dependent_variable], c(),c()))
 
+  # The p-value of the family is the F test of all the polynomial terms
+  # together: the full model against the same model without the regressor,
+  # which keeps the covariates (the intercept alone when there are none), both
+  # fitted on the same complete rows of the training data. One term at a time
+  # answers a different question (is the curve bent at this power?), and
+  # without a pvalue column the rows of this family never received the
+  # adjustments computed on PVALUE. statistic_parameter is the F statistic.
+  model_variables <- c(dependent_variable, independent_variable, covariates[nzchar(as.character(covariates))])
+  complete_rows <- train.data[stats::complete.cases(train.data[, model_variables, drop = FALSE]), , drop = FALSE]
+  kept_covariates <- covariates[nzchar(as.character(covariates))]
+  reduced_formula <- stats::as.formula(paste(dependent_variable, "~", if (length(kept_covariates) > 0) paste(kept_covariates, collapse = " + ") else "1"))
+  joint_test <- stats::anova(stats::lm(reduced_formula, data = complete_rows), stats::lm(formula, data = complete_rows))
+  res$pvalue <- joint_test[2, "Pr(>F)"]
+  res$statistic_parameter <- joint_test[2, "F"]
+
   # Coefficients and Confidence Intervals
   coefficients <- coef(summary(polynomial_model_result))
   # conf_int <- confint(polynomial_model_result)

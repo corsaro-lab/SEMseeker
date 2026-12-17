@@ -515,6 +515,31 @@ test_that("polynomial through the dispatcher matches stats::lm term by term", {
   expect_equal(run$result$AGE_ESTIMATE, reference["AGE", "Estimate"], tolerance = 1e-10)
 })
 
+# Guards the p-value of the family as a whole: polynomial wrote one p-value
+# per term and no pvalue column, so its rows never received the adjustments
+# computed on PVALUE. The p-value is now the F test of all the polynomial terms
+# together, the full model against the one without the regressor, which keeps
+# the covariates; statistic_parameter is the F statistic. Without covariates
+# the reduced model is the intercept alone.
+test_that("polynomial through the dispatcher reports the joint F test of its terms", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(38)
+  exposure <- stats::rnorm(60)
+  age <- stats::rnorm(60, mean = 50, sd = 10)
+  data_frame <- data.frame(BURDEN = 0.3 * exposure - 0.2 * exposure^2 + 0.05 * age + stats::rnorm(60), EXPOSURE = exposure, AGE = age)
+
+  with_covariate <- .dispatch_run("polynomial_2_1", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(with_covariate$result_folder, recursive = TRUE), add = TRUE)
+  reference <- stats::anova(stats::lm(BURDEN ~ AGE, data = data_frame), stats::lm(BURDEN ~ EXPOSURE + I(EXPOSURE^2) + AGE, data = data_frame))
+  expect_equal(with_covariate$result$pvalue, reference[2, "Pr(>F)"], tolerance = 1e-10)
+  expect_equal(with_covariate$result$statistic_parameter, reference[2, "F"], tolerance = 1e-10)
+
+  without_covariate <- .dispatch_run("polynomial_3_1", data_frame, "BURDEN ~ EXPOSURE", "EXPOSURE")
+  on.exit(unlink(without_covariate$result_folder, recursive = TRUE), add = TRUE)
+  reference <- stats::anova(stats::lm(BURDEN ~ 1, data = data_frame), stats::lm(BURDEN ~ EXPOSURE + I(EXPOSURE^2) + I(EXPOSURE^3), data = data_frame))
+  expect_equal(without_covariate$result$pvalue, reference[2, "Pr(>F)"], tolerance = 1e-10)
+})
+
 ## The non-linear families against stats::lm. Each fits
 ## BURDEN = a + b * f(EXPOSURE) + c * AGE with stats::nls; the model is linear
 ## in its parameters, so lm on f(EXPOSURE) gives the same estimates and is the
