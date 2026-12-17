@@ -722,3 +722,151 @@ test_that("quantreg with plot = TRUE draws its chart without a warning about per
   charts <- list.files(run$result_folder, pattern = "^QUANTREG_0_5_EXPOSURE_VS_BURDEN", recursive = TRUE)
   expect_length(charts, 1L)
 })
+
+## The permutation families against the exact permutation test. With six
+## samples per group there are choose(12, 6) = 924 ways to label them, and with
+## seven samples 5040 orderings of the exposure: the exact two-sided p-value is
+## the share of all of them whose statistic is, in absolute value, at least the
+## observed one. The dispatcher draws 20000 permutations, so its p-value,
+## (1 + count) / (1 + 20000), lies within about 0.01 of the exact one.
+
+# Exact two-sided permutation p-value of a two-group statistic.
+#
+# @param burden_values numeric, the burden of the twelve samples.
+# @param group_statistic function of (first_group_values, second_group_values)
+#   returning the statistic.
+# @return list with the observed statistic and the exact p-value.
+.exact_two_group_pvalue <- function(burden_values, group_statistic) {
+  sample_count <- length(burden_values)
+  observed <- group_statistic(burden_values[1:(sample_count / 2)], burden_values[(sample_count / 2 + 1):sample_count])
+  labellings <- utils::combn(sample_count, sample_count / 2)
+  statistics <- apply(labellings, 2, function(first_group) group_statistic(burden_values[first_group], burden_values[-first_group]))
+  list(observed = observed, pvalue = mean(abs(statistics) >= abs(observed) - 1e-12))
+}
+
+# Guards the p-value of mean-permutation: it was one-sided, with the side chosen
+# after looking at where the observed difference fell, so it was about half the
+# two-sided p-value of the other tests and could be 0.
+test_that("mean-permutation through the dispatcher matches the exact two-sided permutation test", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  # this draw has an exact two-sided p-value of 0.21: a one-sided p-value is
+  # about 0.10, far outside the tolerance
+  set.seed(54)
+  burden_values <- c(stats::rnorm(6), stats::rnorm(6, mean = 0.9))
+  data_frame <- data.frame(BURDEN = burden_values, GROUP = factor(rep(c("ctrl", "case"), each = 6), levels = c("ctrl", "case")))
+
+  run <- .dispatch_run("mean-permutation_20000_20000_0.95", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  exact <- .exact_two_group_pvalue(burden_values, function(first_values, second_values) mean(first_values) - mean(second_values))
+  expect_equal(abs(run$result$statistic_parameter), abs(exact$observed), tolerance = 1e-10)
+  expect_equal(run$result$pvalue, exact$pvalue, tolerance = 0.015, scale = 1)
+})
+
+# quantile-permutation already counted both sides; the test pins the +1 rule
+# and the statistic at the requested quantile against the exact test.
+test_that("quantile-permutation through the dispatcher matches the exact two-sided permutation test", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(43)
+  burden_values <- c(stats::rnorm(6), stats::rnorm(6, mean = 1))
+  data_frame <- data.frame(BURDEN = burden_values, GROUP = factor(rep(c("ctrl", "case"), each = 6), levels = c("ctrl", "case")))
+
+  run <- .dispatch_run("quantile-permutation_0.5_20000_20000_0.95", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  exact <- .exact_two_group_pvalue(burden_values, function(first_values, second_values) {
+    unname(stats::quantile(first_values, 0.5) - stats::quantile(second_values, 0.5))
+  })
+  expect_equal(run$result$pvalue, exact$pvalue, tolerance = 0.015, scale = 1)
+})
+
+# Every ordering of 1..n, one per row.
+#
+# @param element_count integer, n.
+# @return integer matrix with factorial(n) rows and n columns.
+.all_orderings <- function(element_count) {
+  if (element_count == 1)
+    return(matrix(1L, 1, 1))
+  smaller <- .all_orderings(element_count - 1)
+  do.call(rbind, lapply(seq_len(element_count), function(first_element) {
+    rest <- setdiff(seq_len(element_count), first_element)
+    cbind(first_element, matrix(rest[smaller], nrow = nrow(smaller)))
+  }))
+}
+
+# spearman-permutation against the exact test over all 5040 orderings.
+test_that("spearman-permutation through the dispatcher matches the exact two-sided permutation test", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(44)
+  exposure <- stats::rnorm(7)
+  data_frame <- data.frame(BURDEN = exposure + stats::rnorm(7), EXPOSURE = exposure)
+
+  run <- .dispatch_run("spearman-permutation_20000_20000_0.95", data_frame, "BURDEN ~ EXPOSURE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  observed <- stats::cor(data_frame$BURDEN, data_frame$EXPOSURE, method = "spearman")
+  orderings <- .all_orderings(7)
+  statistics <- apply(orderings, 1, function(ordering) stats::cor(data_frame$BURDEN, data_frame$EXPOSURE[ordering], method = "spearman"))
+  exact_pvalue <- mean(abs(statistics) >= abs(observed) - 1e-12)
+  expect_equal(run$result$statistic_parameter, observed, tolerance = 1e-10)
+  expect_equal(run$result$pvalue, exact_pvalue, tolerance = 0.015, scale = 1)
+})
+
+# Guards the floor of the p-value and the names of the quantile columns. A
+# permutation p-value of 0 claims that the observed labelling is impossible
+# under the null, although it is one of the labellings; it counts among them, so
+# the smallest p-value is 1 / (1 + permutations). The columns ci.lower and
+# ci.upper held quantiles of the null distribution, not a confidence interval
+# of the statistic; they are null_quantile_lower and null_quantile_upper. The
+# number of permutations reported is the number drawn: quantile-permutation
+# kept the first round's count after running the second.
+test_that("the permutation families never report a p-value of 0 and name the null quantiles as such", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(45)
+  exposure <- stats::rnorm(40)
+  correlated <- data.frame(BURDEN = exposure * 3 + stats::rnorm(40, sd = 0.3), EXPOSURE = exposure)
+  separated <- data.frame(BURDEN = c(stats::rnorm(20), stats::rnorm(20, mean = 6)), GROUP = factor(rep(c("ctrl", "case"), each = 20)))
+
+  cases <- list(
+    list(family = "spearman-permutation_100_300_0.95", data = correlated, formula = "BURDEN ~ EXPOSURE", variable = "EXPOSURE"),
+    list(family = "mean-permutation_100_300_0.95", data = separated, formula = "BURDEN ~ GROUP", variable = "GROUP"),
+    list(family = "quantile-permutation_0.5_100_300_0.95", data = separated, formula = "BURDEN ~ GROUP", variable = "GROUP")
+  )
+  for (permutation_case in cases) {
+    run <- .dispatch_run(permutation_case$family, permutation_case$data, permutation_case$formula, permutation_case$variable)
+    on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+    # the first round is significant, so the second round of 300 runs
+    expect_equal(run$result$n_permutations, 300, label = permutation_case$family)
+    expect_equal(run$result$pvalue, 1 / 301, label = permutation_case$family)
+    expect_false(any(c("ci.lower", "ci.upper") %in% colnames(run$result)), label = permutation_case$family)
+    expect_lt(run$result$null_quantile_lower, run$result$null_quantile_upper, label = permutation_case$family)
+  }
+})
+
+# Guards the permutation scheme of quantreg-permutation with a covariate. The
+# burden depends on AGE only and the exposure is AGE plus a little noise, so
+# the exposure has no effect of its own: the null holds. Permuting the
+# exposure alone also broke its link with AGE, so the permuted coefficients
+# were four to five times less spread than the observed one and the p-value
+# was below 0.01 on eight draws out of twelve of this design. The
+# Freedman-Lane scheme permutes the residuals of the model without the
+# exposure and keeps that link. The interval is the one of the coefficient,
+# from lqmm; the quantiles of the null distribution have their own columns.
+test_that("quantreg-permutation with a correlated covariate keeps the null and its interval", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(5)
+  age <- stats::rnorm(40)
+  exposure <- age + stats::rnorm(40, sd = 0.2)
+  data_frame <- data.frame(BURDEN = 2 * age + stats::rnorm(40), EXPOSURE = exposure, AGE = age)
+
+  run <- .dispatch_run("quantreg-permutation_0.5_200_200_0.95", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  # permuting the exposure alone gives 0.005 on this draw
+  expect_gt(run$result$pvalue, 0.1)
+  expect_lt(run$result$ci.lower, run$result$not_permutated_regression_coefficient)
+  expect_gt(run$result$ci.upper, run$result$not_permutated_regression_coefficient)
+  expect_lt(run$result$null_quantile_lower, 0)
+  expect_gt(run$result$null_quantile_upper, 0)
+  expect_equal(run$result$n_permutations, 200)
+})

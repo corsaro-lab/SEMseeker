@@ -33,7 +33,18 @@ assoc_permutation_quantile_run(
 \item{key}{named list with AREA, SUBAREA, MARKER and FIGURE identifiers for this test}
 }
 \value{
-A numeric p-value from the permutation-based quantile-difference test.
+A one-row data frame with pvalue, statistic_parameter (the
+  difference of the group quantiles at tau), tau, null_quantile_lower,
+  null_quantile_upper, conf.level, n_permutations, independent_variable and
+  r_model.
+  The p-value is two-sided and counts the observed labelling among the
+  permutations, (1 + count) / (1 + permutations), so it is never 0; a second,
+  longer round of permutations runs when the first gives a p-value below
+  1 - conf.level. null_quantile_lower and null_quantile_upper are the
+  quantiles of the statistic under the null that leave (1 - conf.level) / 2
+  of the permutations on each side, not a confidence interval of the
+  statistic. n_permutations is the number of permutations behind the
+  p-value.
 }
 \description{
 assoc_permutation_quantile_run calculate differences between the same quantile of two distribution
