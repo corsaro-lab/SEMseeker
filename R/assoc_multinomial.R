@@ -16,7 +16,10 @@ assoc_multinomial_fit <- function (family_test, tempDataFrame, sig.formula , tra
   # reason: assoc_family_validate() accepts the bare "multinomial" and no
   # suffixed form, so the branch is there for when it does.
   multinomial_params <- unlist(strsplit(as.character(family_test), "_"))
-  res <-  data.frame("r_model","multinomial")
+  # data.frame("r_model", "multinomial") made two columns named X.r_model. and
+  # X.multinomial. holding their own names; r_model is the column every other
+  # family writes.
+  res <- data.frame(r_model = "nnet::multinom")
 
   tempDataFrame <- as.data.frame(tempDataFrame)
   dep_var <- assoc_formula_var_list(sig.formula)
@@ -35,7 +38,10 @@ assoc_multinomial_fit <- function (family_test, tempDataFrame, sig.formula , tra
     return(res)
 
   tempDataFrame[, dependent_variable] <- as.factor(tempDataFrame[, dependent_variable])
-  multinomial_model_result <- nnet::multinom( sig.formula, data = tempDataFrame)
+  # Hess = TRUE keeps the Hessian on the fit: without it summary() refits the
+  # model from its call, which names sig.formula and tempDataFrame, two objects
+  # that exist only in this frame, and stopped on the first of them.
+  multinomial_model_result <- nnet::multinom(sig.formula, data = tempDataFrame, Hess = TRUE, trace = FALSE)
 
   # check id multinomial_model_result is null
   if(is.null(multinomial_model_result))
@@ -63,21 +69,25 @@ assoc_multinomial_fit <- function (family_test, tempDataFrame, sig.formula , tra
     p_value = as.vector(p_values)
   )
 
+  # With two classes nnet returns vectors, not matrices: one row per
+  # non-reference class either way.
+  if (is.null(dim(p_values)))
+  {
+    p_values <- matrix(p_values, nrow = 1, dimnames = list(levels(tempDataFrame[, dependent_variable])[2], names(p_values)))
+  }
+
+  # One column per non-reference class, with the Wald p-value of the predictor
+  # for that class against the reference. The loop read coefficients[i, 4], a
+  # column that a model with an intercept and one predictor does not have, and
+  # never used the p-values computed above. pvalue is the largest of the class
+  # p-values: the predictor is reported as associated only when it separates
+  # every class from the reference.
   res$pvalue <- 0
-  # for each degree extract the p-value
-  for (i in seq_len(nrow(coefficients))) {
-    # i <- 1
-    p_value <- coefficients[i,4]
-    row_name <- rownames(coefficients)[i]
-    pval_name <- core_name_clean(paste0("pvalue_",row_name))
-    pval_name <- core_name_clean(gsub("_STATS_POLY_EVAL_PARSE_TEXT_EQ","",pval_name))
-    pval_name <- core_name_clean(gsub("_RAW_EQ_TRUE","",pval_name))
-    pval_name <- core_name_clean(gsub("INDEPENDENT_VARIABLE",independent_variable,pval_name))
-    p_value <- data.frame(p_value)
-    colnames(p_value) <- pval_name
-    res <- cbind(res, p_value)
-    if (grepl(independent_variable, pval_name))
-      res$pvalue <- max(c(res$pvalue, p_value[1,1]), na.rm = TRUE)
+  for (class_name in rownames(p_values)) {
+    class_pvalue <- data.frame(p_values[class_name, independent_variable])
+    colnames(class_pvalue) <- core_name_clean(paste0("pvalue_", class_name))
+    res <- cbind(res, class_pvalue)
+    res$pvalue <- max(c(res$pvalue, class_pvalue[1, 1]), na.rm = TRUE)
   }
 
   # remove rowname from res

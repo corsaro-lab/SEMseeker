@@ -416,3 +416,39 @@ test_that("t.test.paired through the dispatcher matches stats::t.test on pairs m
   # mean of the within-subject differences, before minus after
   expect_equal(run$result$statistic_parameter, mean(before_values - after_values), tolerance = 1e-10)
 })
+
+## multinomial against nnet::multinom. The family inverts the roles: the
+## group is the response and the burden the predictor, so the formula reads
+## GROUP ~ BURDEN.
+
+# Guards the p-value of multinomial: the loop read coefficients[i, 4], a
+# fourth column that a model with an intercept and one predictor does not
+# have, so the family stopped on every call; and the Wald p-values computed
+# from the coefficients and their standard errors were never used. Expected:
+# one column per non-reference class with the Wald p-value of the burden
+# coefficient for that class against the reference, and pvalue equal to the
+# largest of them, the rule the family already applied. The result also named
+# two columns after their own content (X.r_model., X.multinomial.) instead of
+# writing r_model.
+test_that("multinomial through the dispatcher matches the Wald p-values of nnet::multinom", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(31)
+  data_frame <- data.frame(
+    BURDEN = c(stats::rnorm(20, mean = 0), stats::rnorm(20, mean = 1), stats::rnorm(20, mean = 2)),
+    GROUP = factor(rep(c("A", "B", "C"), each = 20))
+  )
+
+  run <- .dispatch_run("multinomial", data_frame, "GROUP ~ BURDEN", "BURDEN")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference_fit <- nnet::multinom(GROUP ~ BURDEN, data = data_frame, trace = FALSE)
+  reference_summary <- summary(reference_fit)
+  wald_z <- reference_summary$coefficients[, "BURDEN"] / reference_summary$standard.errors[, "BURDEN"]
+  wald_pvalue <- 2 * stats::pnorm(-abs(wald_z))
+
+  expect_equal(nrow(run$result), 1L)
+  expect_equal(run$result$r_model, "nnet::multinom")
+  expect_equal(run$result$PVALUE_B, unname(wald_pvalue["B"]), tolerance = 1e-6)
+  expect_equal(run$result$PVALUE_C, unname(wald_pvalue["C"]), tolerance = 1e-6)
+  expect_equal(run$result$pvalue, max(wald_pvalue), tolerance = 1e-6)
+})
