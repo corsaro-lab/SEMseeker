@@ -151,7 +151,7 @@ test_that("assoc_quantreg_metric_compute with plot = TRUE writes both fitted-mod
                             "QUANTREG_0_5_X_VS_Y_HISTOGRAM.png"))
 })
 
-test_that("assoc_quantreg_metric_compute with plot = TRUE and no data warns and draws nothing", {
+test_that("assoc_quantreg_metric_compute with plot = TRUE and no data warns once and draws nothing", {
   tf <- sem_test_folder()
   SEMseeker:::core_env_init(result_folder = tf, start_fresh = TRUE)
   on.exit({ SEMseeker:::core_env_close(); unlink(tf, recursive = TRUE) }, add = TRUE)
@@ -175,6 +175,6 @@ test_that("assoc_quantreg_metric_compute with plot = TRUE and no data warns and 
     })
 
   expect_true("No data available for plotting observed vs. predicted." %in% warnings)
-  expect_true("No data available for plotting histogram of betas." %in% warnings)
+  expect_false("No data available for plotting histogram of betas." %in% warnings)
   expect_length(list.files(file.path(tf, "Chart", "FITTED_MODEL")), 0L)
 })

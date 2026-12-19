@@ -26,18 +26,26 @@ assoc_nls_fit <- function (family_test, tempDataFrame, sig.formula, transformati
       independent_variable <- dep_var$dependent_variable
     }
 
+  # pow10 is a name of the family vocabulary, not an R function, and the
+  # family stopped on it. The formulas below are built from text in this frame
+  # and capture it, so lm, nls and the chart all find the function here.
+  pow10 <- function(x) 10^x
+
+  # log and log10 need a positive regressor. The shift is applied only when the
+  # regressor reaches zero or below, by the whole number that brings its
+  # minimum above zero, and written to the result. It used to be applied
+  # whenever the minimum was not below zero, which on a positive regressor
+  # fitted log(x + 1), a model the family string does not name. Covariates
+  # enter the model untransformed, so they are never shifted.
+  regressor_shift <- 0
   if (grepl("^log",applied_function))
   {
-    # Bias correction to avoid applied_function  of 0 or negative numbers
-    bias_independent_variable <- min(tempDataFrame[, independent_variable])
-    bias_covariates <- min(tempDataFrame[, covariates])
-    bias <- min(bias_covariates,bias_independent_variable, 0)
-    if (bias <=0)
-    {
-      tempDataFrame[, independent_variable] <- tempDataFrame[, independent_variable] - ceiling(bias) + 1
-      tempDataFrame[, covariates] <- tempDataFrame[, covariates] - ceiling(bias) + 1
-    }
+    regressor_minimum <- min(tempDataFrame[, independent_variable], na.rm = TRUE)
+    if (regressor_minimum <= 0)
+      regressor_shift <- -ceiling(regressor_minimum) + 1
+    tempDataFrame[, independent_variable] <- tempDataFrame[, independent_variable] + regressor_shift
   }
+  res$INDEPENDENT_VARIABLE_SHIFT <- regressor_shift
 
   if (grepl("^exp",applied_function))
   {
@@ -53,17 +61,12 @@ assoc_nls_fit <- function (family_test, tempDataFrame, sig.formula, transformati
   train.data <- tempDataFrame[training.samples, ]
   test.data <- tempDataFrame[-training.samples, ]
 
-  cov_temp <- covariates
-  ### changes
-  for (cov in cov_temp) {
-    # apply ", applied_function , "  on independent variable and covariates
-    cov_temp[cov_temp==cov] <- paste0("", applied_function , " (", cov, ")")
-  }
-  ### changes
-
-  # Build dynamic formula for lm (to get starting values)
+  # Starting values come from lm on the same terms nls fits: f(regressor) and
+  # the covariates untransformed. lm used f(covariate) while nls used the
+  # covariate, so exp with an age covariate started from exp(50) and stopped
+  # on a singular gradient.
   if (length(covariates) > 0)
-    lm_formula_str <- paste0(dependent_variable, " ~ ", applied_function , " (", independent_variable, ") + ", paste(cov_temp, collapse = " + "))
+    lm_formula_str <- paste0(dependent_variable, " ~ ", applied_function , " (", independent_variable, ") + ", paste(covariates, collapse = " + "))
   else
     lm_formula_str <- paste0(dependent_variable, " ~ ", applied_function , " (", independent_variable, ")")
   lm_formula <- as.formula(lm_formula_str)

@@ -143,10 +143,10 @@ assoc_quantreg_metric_compute <- function(predicted_values, expected_values, tau
       ggplot2::ggsave(filename = filename, plot = observed_predicted_plot, device = ssEnv$plot_format, width = 8.27, height = 8.27, dpi = as.numeric(ssEnv$plot_resolution_ppi), bg = "transparent")
     }
 
-    # Check if the permutation_vector has data before plotting histogram
-    if (length(permutation_vector) == 0) {
-      warning("No data available for plotting histogram of betas.")
-    } else {
+    # The histogram of the permuted coefficients exists only for
+    # quantreg-permutation; quantreg never has one, and the warning this branch
+    # raised fired on every area of every run with charts.
+    if (length(permutation_vector) > 0) {
       chartFolder <- io_folder_create(ssEnv$result_folderChart, c("FITTED_MODEL"))
       filename <- io_file_path_build(chartFolder, c(as.character(family_test), independent_variable, "Vs", as.character(transformation_y), dependent_variable, "HISTOGRAM"), ssEnv$plot_format)
 

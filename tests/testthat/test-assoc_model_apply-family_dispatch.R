@@ -416,3 +416,457 @@ test_that("t.test.paired through the dispatcher matches stats::t.test on pairs m
   # mean of the within-subject differences, before minus after
   expect_equal(run$result$statistic_parameter, mean(before_values - after_values), tolerance = 1e-10)
 })
+
+## multinomial against nnet::multinom. The family inverts the roles: the
+## group is the response and the burden the predictor, so the formula reads
+## GROUP ~ BURDEN.
+
+# Guards the p-value of multinomial: the loop read coefficients[i, 4], a
+# fourth column that a model with an intercept and one predictor does not
+# have, so the family stopped on every call; and the Wald p-values computed
+# from the coefficients and their standard errors were never used. Expected:
+# one column per non-reference class with the Wald p-value of the burden
+# coefficient for that class against the reference, and pvalue equal to the
+# largest of them, the rule the family already applied. The result also named
+# two columns after their own content (X.r_model., X.multinomial.) instead of
+# writing r_model.
+test_that("multinomial through the dispatcher matches the Wald p-values of nnet::multinom", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(31)
+  data_frame <- data.frame(
+    BURDEN = c(stats::rnorm(20, mean = 0), stats::rnorm(20, mean = 1), stats::rnorm(20, mean = 2)),
+    GROUP = factor(rep(c("A", "B", "C"), each = 20))
+  )
+
+  run <- .dispatch_run("multinomial", data_frame, "GROUP ~ BURDEN", "BURDEN")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference_fit <- nnet::multinom(GROUP ~ BURDEN, data = data_frame, trace = FALSE)
+  reference_summary <- summary(reference_fit)
+  wald_z <- reference_summary$coefficients[, "BURDEN"] / reference_summary$standard.errors[, "BURDEN"]
+  wald_pvalue <- 2 * stats::pnorm(-abs(wald_z))
+
+  expect_equal(nrow(run$result), 1L)
+  expect_equal(run$result$r_model, "nnet::multinom")
+  expect_equal(run$result$PVALUE_B, unname(wald_pvalue["B"]), tolerance = 1e-6)
+  expect_equal(run$result$PVALUE_C, unname(wald_pvalue["C"]), tolerance = 1e-6)
+  expect_equal(run$result$pvalue, max(wald_pvalue), tolerance = 1e-6)
+})
+
+## quantreg against lqmm::lqm, the estimator the family calls, with the same
+## quantile and the same convergence settings.
+
+# The family wraps the fit in try(): a failure leaves a row with tau and
+# r_model only, which looks like a result. The test therefore checks the
+# coefficient, its p-value and the bounds, not that a row comes back, and
+# puts a covariate in the model so that a coefficient read from the wrong row
+# of the table would differ.
+test_that("quantreg through the dispatcher matches lqmm::lqm at the requested quantile", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(32)
+  exposure <- stats::rnorm(60)
+  age <- stats::rnorm(60, mean = 50, sd = 10)
+  data_frame <- data.frame(BURDEN = 2 * exposure + 0.05 * age + stats::rnorm(60), EXPOSURE = exposure, AGE = age)
+
+  run <- .dispatch_run("quantreg_0.75", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference_fit <- lqmm::lqm(BURDEN ~ EXPOSURE + AGE, tau = 0.75, data = data_frame,
+    control = list(loop_tol_ll = 1e-5, loop_max_iter = 10000, verbose = FALSE))
+  reference_table <- suppressMessages(summary(reference_fit)$tTable)
+
+  expect_equal(nrow(run$result), 1L)
+  expect_equal(run$result$tau, 0.75)
+  expect_equal(run$result$regressor_coefficient, reference_table["EXPOSURE", "Value"], tolerance = 1e-6)
+  # summary.lqm estimates the standard error by bootstrap, so two calls agree
+  # only roughly; the coefficient is deterministic
+  expect_equal(run$result$std.error, reference_table["EXPOSURE", "Std. Error"], tolerance = 0.2)
+  expect_lt(run$result$pvalue, 1e-6)
+  expect_lt(run$result$ci.lower, run$result$regressor_coefficient)
+  expect_gt(run$result$ci.upper, run$result$regressor_coefficient)
+})
+
+## polynomial against stats::lm on the monomials of the regressor. With a
+## partition of 1 the model is fitted on every sample, so the coefficients are
+## those of lm on the whole frame.
+
+# Guards the names and the values of the per-term columns: the estimate of a
+# term once carried the literal string INDEPENDENT_VARIABLE in its name while
+# its p-value carried the variable, and the standard error was never written.
+# The covariate is there so that a value written under the wrong term would
+# differ.
+test_that("polynomial through the dispatcher matches stats::lm term by term", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(33)
+  exposure <- stats::rnorm(60)
+  age <- stats::rnorm(60, mean = 50, sd = 10)
+  data_frame <- data.frame(BURDEN = 1 + exposure - 0.5 * exposure^2 + 0.05 * age + stats::rnorm(60, sd = 0.3), EXPOSURE = exposure, AGE = age)
+
+  run <- .dispatch_run("polynomial_2_1", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  reference <- stats::coef(summary(stats::lm(BURDEN ~ I(EXPOSURE^1) + I(EXPOSURE^2) + AGE, data = data_frame)))
+
+  expect_equal(nrow(run$result), 1L)
+  expect_equal(run$result$I_EXPOSURE_1_ESTIMATE, reference["I(EXPOSURE^1)", "Estimate"], tolerance = 1e-10)
+  expect_equal(run$result$I_EXPOSURE_2_ESTIMATE, reference["I(EXPOSURE^2)", "Estimate"], tolerance = 1e-10)
+  expect_equal(run$result$I_EXPOSURE_2_STD_ERROR, reference["I(EXPOSURE^2)", "Std. Error"], tolerance = 1e-10)
+  expect_equal(run$result$I_EXPOSURE_2_PVALUE, reference["I(EXPOSURE^2)", "Pr(>|t|)"], tolerance = 1e-10)
+  expect_equal(run$result$AGE_ESTIMATE, reference["AGE", "Estimate"], tolerance = 1e-10)
+})
+
+# Guards the p-value of the family as a whole: polynomial wrote one p-value
+# per term and no pvalue column, so its rows never received the adjustments
+# computed on PVALUE. The p-value is now the F test of all the polynomial terms
+# together, the full model against the one without the regressor, which keeps
+# the covariates; statistic_parameter is the F statistic. Without covariates
+# the reduced model is the intercept alone.
+test_that("polynomial through the dispatcher reports the joint F test of its terms", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(38)
+  exposure <- stats::rnorm(60)
+  age <- stats::rnorm(60, mean = 50, sd = 10)
+  data_frame <- data.frame(BURDEN = 0.3 * exposure - 0.2 * exposure^2 + 0.05 * age + stats::rnorm(60), EXPOSURE = exposure, AGE = age)
+
+  with_covariate <- .dispatch_run("polynomial_2_1", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(with_covariate$result_folder, recursive = TRUE), add = TRUE)
+  reference <- stats::anova(stats::lm(BURDEN ~ AGE, data = data_frame), stats::lm(BURDEN ~ EXPOSURE + I(EXPOSURE^2) + AGE, data = data_frame))
+  expect_equal(with_covariate$result$pvalue, reference[2, "Pr(>F)"], tolerance = 1e-10)
+  expect_equal(with_covariate$result$statistic_parameter, reference[2, "F"], tolerance = 1e-10)
+
+  without_covariate <- .dispatch_run("polynomial_3_1", data_frame, "BURDEN ~ EXPOSURE", "EXPOSURE")
+  on.exit(unlink(without_covariate$result_folder, recursive = TRUE), add = TRUE)
+  reference <- stats::anova(stats::lm(BURDEN ~ 1, data = data_frame), stats::lm(BURDEN ~ EXPOSURE + I(EXPOSURE^2) + I(EXPOSURE^3), data = data_frame))
+  expect_equal(without_covariate$result$pvalue, reference[2, "Pr(>F)"], tolerance = 1e-10)
+})
+
+## The non-linear families against stats::lm. Each fits
+## BURDEN = a + b * f(EXPOSURE) + c * AGE with stats::nls; the model is linear
+## in its parameters, so lm on f(EXPOSURE) gives the same estimates and is the
+## reference. The partition of 1 fits every sample.
+
+# Builds a frame whose burden follows f(EXPOSURE) plus an age effect.
+#
+# @param transform function applied to the exposure in the true model.
+# @param exposure_range numeric of length 2, range of the uniform exposure.
+# @param seed integer seed of the draw.
+# @return data frame with BURDEN, EXPOSURE and AGE.
+.nonlinear_frame <- function(transform, exposure_range, seed) {
+  set.seed(seed)
+  exposure <- stats::runif(60, exposure_range[1], exposure_range[2])
+  age <- stats::rnorm(60, mean = 50, sd = 10)
+  data.frame(BURDEN = 1 + 2 * transform(exposure) + 0.05 * age + stats::rnorm(60, sd = 0.2), EXPOSURE = exposure, AGE = age)
+}
+
+# Guards three defects:
+# - log and log10 shifted the exposure by one whenever its minimum was not
+#   below zero, so on a positive exposure they fitted log(x + 1), a model the
+#   family string does not name;
+# - pow10 called a function pow10 that R does not have, and stopped;
+# - the starting values came from lm on f(AGE) while nls used AGE, so exp with
+#   a covariate started from exp(50) and stopped on a singular gradient.
+nonlinear_cases <- list(
+  list(family = "log_1", transform = log, exposure_range = c(1, 5)),
+  list(family = "log10_1", transform = log10, exposure_range = c(1, 5)),
+  list(family = "pow10_1", transform = function(x) 10^x, exposure_range = c(0, 1)),
+  list(family = "exp_1", transform = exp, exposure_range = c(0, 2))
+)
+for (nonlinear_case in nonlinear_cases) {
+  test_that(paste(nonlinear_case$family, "with a covariate through the dispatcher matches stats::lm on the transformed exposure"), {
+    on.exit(SEMseeker:::core_env_close(), add = TRUE)
+    data_frame <- .nonlinear_frame(nonlinear_case$transform, nonlinear_case$exposure_range, seed = 35)
+
+    run <- .dispatch_run(nonlinear_case$family, data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+    on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+    reference_frame <- data.frame(BURDEN = data_frame$BURDEN, TRANSFORMED = nonlinear_case$transform(data_frame$EXPOSURE), AGE = data_frame$AGE)
+    reference <- stats::coef(summary(stats::lm(BURDEN ~ TRANSFORMED + AGE, data = reference_frame)))
+
+    expect_equal(nrow(run$result), 1L)
+    expect_equal(run$result$EXPOSURE_ESTIMATE, reference["TRANSFORMED", "Estimate"], tolerance = 1e-6)
+    expect_equal(run$result$EXPOSURE_PVALUE, reference["TRANSFORMED", "Pr(>|t|)"], tolerance = 1e-6)
+    expect_equal(run$result$AGE_ESTIMATE, reference["AGE", "Estimate"], tolerance = 1e-6)
+  })
+}
+
+# The other side of the shift: a regressor that reaches below zero is moved by
+# the whole number that brings its minimum above zero, the fit is the one on
+# the shifted regressor, and the shift is written to the result.
+test_that("log_1 shifts a regressor that reaches below zero and reports the shift", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  data_frame <- .nonlinear_frame(function(x) log(x + 3), c(-2.5, 2), seed = 36)
+
+  run <- .dispatch_run("log_1", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  # min(EXPOSURE) lies in (-2.5, -2], so ceiling() gives -2 and the shift is 3
+  expect_equal(run$result$INDEPENDENT_VARIABLE_SHIFT, 3)
+  reference_frame <- data.frame(BURDEN = data_frame$BURDEN, TRANSFORMED = log(data_frame$EXPOSURE + 3), AGE = data_frame$AGE)
+  reference <- stats::coef(summary(stats::lm(BURDEN ~ TRANSFORMED + AGE, data = reference_frame)))
+  expect_equal(run$result$EXPOSURE_ESTIMATE, reference["TRANSFORMED", "Estimate"], tolerance = 1e-6)
+})
+
+## jsd against the Jensen-Shannon divergence written from its definition:
+## JSD(P, Q) = KL(P || M) / 2 + KL(Q || M) / 2 with M = (P + Q) / 2, in bits.
+## The p-value comes from relabelling the groups.
+
+# A count burden keeps the two distributions on a shared support; the
+# divergence is then strictly between 0 and 1 and a value computed on the
+# wrong pair of distributions, or in another unit, would differ.
+test_that("jsd through the dispatcher matches the Jensen-Shannon divergence of the two groups", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(37)
+  data_frame <- data.frame(
+    BURDEN = c(stats::rpois(40, lambda = 2), stats::rpois(40, lambda = 4)),
+    GROUP = factor(c(rep("ctrl", 40), rep("case", 40)), levels = c("ctrl", "case"))
+  )
+
+  run <- .dispatch_run("jsd", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  support <- sort(unique(data_frame$BURDEN))
+  first_distribution <- tabulate(match(data_frame$BURDEN[data_frame$GROUP == "ctrl"], support), nbins = length(support)) / 40
+  second_distribution <- tabulate(match(data_frame$BURDEN[data_frame$GROUP == "case"], support), nbins = length(support)) / 40
+  mixture <- (first_distribution + second_distribution) / 2
+  kullback_leibler_bits <- function(distribution, reference) {
+    kept <- distribution > 0
+    sum(distribution[kept] * log2(distribution[kept] / reference[kept]))
+  }
+  expected_divergence <- kullback_leibler_bits(first_distribution, mixture) / 2 + kullback_leibler_bits(second_distribution, mixture) / 2
+
+  expect_equal(nrow(run$result), 1L)
+  expect_equal(unname(run$result$statistic_parameter), expected_divergence, tolerance = 1e-10)
+  # two Poisson means two apart: no relabelling of the groups reaches the
+  # observed divergence, so the permutation p-value sits at its floor
+  expect_lt(run$result$pvalue, 0.01)
+})
+
+# Guards the support of a continuous burden and the p-value. The distributions
+# were built on the distinct values rounded to three decimals: on a continuous
+# burden the groups share almost none, so the divergence was close to 1 even
+# for two samples of one distribution, and the family reported no p-value.
+# Now a continuous burden is cut into classes shared by the two groups, as
+# many as the Freedman-Diaconis rule gives on the pooled values, and the
+# p-value comes from relabelling the groups.
+test_that("jsd on a continuous burden compares shared classes and reports a permutation p-value", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(39)
+  same_distribution <- data.frame(
+    BURDEN = stats::rnorm(80),
+    GROUP = factor(rep(c("ctrl", "case"), each = 40), levels = c("ctrl", "case"))
+  )
+  shifted <- same_distribution
+  shifted$BURDEN[shifted$GROUP == "case"] <- shifted$BURDEN[shifted$GROUP == "case"] + 2
+
+  same_run <- .dispatch_run("jsd", same_distribution, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(same_run$result_folder, recursive = TRUE), add = TRUE)
+  shifted_run <- .dispatch_run("jsd", shifted, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(shifted_run$result_folder, recursive = TRUE), add = TRUE)
+
+  # the expected divergence on classes cut by the Freedman-Diaconis rule
+  pooled <- same_distribution$BURDEN
+  breaks <- seq(min(pooled), max(pooled), length.out = grDevices::nclass.FD(pooled) + 1)
+  class_of <- cut(pooled, breaks = breaks, include.lowest = TRUE)
+  first_distribution <- as.numeric(table(class_of[same_distribution$GROUP == "ctrl"])) / 40
+  second_distribution <- as.numeric(table(class_of[same_distribution$GROUP == "case"])) / 40
+  mixture <- (first_distribution + second_distribution) / 2
+  kullback_leibler_bits <- function(distribution, reference) {
+    kept <- distribution > 0
+    sum(distribution[kept] * log2(distribution[kept] / reference[kept]))
+  }
+  expected_divergence <- kullback_leibler_bits(first_distribution, mixture) / 2 + kullback_leibler_bits(second_distribution, mixture) / 2
+
+  expect_equal(unname(same_run$result$statistic_parameter), expected_divergence, tolerance = 1e-10)
+  expect_lt(same_run$result$statistic_parameter, 0.5)
+  expect_gt(same_run$result$pvalue, 0.05)
+  expect_gt(shifted_run$result$statistic_parameter, same_run$result$statistic_parameter)
+  expect_lt(shifted_run$result$pvalue, 0.01)
+})
+
+# wilcoxon reports the divergence of the same two groups next to its own
+# statistic; it had its own copy of the computation, on unrounded values, so
+# on a continuous burden it was 1 whatever the data.
+test_that("wilcoxon reports the same divergence as jsd", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(40)
+  data_frame <- data.frame(
+    BURDEN = c(stats::rnorm(40), stats::rnorm(40, mean = 0.5)),
+    GROUP = factor(rep(c("ctrl", "case"), each = 40), levels = c("ctrl", "case"))
+  )
+
+  jsd_run <- .dispatch_run("jsd", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(jsd_run$result_folder, recursive = TRUE), add = TRUE)
+  wilcoxon_run <- .dispatch_run("wilcoxon", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(wilcoxon_run$result_folder, recursive = TRUE), add = TRUE)
+
+  expect_equal(unname(wilcoxon_run$result$jsd), unname(jsd_run$result$statistic_parameter), tolerance = 1e-12)
+  expect_lt(wilcoxon_run$result$jsd, 1)
+})
+
+# Guards the chart of quantreg: the metric function warned that there was no
+# permutation vector to draw a histogram of, on every area of every run with
+# charts, although only quantreg-permutation ever has one. The chart of
+# observed against predicted values is still drawn.
+test_that("quantreg with plot = TRUE draws its chart without a warning about permutations", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(41)
+  exposure <- stats::rnorm(40)
+  data_frame <- data.frame(BURDEN = 2 * exposure + stats::rnorm(40), EXPOSURE = exposure)
+
+  expect_no_warning(
+    run <- .dispatch_run("quantreg_0.5", data_frame, "BURDEN ~ EXPOSURE", "EXPOSURE", plot = TRUE),
+    message = "histogram"
+  )
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  charts <- list.files(run$result_folder, pattern = "^QUANTREG_0_5_EXPOSURE_VS_BURDEN", recursive = TRUE)
+  expect_length(charts, 1L)
+})
+
+## The permutation families against the exact permutation test. With six
+## samples per group there are choose(12, 6) = 924 ways to label them, and with
+## seven samples 5040 orderings of the exposure: the exact two-sided p-value is
+## the share of all of them whose statistic is, in absolute value, at least the
+## observed one. The dispatcher draws 20000 permutations, so its p-value,
+## (1 + count) / (1 + 20000), lies within about 0.01 of the exact one.
+
+# Exact two-sided permutation p-value of a two-group statistic.
+#
+# @param burden_values numeric, the burden of the twelve samples.
+# @param group_statistic function of (first_group_values, second_group_values)
+#   returning the statistic.
+# @return list with the observed statistic and the exact p-value.
+.exact_two_group_pvalue <- function(burden_values, group_statistic) {
+  sample_count <- length(burden_values)
+  observed <- group_statistic(burden_values[1:(sample_count / 2)], burden_values[(sample_count / 2 + 1):sample_count])
+  labellings <- utils::combn(sample_count, sample_count / 2)
+  statistics <- apply(labellings, 2, function(first_group) group_statistic(burden_values[first_group], burden_values[-first_group]))
+  list(observed = observed, pvalue = mean(abs(statistics) >= abs(observed) - 1e-12))
+}
+
+# Guards the p-value of mean-permutation: it was one-sided, with the side chosen
+# after looking at where the observed difference fell, so it was about half the
+# two-sided p-value of the other tests and could be 0.
+test_that("mean-permutation through the dispatcher matches the exact two-sided permutation test", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  # this draw has an exact two-sided p-value of 0.21: a one-sided p-value is
+  # about 0.10, far outside the tolerance
+  set.seed(54)
+  burden_values <- c(stats::rnorm(6), stats::rnorm(6, mean = 0.9))
+  data_frame <- data.frame(BURDEN = burden_values, GROUP = factor(rep(c("ctrl", "case"), each = 6), levels = c("ctrl", "case")))
+
+  run <- .dispatch_run("mean-permutation_20000_20000_0.95", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  exact <- .exact_two_group_pvalue(burden_values, function(first_values, second_values) mean(first_values) - mean(second_values))
+  expect_equal(abs(run$result$statistic_parameter), abs(exact$observed), tolerance = 1e-10)
+  expect_equal(run$result$pvalue, exact$pvalue, tolerance = 0.015, scale = 1)
+})
+
+# quantile-permutation already counted both sides; the test pins the +1 rule
+# and the statistic at the requested quantile against the exact test.
+test_that("quantile-permutation through the dispatcher matches the exact two-sided permutation test", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(43)
+  burden_values <- c(stats::rnorm(6), stats::rnorm(6, mean = 1))
+  data_frame <- data.frame(BURDEN = burden_values, GROUP = factor(rep(c("ctrl", "case"), each = 6), levels = c("ctrl", "case")))
+
+  run <- .dispatch_run("quantile-permutation_0.5_20000_20000_0.95", data_frame, "BURDEN ~ GROUP", "GROUP")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  exact <- .exact_two_group_pvalue(burden_values, function(first_values, second_values) {
+    unname(stats::quantile(first_values, 0.5) - stats::quantile(second_values, 0.5))
+  })
+  expect_equal(run$result$pvalue, exact$pvalue, tolerance = 0.015, scale = 1)
+})
+
+# Every ordering of 1..n, one per row.
+#
+# @param element_count integer, n.
+# @return integer matrix with factorial(n) rows and n columns.
+.all_orderings <- function(element_count) {
+  if (element_count == 1)
+    return(matrix(1L, 1, 1))
+  smaller <- .all_orderings(element_count - 1)
+  do.call(rbind, lapply(seq_len(element_count), function(first_element) {
+    rest <- setdiff(seq_len(element_count), first_element)
+    cbind(first_element, matrix(rest[smaller], nrow = nrow(smaller)))
+  }))
+}
+
+# spearman-permutation against the exact test over all 5040 orderings.
+test_that("spearman-permutation through the dispatcher matches the exact two-sided permutation test", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(44)
+  exposure <- stats::rnorm(7)
+  data_frame <- data.frame(BURDEN = exposure + stats::rnorm(7), EXPOSURE = exposure)
+
+  run <- .dispatch_run("spearman-permutation_20000_20000_0.95", data_frame, "BURDEN ~ EXPOSURE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  observed <- stats::cor(data_frame$BURDEN, data_frame$EXPOSURE, method = "spearman")
+  orderings <- .all_orderings(7)
+  statistics <- apply(orderings, 1, function(ordering) stats::cor(data_frame$BURDEN, data_frame$EXPOSURE[ordering], method = "spearman"))
+  exact_pvalue <- mean(abs(statistics) >= abs(observed) - 1e-12)
+  expect_equal(run$result$statistic_parameter, observed, tolerance = 1e-10)
+  expect_equal(run$result$pvalue, exact_pvalue, tolerance = 0.015, scale = 1)
+})
+
+# Guards the floor of the p-value and the names of the quantile columns. A
+# permutation p-value of 0 claims that the observed labelling is impossible
+# under the null, although it is one of the labellings; it counts among them, so
+# the smallest p-value is 1 / (1 + permutations). The columns ci.lower and
+# ci.upper held quantiles of the null distribution, not a confidence interval
+# of the statistic; they are null_quantile_lower and null_quantile_upper. The
+# number of permutations reported is the number drawn: quantile-permutation
+# kept the first round's count after running the second.
+test_that("the permutation families never report a p-value of 0 and name the null quantiles as such", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(45)
+  exposure <- stats::rnorm(40)
+  correlated <- data.frame(BURDEN = exposure * 3 + stats::rnorm(40, sd = 0.3), EXPOSURE = exposure)
+  separated <- data.frame(BURDEN = c(stats::rnorm(20), stats::rnorm(20, mean = 6)), GROUP = factor(rep(c("ctrl", "case"), each = 20)))
+
+  cases <- list(
+    list(family = "spearman-permutation_100_300_0.95", data = correlated, formula = "BURDEN ~ EXPOSURE", variable = "EXPOSURE"),
+    list(family = "mean-permutation_100_300_0.95", data = separated, formula = "BURDEN ~ GROUP", variable = "GROUP"),
+    list(family = "quantile-permutation_0.5_100_300_0.95", data = separated, formula = "BURDEN ~ GROUP", variable = "GROUP")
+  )
+  for (permutation_case in cases) {
+    run <- .dispatch_run(permutation_case$family, permutation_case$data, permutation_case$formula, permutation_case$variable)
+    on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+    # the first round is significant, so the second round of 300 runs
+    expect_equal(run$result$n_permutations, 300, label = permutation_case$family)
+    expect_equal(run$result$pvalue, 1 / 301, label = permutation_case$family)
+    expect_false(any(c("ci.lower", "ci.upper") %in% colnames(run$result)), label = permutation_case$family)
+    expect_lt(run$result$null_quantile_lower, run$result$null_quantile_upper, label = permutation_case$family)
+  }
+})
+
+# Guards the permutation scheme of quantreg-permutation with a covariate. The
+# burden depends on AGE only and the exposure is AGE plus a little noise, so
+# the exposure has no effect of its own: the null holds. Permuting the
+# exposure alone also broke its link with AGE, so the permuted coefficients
+# were four to five times less spread than the observed one and the p-value
+# was below 0.01 on eight draws out of twelve of this design. The
+# Freedman-Lane scheme permutes the residuals of the model without the
+# exposure and keeps that link. The interval is the one of the coefficient,
+# from lqmm; the quantiles of the null distribution have their own columns.
+test_that("quantreg-permutation with a correlated covariate keeps the null and its interval", {
+  on.exit(SEMseeker:::core_env_close(), add = TRUE)
+  set.seed(5)
+  age <- stats::rnorm(40)
+  exposure <- age + stats::rnorm(40, sd = 0.2)
+  data_frame <- data.frame(BURDEN = 2 * age + stats::rnorm(40), EXPOSURE = exposure, AGE = age)
+
+  run <- .dispatch_run("quantreg-permutation_0.5_200_200_0.95", data_frame, "BURDEN ~ EXPOSURE + AGE", "EXPOSURE")
+  on.exit(unlink(run$result_folder, recursive = TRUE), add = TRUE)
+
+  # permuting the exposure alone gives 0.005 on this draw
+  expect_gt(run$result$pvalue, 0.1)
+  expect_lt(run$result$ci.lower, run$result$not_permutated_regression_coefficient)
+  expect_gt(run$result$ci.upper, run$result$not_permutated_regression_coefficient)
+  expect_lt(run$result$null_quantile_lower, 0)
+  expect_gt(run$result$null_quantile_upper, 0)
+  expect_equal(run$result$n_permutations, 200)
+})

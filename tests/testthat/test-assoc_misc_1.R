@@ -154,17 +154,19 @@ test_that("assoc_permutation_pvalue_compute: large statistic gives small p-value
   expect_lt(p_value, 0.01)
 })
 
-test_that("assoc_permutation_pvalue_compute: statistic = median gives p-value ~ 0.5", {
-  set.seed(42)
-  perm <- rnorm(10000, mean = 0, sd = 1)
-  med <- median(perm)
-  result <- SEMseeker:::assoc_permutation_pvalue_compute(perm, statistic_parameter = med, conf.level = 0.95)
-  p_value <- result[3]
-  expect_lt(p_value, 0.6)
-  expect_gt(p_value, 0.4)
+# The p-value is two-sided and counts the observed labelling: of the six
+# permuted statistics, four reach |2| (-3, -2, 2, 3), so it is (1 + 4) / (1 + 6).
+# The rule it replaced took one side, chosen from where the statistic fell
+# against the median of the permutations, and gave 2 / 6 here.
+test_that("assoc_permutation_pvalue_compute: two-sided p-value counting the observed labelling", {
+  result <- SEMseeker:::assoc_permutation_pvalue_compute(c(-3, -2, -1, 1, 2, 3), statistic_parameter = 2, conf.level = 0.95)
+  expect_equal(unname(result[3]), 5 / 7)
+  # a statistic beyond every permutation gets the floor, never 0
+  result <- SEMseeker:::assoc_permutation_pvalue_compute(c(-3, -2, -1, 1, 2, 3), statistic_parameter = 10, conf.level = 0.95)
+  expect_equal(unname(result[3]), 1 / 7)
 })
 
-test_that("assoc_permutation_pvalue_compute: CI lower < CI upper", {
+test_that("assoc_permutation_pvalue_compute: lower null quantile < upper null quantile", {
   set.seed(42)
   perm <- rnorm(1000)
   result <- SEMseeker:::assoc_permutation_pvalue_compute(perm, statistic_parameter = 0, conf.level = 0.95)

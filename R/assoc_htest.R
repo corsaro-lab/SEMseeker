@@ -208,27 +208,18 @@ assoc_htest_run <- function (family_test, tempDataFrame, sig.formula,burdenValue
 
   if(family_test=="jsd")
   {
-    # Sample observations for the first and second sample
     tempDataFrame <- as.data.frame(tempDataFrame)
-    dep_var <- strsplit(gsub("\ ","",as.character(sig.formula)),"~")
-    SPLIT <- split(round(tempDataFrame[,dep_var[[2]]],3), tempDataFrame[,dep_var[[3]]])
-    sample1 <- SPLIT[[1]]
-    sample2 <- SPLIT[[2]]
+    dep_var <- strsplit(gsub("\\ ","",as.character(sig.formula)),"~")
+    burden_values <- tempDataFrame[,dep_var[[2]]]
+    group_values <- tempDataFrame[,dep_var[[3]]]
+    group_split <- split(burden_values, group_values)
 
-    # Combine the unique elements from both samples to create a common event space
-    common_events <- unique(c(sample1, sample2))
-
-    # Create adjusted frequency tables for both samples
-    frequency_table1_adjusted <- tabulate(match(sample1, common_events), nbins = length(common_events))
-    frequency_table2_adjusted <- tabulate(match(sample2, common_events), nbins = length(common_events))
-
-    # Convert adjusted frequencies to probabilities
-    probability_distribution1_adjusted <- frequency_table1_adjusted / sum(frequency_table1_adjusted)
-    probability_distribution2_adjusted <- frequency_table2_adjusted / sum(frequency_table2_adjusted)
-
-    # Calculate the Jensen-Shannon distance
-    res$statistic_parameter <- suppressMessages(suppressWarnings(philentropy::JSD(rbind(probability_distribution1_adjusted, probability_distribution2_adjusted))))
-    res$r_model <- "philentropy.JSD"
+    # Jensen-Shannon divergence in bits, with a p-value from relabelling the
+    # groups: see assoc_jsd_divergence() for the support of the two
+    # distributions and assoc_jsd_permutation_pvalue() for the p-value.
+    res$statistic_parameter <- assoc_jsd_divergence(group_split[[1]], group_split[[2]])
+    res$pvalue <- assoc_jsd_permutation_pvalue(burden_values, group_values, res$statistic_parameter)
+    res$r_model <- "assoc_jsd_permutation"
   }
 
   if(family_test=="wilcoxon")
@@ -255,23 +246,10 @@ assoc_htest_run <- function (family_test, tempDataFrame, sig.formula,burdenValue
     dep_var <- strsplit(gsub("\ ","",as.character(sig.formula)),"~")
     SPLIT <- split(tempDataFrame[,dep_var[[2]]], tempDataFrame[,dep_var[[3]]])
 
-    ## calculate the JSD
-    sample1 <- SPLIT[[1]]
-    sample2 <- SPLIT[[2]]
-
-    # Combine the unique elements from both samples to create a common event space
-    common_events <- unique(c(sample1, sample2))
-
-    # Create adjusted frequency tables for both samples
-    frequency_table1_adjusted <- tabulate(match(sample1, common_events), nbins = length(common_events))
-    frequency_table2_adjusted <- tabulate(match(sample2, common_events), nbins = length(common_events))
-
-    # Convert adjusted frequencies to probabilities
-    probability_distribution1_adjusted <- frequency_table1_adjusted / sum(frequency_table1_adjusted)
-    probability_distribution2_adjusted <- frequency_table2_adjusted / sum(frequency_table2_adjusted)
-
-    # Calculate the Jensen-Shannon distance
-    res$jsd <- suppressMessages(suppressWarnings(philentropy::JSD(rbind(probability_distribution1_adjusted, probability_distribution2_adjusted))))
+    # The divergence of the same two groups, computed as the jsd family does.
+    # This copy built the distributions on the distinct unrounded values, so on
+    # a continuous burden it was 1 whatever the data.
+    res$jsd <- assoc_jsd_divergence(SPLIT[[1]], SPLIT[[2]])
 
     # Three names for one number, and two of the three were wrong about it.
     #
@@ -438,7 +416,6 @@ assoc_htest_paired_run <- function (family_test, tempDataFrame, sig.formula,burd
     # probability_distribution2_adjusted <- frequency_table2_adjusted / sum(frequency_table2_adjusted)
     #
     # # Calculate the Jensen-Shannon distance
-    # res$jsd <- suppressMessages(suppressWarnings(philentropy::JSD(rbind(probability_distribution1_adjusted, probability_distribution2_adjusted))))
     #
     # # Calculate effect size
     # es_res <- effsize::VD.A(SPLIT[[1]], SPLIT[[2]])
@@ -477,4 +454,78 @@ assoc_htest_paired_run <- function (family_test, tempDataFrame, sig.formula,burd
 
   return(res)
 
+}
+
+
+#' Jensen-Shannon divergence between the burden of two groups
+#'
+#' The divergence compares two distributions on a shared support, so the
+#' support decides what it measures. A burden of whole numbers (counts) keeps
+#' its own values. A continuous burden shares almost no value between two
+#' groups, and on its distinct values the divergence is close to 1 whatever
+#' the data: it is cut into classes shared by the two groups, equal in width
+#' between the pooled minimum and maximum, as many as the Freedman-Diaconis
+#' rule gives on the pooled values.
+#'
+#' @param first_values numeric, burden of the first group; NA values are dropped.
+#' @param second_values numeric, burden of the second group; NA values are dropped.
+#' @return the Jensen-Shannon divergence in bits, between 0 and 1; NA when a
+#'   group has no value.
+#' @keywords internal
+#' @noRd
+assoc_jsd_divergence <- function(first_values, second_values) {
+  first_values <- first_values[!is.na(first_values)]
+  second_values <- second_values[!is.na(second_values)]
+  if (length(first_values) == 0 || length(second_values) == 0)
+    return(NA_real_)
+
+  pooled_values <- c(first_values, second_values)
+  if (all(pooled_values == round(pooled_values)) || length(unique(pooled_values)) == 1) {
+    support <- sort(unique(pooled_values))
+    first_classes <- match(first_values, support)
+    second_classes <- match(second_values, support)
+    class_count <- length(support)
+  } else {
+    class_count <- max(1L, grDevices::nclass.FD(pooled_values))
+    breaks <- seq(min(pooled_values), max(pooled_values), length.out = class_count + 1)
+    first_classes <- as.integer(cut(first_values, breaks = breaks, include.lowest = TRUE))
+    second_classes <- as.integer(cut(second_values, breaks = breaks, include.lowest = TRUE))
+  }
+
+  first_distribution <- tabulate(first_classes, nbins = class_count) / length(first_values)
+  second_distribution <- tabulate(second_classes, nbins = class_count) / length(second_values)
+  mixture <- (first_distribution + second_distribution) / 2
+  kullback_leibler_bits <- function(distribution) {
+    kept <- distribution > 0
+    sum(distribution[kept] * log2(distribution[kept] / mixture[kept]))
+  }
+  kullback_leibler_bits(first_distribution) / 2 + kullback_leibler_bits(second_distribution) / 2
+}
+
+#' Permutation p-value of the Jensen-Shannon divergence
+#'
+#' The divergence has no reference distribution under the null hypothesis of
+#' one distribution for both groups, so the p-value comes from relabelling the
+#' groups: the share of relabellings whose divergence reaches the observed one,
+#' counting the observed labelling among them so that the p-value is never 0.
+#'
+#' @param burden_values numeric, burden of every sample.
+#' @param group_values factor or vector of two levels, the group of every sample,
+#'   in the order of \code{burden_values}.
+#' @param observed_divergence the divergence of the observed labelling, in bits.
+#' @param n_permutations number of relabellings; 1000 by default.
+#' @return the permutation p-value, between 1 / (n_permutations + 1) and 1; NA
+#'   when the observed divergence is NA.
+#' @keywords internal
+#' @noRd
+assoc_jsd_permutation_pvalue <- function(burden_values, group_values, observed_divergence, n_permutations = 1000) {
+  if (is.na(observed_divergence))
+    return(NA_real_)
+  group_values <- as.factor(group_values)
+  first_level <- levels(group_values)[1]
+  permuted_divergences <- vapply(seq_len(n_permutations), function(permutation_index) {
+    permuted_groups <- sample(group_values)
+    assoc_jsd_divergence(burden_values[permuted_groups == first_level], burden_values[permuted_groups != first_level])
+  }, numeric(1))
+  (1 + sum(permuted_divergences >= observed_divergence - 1e-12)) / (1 + n_permutations)
 }

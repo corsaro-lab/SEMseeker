@@ -142,21 +142,52 @@ one whose order is declared with `independent_variable_order`.
 
 | Family | Syntax | Use |
 |---|---|---|
-| Two groups | `"wilcoxon"`, `"t.test"`, `"jsd"` | Burden or marker between two levels; `jsd` is the Jensen-Shannon divergence |
+| Two groups | `"wilcoxon"`, `"t.test"`, `"jsd"` | Burden or marker between two levels; `jsd` is the Jensen-Shannon divergence in bits, on the values of a count burden or on classes shared by the two groups (Freedman-Diaconis rule) for a continuous one, with a p-value from 1000 relabellings of the groups |
 | Paired | `"wilcoxon.paired@<pairing variable>"`, `"t.test.paired@<pairing variable>"` | Matched samples, paired by a column of the sample sheet |
 | More groups, counts | `"kruskal.test"`, `"chisq.test"`, `"fisher.test"` | Several levels, or a categorical outcome |
 | Correlation | `"pearson"`, `"spearman"` [@spearman1904], `"kendall"` [@kendall1938] | Monotone or linear association with a numeric variable |
 | Regression | `"gaussian"`, `"poisson"`, `"binomial"`, `"binomial_bulk"`, `"multinomial"` | Generalised linear models [@glm-nelder] |
 | Quantile regression | `"quantreg_<tau>"` | Regression on the quantile `tau` [@quantreg-koenker] |
-| Polynomial | `"polynomial_<degree>_<partition>"` | Non-linear trend of the given degree |
+| Polynomial | `"polynomial_<degree>_<partition>"` | Non-linear trend of the given degree; the p-value is the F test of all the polynomial terms together, the covariates kept in both models, and each term also reports its own estimate and p-value |
 | Non-linear | `"exp_<partition>"`, `"log_<partition>"`, `"log10_<partition>"`, `"pow10_<partition>"` | Exponential, logarithmic and power trends |
 | Linear models for arrays | `"limma_<degree>"`, `"voom_<degree>"` | Moderated statistics (requires limma) |
-| Permutation | `"mean-permutation_<tests>_<permutations>_<confidence>"`, `"spearman-permutation_<tests>_<permutations>_<confidence>"`, `"quantile-permutation_<quantile>_<tests>_<permutations>_<confidence>"`, `"quantreg-permutation_<tau>_<tests>_<permutations>_<confidence>"` | p-values from permutations, for small samples |
+| Permutation | `"mean-permutation_<tests>_<permutations>_<confidence>"`, `"spearman-permutation_<tests>_<permutations>_<confidence>"`, `"quantile-permutation_<quantile>_<tests>_<permutations>_<confidence>"`, `"quantreg-permutation_<tau>_<tests>_<permutations>_<confidence>"` | p-values from permutations, for small samples; see [Permutation families](#permutation-families) |
 | Mediation | `"mediation-ridge_<lambda>_<tests>_<permutations>"` | The marker as mediator between a treatment (the first covariate) and an outcome (the independent variable) |
 
 `mediation-linear` and `mediation-quantreg` are refused in this version: they
 never returned a valid result, and `mediation-ridge` answers the same
 question.
+
+### Permutation families
+
+The four permutation families share one schedule and one p-value rule.
+
+- **Statistic.** `mean-permutation` uses the difference of the group means,
+  `quantile-permutation` the difference of the group quantiles at `<quantile>`,
+  `spearman-permutation` the Spearman correlation and `quantreg-permutation`
+  the coefficient of the variable in a quantile regression at `<tau>`.
+- **Schedule.** A first round of `<tests>` permutations runs; when its p-value
+  is below `1 - <confidence>`, a second round of `<permutations>` replaces it,
+  so that small p-values are estimated more precisely. `n_permutations` in the
+  result is the number behind the reported p-value.
+- **p-value.** Two-sided, like the parametric tests: the share of permutations
+  whose statistic is, in absolute value, at least the observed one, counting
+  the observed labelling among them, `(1 + count) / (1 + permutations)`. It is
+  therefore never 0; the smallest value is `1 / (1 + permutations)`
+  [@phipson-smyth-2010].
+- **Null quantiles.** `null_quantile_lower` and `null_quantile_upper` are the
+  quantiles of the statistic under the null hypothesis that leave
+  `(1 - <confidence>) / 2` of the permutations on each side. They show where
+  the statistic falls when there is no association; they are not a confidence
+  interval of the statistic.
+- **Covariates.** `quantreg-permutation` is the only permutation family that
+  takes covariates. It follows the Freedman-Lane scheme
+  [@freedman-lane-1983]: the model without the variable is fitted once, its
+  residuals are permuted and added back to its fitted values, and the full
+  model is fitted on that burden. Permuting the variable alone would also break
+  its link with the covariates and give p-values that are too small whenever
+  the two are correlated. `ci.lower` and `ci.upper` of this family are the
+  confidence interval of the coefficient, from lqmm.
 
 ## Optional columns
 
