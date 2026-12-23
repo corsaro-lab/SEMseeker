@@ -366,12 +366,7 @@ assoc_result_read <- function (inference_detail, marker,
   if(nrow(results_inference) == 0)
     return(data.frame())
 
-  entrez_ids <- rep(NA, length(results_inference$AREA_OF_TEST))
-  tryCatch({
-    entrez_ids <- AnnotationDbi::mapIds(anno_symbol_db_get(), keys = results_inference$AREA_OF_TEST, column = "ENTREZID", keytype = "SYMBOL", multiVals = "first")
-  }, error = function(e) {
-
-  })
+  entrez_ids <- assoc_result_entrez_get(results_inference$AREA_OF_TEST)
 
   results_inference$ENTREZID <- entrez_ids
   #
@@ -456,4 +451,59 @@ assoc_result_job_finalize <- function(results, inference_detail, family_test,
     " Association Analysis finished in ", total_time,
     " minutes. \n ####################################################")
   invisible(NULL)
+}
+
+#' Entrez identifiers for the gene names of an association result
+#'
+#' Every enrichment backend asks for genes by Entrez identifier, while the
+#' result names them as the probe annotation did, and array manifests are older
+#' than the gene nomenclature: on a 450K manifest about one name in seven is no
+#' longer an official symbol. Matching on the official symbol alone drops those
+#' genes from every enrichment without a word, and the dropped ones are not a
+#' random sample (renamed genes are the better studied ones).
+#'
+#' A name is looked up first as an official symbol; a name that is not one is
+#' looked up among the aliases, and kept only when the alias points to exactly
+#' one gene. An ambiguous alias is left unresolved rather than given to one of
+#' its genes at random.
+#'
+#' @param gene_names character vector of gene names, as they appear in
+#'   `AREA_OF_TEST`. `NA` and names that are not genes (coordinates, probe ids)
+#'   simply resolve to `NA`.
+#' @return character vector of the same length, the Entrez identifier or `NA`.
+#'   All `NA` when the annotation packages are not installed.
+#'
+#' @keywords internal
+#' @noRd
+assoc_result_entrez_get <- function(gene_names) {
+  entrez_ids <- rep(NA_character_, length(gene_names))
+  if (length(gene_names) == 0L) return(entrez_ids)
+  lookup_keys <- unique(as.character(gene_names[!is.na(gene_names)]))
+  if (length(lookup_keys) == 0L) return(entrez_ids)
+
+  entrez_by_name <- tryCatch({
+    symbol_db <- anno_symbol_db_get()
+    # mapIds() stops when none of the keys is valid, so only valid keys are
+    # asked: a table of coordinates, or of aliases only, must resolve to NA,
+    # not fail as a whole.
+    by_symbol <- stats::setNames(rep(NA_character_, length(lookup_keys)), lookup_keys)
+    symbol_names <- intersect(lookup_keys, AnnotationDbi::keys(symbol_db, keytype = "SYMBOL"))
+    if (length(symbol_names) > 0L)
+      by_symbol[symbol_names] <- as.character(suppressMessages(AnnotationDbi::mapIds(symbol_db, keys = symbol_names,
+        column = "ENTREZID", keytype = "SYMBOL", multiVals = "first")))
+    unresolved_names <- names(by_symbol)[is.na(by_symbol)]
+    unresolved_names <- intersect(unresolved_names, AnnotationDbi::keys(symbol_db, keytype = "ALIAS"))
+    if (length(unresolved_names) > 0L) {
+      by_alias <- suppressMessages(AnnotationDbi::mapIds(symbol_db, keys = unresolved_names,
+        column = "ENTREZID", keytype = "ALIAS", multiVals = "list"))
+      alias_is_unique <- vapply(by_alias, function(candidates) length(unique(stats::na.omit(candidates))) == 1L, logical(1))
+      by_symbol[names(by_alias)[alias_is_unique]] <- vapply(by_alias[alias_is_unique], function(candidates) unique(stats::na.omit(candidates)), character(1))
+    }
+    by_symbol
+  }, error = function(e) NULL)
+
+  if (is.null(entrez_by_name)) return(entrez_ids)
+  matched <- !is.na(gene_names)
+  entrez_ids[matched] <- unname(as.character(entrez_by_name[as.character(gene_names[matched])]))
+  entrez_ids
 }
