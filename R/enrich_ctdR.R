@@ -1,3 +1,28 @@
+#' Chemical-gene enrichment of the association results through CTD (ctdR)
+#'
+#' The CTDbase backend of enrichment_analysis(): for every pathway key and every
+#' association request it asks ctdR whether the genes below alpha are
+#' over-represented among the genes a chemical interacts with, against the
+#' background of the genes that were tested. A result already on disk is reused
+#' and rewritten in the current format instead of being recomputed.
+#'
+#' @param study character, name of the study; flags the chemicals whose name
+#'   contains it (see enrich_result_save()).
+#' @param statistic_parameter character, a result column to carry; `""` (the
+#'   default) means none and adds the `without_signal_` suffix to the file
+#'   name. An over-representation test does not use it.
+#' @param adjust_per_area,adjust_globally logical, kept for the common signature
+#'   of the backends; unused here.
+#' @param adjustment_method character, the adjustment method passed to
+#'   assoc_result_read().
+#' @param pvalue_column character, the result column whose p-values select the
+#'   genes below alpha.
+#' @param inference_detail data.frame of association requests, one row each.
+#' @param significance logical, part of the result file name.
+#' @return `NULL`, invisibly; the results are written to the enrichment folder.
+#'
+#' @keywords internal
+#' @noRd
 #' @importFrom doRNG %dorng%
 #' @importFrom doFuture %dofuture%
 enrich_ctdR_run <- function(study,
@@ -39,11 +64,13 @@ enrich_ctdR_run <- function(study,
 
   for(id in seq_len(nrow(inference_detail)))
   {
-    inference_detail <- inference_detail[id,]
+    # one request at a time, under its own name: the loop used to overwrite
+    # inference_detail with its own row, so the second request read a row of a
+    # one-row table and the loop broke after the first.
+    request <- inference_detail[id,]
     # foreach::foreach(i = 1:nrow(keys)) %dorng%
     for(i in seq_len(nrow(keys)))
     {
-      seq <- 0
       progress <- progress + 1
 
       if(ssEnv$showprogress)
@@ -55,12 +82,10 @@ enrich_ctdR_run <- function(study,
       if(statistic_parameter=="")
         suffix <- "without_signal_"
 
-      enrich_analysis_name_compose <- enrich_analysis_name_compose(inference_detail, keys[i,],prefix ="", suffix= suffix , pvalue_column, ssEnv$alpha, significance)
-      path <- io_folder_enrichment_get(inference_detail, "ctdR")
+      enrich_analysis_name_compose <- enrich_analysis_name_compose(request, keys[i,],prefix ="", suffix= suffix , pvalue_column, ssEnv$alpha, significance)
+      path <- io_folder_enrichment_get(request, "ctdR")
       pathway_report_path <- io_file_path_build(path,enrich_analysis_name_compose,"csv")
 
-      # if(file.exists(pathway_report_path))
-      #   next
       if(file.exists(pathway_report_path))
       {
         pp <- utils::read.csv2(pathway_report_path,stringsAsFactors = FALSE)
@@ -70,8 +95,14 @@ enrich_ctdR_run <- function(study,
         next
       }
 
+      # the whole table of tested genes, not only the significant ones: the
+      # genes that were tested are the background of the over-representation
+      # test, and ctdR selects the significant ones itself from alpha. Reading
+      # only the significant genes made them the whole input, and the background
+      # fell back on every gene in CTD, so the test measured how much of CTD the
+      # platform covers.
       results_inference <- assoc_result_read(
-        inference_detail =  inference_detail,
+        inference_detail =  request,
         # enrichment happens for genes and nothing else - a pathway is a set
         # of genes. And it needs a p-value PER gene, so a collapsed artefact (one
         # number per sample) has nothing to list. Two coordinates, both invariant.
@@ -80,89 +111,81 @@ enrich_ctdR_run <- function(study,
         marker = keys[i,"MARKER"],
         pvalue_column=  pvalue_column,
         adjustment_method = adjustment_method,
-        significance = TRUE)
+        significance = NULL)
 
-      results_inference$AREA_OF_TEST <- results_inference$ENTREZID
-
-      # remove rows wher AREA_OF_TEST is na
-      results_inference <- results_inference[!is.na(results_inference$AREA_OF_TEST),]
-
-      if (nrow(results_inference)==0)
+      ctd_input <- .enrich_ctdR_input_build(results_inference, keys[i,], pvalue_column)
+      if (is.null(ctd_input))
         next
 
-      if(keys[i,]$SUBAREA=="ALL_SUBAREAS")
-        gene_set <- results_inference[results_inference$SUBAREA!="WHOLE",]
-      else
-        gene_set <- results_inference[results_inference$SUBAREA==keys[i,]$SUBAREA,]
-
-      if(keys[i,]$FIGURE=="HYPER_HYPO")
-        gene_set <- results_inference[results_inference$FIGURE=="HYPER" | results_inference$FIGURE=="HYPO",]
-      else
-        gene_set <- results_inference[results_inference$FIGURE==keys[i,]$FIGURE,]
-
-
-      # gene_set <- na.omit(gene_set)
-      if (statistic_parameter=="")
-      {
-        gene_set <- gene_set[,c("AREA_OF_TEST",pvalue_column)]
-        gene_set <- aggregate(gene_set[,pvalue_column], by = list(gene_set$AREA_OF_TEST), mean)
-        colnames(gene_set) <- c("AREA_OF_TEST",pvalue_column)
-        gene_set$statistic_parameter <- NA
-        gene_set <- gene_set[,c(pvalue_column,"statistic_parameter","AREA_OF_TEST")]
-      }
-      else
-      {
-        if(!(statistic_parameter %in% colnames(gene_set)))
-          core_log_event_write("ERROR:", format(Sys.time(), "%a %b %d %X %Y"),  "this column", statistic_parameter, " doesn't exists.")
-        #
-        if(nrow(gene_set)<2)
-          next
-        gene_set <- gene_set[,c("AREA_OF_TEST",statistic_parameter,pvalue_column)]
-        # aggregate the gene set using the max of pvalue_columns
-        gene_set_pval <- aggregate(gene_set[,pvalue_column], by = list(gene_set$AREA_OF_TEST), mean)
-        colnames(gene_set_pval) <- c("AREA_OF_TEST",pvalue_column)
-        gene_set_stat <- aggregate(gene_set[,statistic_parameter], by = list(gene_set$AREA_OF_TEST), mean)
-        colnames(gene_set_stat) <- c("AREA_OF_TEST",statistic_parameter)
-        gene_set <- merge(gene_set_pval,gene_set_stat,by="AREA_OF_TEST")
-        gene_set <- gene_set[,c(pvalue_column,statistic_parameter,"AREA_OF_TEST")]
-        gene_set <- na.omit(gene_set)
-      }
-
-      # rename column to  pvalue, logfc and gene
-
-      gene_set <- unique(gene_set)
-      gene_set <- gene_set[order(gene_set[,pvalue_column],decreasing = FALSE),]
-      key <- paste(keys[i,]$AREA,keys[i,]$SUBAREA,keys[i,]$MARKER,keys[i,]$FIGURE, sep="_")
-
-      core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Number of genes in the gene set: ",nrow(gene_set), " key: ", keys[i,])
-
-      if(nrow(gene_set)<5)
+      selected_count <- sum(ctd_input$PValue < as.numeric(ssEnv$alpha))
+      core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " ctdR input for ", key, ": ", nrow(ctd_input),
+        " tested genes, ", selected_count, " below alpha.")
+      if (selected_count < 5)
         next
-
-      gene_set <- gene_set[, c("AREA_OF_TEST",pvalue_column)]
-      colnames(gene_set) <- c("entrez_ids", "pvalue")
-      result_pathway <- ctdR::enrichment_CTD(gene_set)
-      result_pathway <- as.data.frame(result_pathway)
-
-      # remove leadingEdge
-      result_pathway$leadingEdge <- NULL
 
       core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Started ctdR analysis")
-
+      result_pathway <- as.data.frame(ctdR::enrichment_CTD(ctd_input, method = "ORA", gene_id_type = "entrez",
+        alpha = as.numeric(ssEnv$alpha), alpha_column = "PValue"))
+      core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Done ctdR analysis")
 
       if(nrow(result_pathway)==0)
         next
 
-      # Assume total background number)
       result_pathway$key <- key
       result_pathway$source <- "ctdR"
-
-      core_log_event_write("DEBUG: ", format(Sys.time(), "%a %b %d %X %Y"), " Done ctdR analysis")
-
-
-      if(exists("result_pathway"))
-      {
-        enrich_result_save(result_pathway, pathway_report_path, "ctdR", study = study)      }
+      enrich_result_save(result_pathway, pathway_report_path, "ctdR", study = study)
     }
   }
+}
+
+#' The table ctdR tests: one row per tested gene, Entrez identifier and p-value
+#'
+#' Kept apart from the loop so that what reaches ctdR can be checked without a
+#' CTD download: the region and figure of the key, every tested gene and not only
+#' the significant ones, one p-value per gene. The columns are those
+#' `ctdR::enrichment_CTD()` requires for an over-representation test: it stops on
+#' a table without `EntrezID`.
+#'
+#' A gene tested in several subareas (ALL_SUBAREAS) or in both figures
+#' (HYPER_HYPO) carries several p-values; it enters once, with their mean, as the
+#' backend has always done.
+#'
+#' @param results_inference data.frame from `assoc_result_read()`, with columns
+#'   `ENTREZID`, `SUBAREA`, `FIGURE` and `pvalue_column`. May be empty.
+#' @param key_row one row of `keys_for_pathway`: its `SUBAREA` (a subarea or
+#'   `"ALL_SUBAREAS"`, meaning every subarea but `WHOLE`) and its `FIGURE` (a
+#'   figure or `"HYPER_HYPO"`) select the rows.
+#' @param pvalue_column character, name of the p-value column to pass on.
+#' @return data.frame with columns `EntrezID` (character) and `PValue`
+#'   (numeric), sorted by p-value; `NULL` when no tested gene has an Entrez
+#'   identifier.
+#'
+#' @keywords internal
+#' @noRd
+.enrich_ctdR_input_build <- function(results_inference, key_row, pvalue_column) {
+  if (nrow(results_inference) == 0L || !("ENTREZID" %in% colnames(results_inference)))
+    return(NULL)
+  gene_set <- results_inference[!is.na(results_inference$ENTREZID), , drop = FALSE]
+
+  # the two filters are chained: the figure filter used to start again from
+  # results_inference and threw the subarea filter away.
+  if (key_row$SUBAREA == "ALL_SUBAREAS")
+    gene_set <- gene_set[gene_set$SUBAREA != "WHOLE", , drop = FALSE]
+  else
+    gene_set <- gene_set[gene_set$SUBAREA == key_row$SUBAREA, , drop = FALSE]
+
+  if (key_row$FIGURE == "HYPER_HYPO")
+    gene_set <- gene_set[gene_set$FIGURE %in% c("HYPER", "HYPO"), , drop = FALSE]
+  else
+    gene_set <- gene_set[gene_set$FIGURE == key_row$FIGURE, , drop = FALSE]
+
+  gene_set <- gene_set[!is.na(gene_set[, pvalue_column]), , drop = FALSE]
+  if (nrow(gene_set) == 0L)
+    return(NULL)
+
+  ctd_input <- stats::aggregate(gene_set[, pvalue_column], by = list(EntrezID = as.character(gene_set$ENTREZID)), FUN = mean)
+  colnames(ctd_input) <- c("EntrezID", "PValue")
+  ctd_input <- ctd_input[order(ctd_input$PValue), , drop = FALSE]
+  rownames(ctd_input) <- NULL
+  ctd_input
 }

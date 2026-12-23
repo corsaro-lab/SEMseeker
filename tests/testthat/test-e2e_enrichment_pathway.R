@@ -34,17 +34,17 @@ test_that("enrich_result_category_add adds SS_CATEGORY='CHEMICAL' for ctdR sourc
                        showprogress = showprogress, verbosity = verbosity)
 
   # Column names must match key_enrichment_format for "ctdR":
-  #   column_of_adj_pvalue  = "padj"
-  #   column_of_enrichment  = "foldEnrichment"
+  #   column_of_adj_pvalue  = "PValueAdjusted"
+  #   column_of_enrichment  = "FoldEnrichment"
   #   column_of_description = "ChemicalName"
   # The ranking code inside the function accesses these columns;
   # using wrong names triggers a browser() call (debugging artifact in code).
   fake_result <- data.frame(
     ChemicalID     = c("D001", "D002"),
     ChemicalName   = c("chemical A", "chemical B"),
-    pvalue         = c(0.01, 0.05),
-    padj           = c(0.05, 0.10),
-    foldEnrichment = c(2.5, 1.8),
+    PValue         = c(0.01, 0.05),
+    PValueAdjusted = c(0.05, 0.10),
+    FoldEnrichment = c(2.5, 1.8),
     source         = c("ctdR", "ctdR"),
     key            = c("k1", "k2"),
     stringsAsFactors = FALSE

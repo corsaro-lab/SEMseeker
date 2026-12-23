@@ -165,7 +165,7 @@ util_keys_create <- function(ssEnv, arguments)
   key_enrichment_format <- rbind(key_enrichment_format, data.frame("type"="Pathway","label"="Phenolyzer_WebGestalt","column_of_id"="geneSet","column_of_description"="description","column_of_adj_pvalue"="FDR","column_of_enrichment"="enrichmentRatio","column_of_pvalue"="pValue", "column_of_genes"=""))
   key_enrichment_format <- rbind(key_enrichment_format, data.frame("type"="Phenotype","label"="phenolyzer","column_of_id"="Description","column_of_description"="Description","column_of_adj_pvalue"="Score","column_of_enrichment"="Score","column_of_pvalue"="", "column_of_genes"=""))
   key_enrichment_format <- rbind(key_enrichment_format,data.frame("type"="Pathway", "label"="pathfindR","column_of_id"="ID","column_of_description"="Term_Description", "column_of_adj_pvalue"="highest_p","column_of_enrichment"="Fold_Enrichment", "column_of_pvalue"="highest_p", "column_of_genes"="Up_regulated+Down_regulated"))
-  key_enrichment_format <- rbind(key_enrichment_format,data.frame("type"="Pathway", "label"="ctdR","column_of_id"="ChemicalID","column_of_description"="ChemicalName", "column_of_adj_pvalue"="padj","column_of_enrichment"="foldEnrichment","column_of_pvalue"="pvalue", "column_of_genes"=""))
+  key_enrichment_format <- rbind(key_enrichment_format,data.frame("type"="Pathway", "label"="ctdR","column_of_id"="ChemicalID","column_of_description"="ChemicalName", "column_of_adj_pvalue"="PValueAdjusted","column_of_enrichment"="FoldEnrichment","column_of_pvalue"="PValue", "column_of_genes"=""))
 
   ssEnv$key_enrichment_format <- key_enrichment_format
 

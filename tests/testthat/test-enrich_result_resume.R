@@ -20,7 +20,9 @@ test_that("resuming a ctdR result rewrites it with phenotype flags and BH p-valu
                                      figures = "HYPO", areas = "GENE", multiple_test_adj = "BH")
   on.exit(SEMseeker:::core_env_close(), add = TRUE)
 
-  inference_detail <- data.frame(independent_variable = "Phenotest", family_test = "spearman",
+  # two requests: the backend used to overwrite inference_detail with its own
+  # first row, so the second request never reached its results.
+  inference_detail <- data.frame(independent_variable = "Phenotest", family_test = c("spearman", "pearson"),
                                  transformation_y = "", transformation_x = "", aggregation = "SUM",
                                  scope = "INSTANCE", filter_p_value = FALSE, stringsAsFactors = FALSE)
 
@@ -29,14 +31,17 @@ test_that("resuming a ctdR result rewrites it with phenotype flags and BH p-valu
   raw_p_values <- c(0.04, 0.001, 0.2)
   stored_result <- data.frame(ChemicalID = c("C1", "C2", "C3"),
                               ChemicalName = c("Breast cancer agent A", "Tamoxifen for BREAST tumours", "Caffeine"),
-                              pvalue = raw_p_values, padj = raw_p_values, foldEnrichment = c(2, 5, 1.1),
+                              PValue = raw_p_values, PValueAdjusted = raw_p_values, FoldEnrichment = c(2, 5, 1.1),
                               source = "ctd", stringsAsFactors = FALSE)
   keys <- unique(ssEnv$keys_for_pathway)
-  result_paths <- vapply(seq_len(nrow(keys)), function(i) {
-    result_name <- SEMseeker:::enrich_analysis_name_compose(inference_detail, keys[i, ], prefix = "", suffix = "without_signal_",
-                                                               "PVALUE_ADJ_ALL_BH", ssEnv$alpha, TRUE)
-    SEMseeker:::io_file_path_build(SEMseeker:::io_folder_enrichment_get(inference_detail, "ctdR"), result_name, "csv")
-  }, character(1))
+  result_paths <- unlist(lapply(seq_len(nrow(inference_detail)), function(request_index) {
+    vapply(seq_len(nrow(keys)), function(i) {
+      result_name <- SEMseeker:::enrich_analysis_name_compose(inference_detail[request_index, ], keys[i, ], prefix = "", suffix = "without_signal_",
+                                                                 "PVALUE_ADJ_ALL_BH", ssEnv$alpha, TRUE)
+      SEMseeker:::io_file_path_build(SEMseeker:::io_folder_enrichment_get(inference_detail[request_index, ], "ctdR"), result_name, "csv")
+    }, character(1))
+  }))
+  expect_identical(anyDuplicated(result_paths), 0L)
   for (result_path in result_paths) {
     dir.create(dirname(result_path), recursive = TRUE, showWarnings = FALSE)
     utils::write.csv2(stored_result, result_path, row.names = FALSE)
