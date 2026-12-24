@@ -12,6 +12,14 @@
 #' @param inference_detail one row of the inference specification, carrying the
 #'   per-request fields (scope, aggregation, transformation_x) that the model
 #'   call needs; NULL falls back to the defaults
+#' @param blocks_per_worker positive integer, how many blocks of areas each
+#'   worker receives in the per-area loop. One block per worker leaves the
+#'   workers that drew cheap areas idle while one block of expensive areas
+#'   (adaptive permutations) runs on; more blocks let a free worker take the
+#'   next one. Each block costs about 15 ms of dispatch, so 20 keeps that cost
+#'   to seconds on a table of twenty thousand areas. The value does not change
+#'   the results: the random seed of an area depends on its position in the
+#'   loop, not on its block.
 #' @param ... extra parameters
 #'
 #' @return A data.frame with one row per tested genomic area, including columns
@@ -24,9 +32,12 @@
 #'
 assoc_model_apply <- function(tempDataFrame, g_start, family_test, covariates = NULL, key, transformation_y,
   session_folder, independent_variable, samples_sql_condition,
-  inference_detail = NULL, ...)
+  inference_detail = NULL, blocks_per_worker = 20L, ...)
 {
   arguments <- list(...)
+  if (!is.numeric(blocks_per_worker) || length(blocks_per_worker) != 1L || is.na(blocks_per_worker) ||
+      blocks_per_worker < 1 || blocks_per_worker != round(blocks_per_worker))
+    stop("blocks_per_worker must be one positive whole number, not ", paste(format(blocks_per_worker), collapse = ", "), ".", call. = FALSE)
 
   # Fase 2+3: limma_<N> and voom_<N> bypass the per-area foreach.
   # limma needs the full M x N response matrix for eBayes shrinkage to
@@ -143,7 +154,7 @@ assoc_model_apply <- function(tempDataFrame, g_start, family_test, covariates = 
   else
     progress_bar <- ""
 
-  to_export <- c("cols", "family_test", "covariates", "independent_variable", "tempDataFrame",
+  to_export <- c("cols", "family_test", "covariates", "independent_variable", "shared_data", "n_burden",
     "independent_variable1stLevel", "independent_variable2ndLevel",
     "key", "transformation_y","assoc_permutation_pvalue_compute","g_end",
     "io_data_prepare","apply_stat_model_sig.formula","assoc_permutation_quantreg_run",
@@ -172,11 +183,23 @@ assoc_model_apply <- function(tempDataFrame, g_start, family_test, covariates = 
   # foreach in each task; declared here so that R CMD check does not read it
   # as a global variable.
   burdenValue <- NULL
+  burden_column <- NULL
+  # What travels to the workers. Exported objects are copied whole into every
+  # block of areas, so exporting the table made each block carry every area
+  # (measured on a 46 MB table: 0.2 s for 2 blocks, 21 s for 400). The columns
+  # shared by every model (independent variable, covariates) are exported; the
+  # values of each area travel as an iteration argument, so a block carries
+  # the columns of its own areas and nothing more.
+  shared_data <- tempDataFrame[, setdiff(cols, burden_cols), drop = FALSE]
+  burden_values <- as.list(tempDataFrame[, burden_cols, drop = FALSE])
+  rm(tempDataFrame)
   result_temp <- foreach::foreach(
     burdenValue = burden_cols,
+    burden_column = burden_values,
     .combine = plyr::rbind.fill,
     .export = to_export,
-    .packages = "SEMseeker"
+    .packages = "SEMseeker",
+    .options.future = list(scheduling = blocks_per_worker)
   ) %dorng%
   tryCatch({
     # NOTE: this tryCatch is intentional. doFuture internally wraps the foreach
@@ -190,15 +213,18 @@ assoc_model_apply <- function(tempDataFrame, g_start, family_test, covariates = 
     # not per-gene (was the hot-path culprit causing ~5-7x slowdown).
     core_env_update(ssEnv, save_to_disk = FALSE)
     ssEnv <- core_env_get()
+    # The table of this area's model: the shared columns and its own.
+    area_data_frame <- shared_data
+    area_data_frame[[burdenValue]] <- burden_column
 
     if(ssEnv$showprogress)
       progress_bar(sprintf("doing genomic area: %s", stringr::str_pad(burdenValue, 10, pad = " ")))
 
-    if(!is.null(tempDataFrame[,burdenValue]) & length(unique(tempDataFrame[,burdenValue]))>=2){
+    if(!is.null(area_data_frame[,burdenValue]) & length(unique(area_data_frame[,burdenValue]))>=2){
 
       #
       sig.formula <- assoc_model_formula_apply(family_test, burdenValue, independent_variable, covariates)
-      model_result <- assoc_model_execute(family_test, tempDataFrame, sig.formula, burdenValue, independent_variable, transformation_y, (n_burden <= 10), samples_sql_condition, key)
+      model_result <- assoc_model_execute(family_test, area_data_frame, sig.formula, burdenValue, independent_variable, transformation_y, (n_burden <= 10), samples_sql_condition, key)
 
       #
       local_result <- data.frame("INDIPENDENT_VARIABLE" = independent_variable)
@@ -229,15 +255,15 @@ assoc_model_apply <- function(tempDataFrame, g_start, family_test, covariates = 
       local_result$FAMILY_TEST <- family_test
       local_result$transformation_y <- transformation_y
       local_result$COVARIATES <- ifelse(length(covariates)>0,paste0(covariates,collapse=" "),NA)
-      # local_result$bartlett.pvalue <- data_distribution_info(family_test, tempDataFrame, burdenValue, independent_variable)
+      # local_result$bartlett.pvalue <- data_distribution_info(family_test, area_data_frame, burdenValue, independent_variable)
 
       if (assoc_family_dichotomous_is(family_test))
       {
         #
-        selector <- tempDataFrame[, independent_variable]==independent_variable1stLevel
-        independent_variableData1stLevel <- stats::na.omit(tempDataFrame[selector,burdenValue])
-        selector <- tempDataFrame[, independent_variable]==independent_variable2ndLevel
-        independent_variableData2ndLevel <- stats::na.omit(tempDataFrame[selector,burdenValue])
+        selector <- area_data_frame[, independent_variable]==independent_variable1stLevel
+        independent_variableData1stLevel <- stats::na.omit(area_data_frame[selector,burdenValue])
+        selector <- area_data_frame[, independent_variable]==independent_variable2ndLevel
+        independent_variableData2ndLevel <- stats::na.omit(area_data_frame[selector,burdenValue])
 
         if(length(stats::na.omit(independent_variableData2ndLevel))==0 | length(stats::na.omit(independent_variableData1stLevel))==0)
         {
@@ -249,8 +275,8 @@ assoc_model_apply <- function(tempDataFrame, g_start, family_test, covariates = 
 
       if (!assoc_family_dichotomous_is(family_test))
       {
-        dependentVariableData <- as.numeric(stats::na.omit(tempDataFrame[!is.na(tempDataFrame[,independent_variable]),burdenValue]))
-        independent_variableData <- as.numeric(stats::na.omit(tempDataFrame[  ,independent_variable]))
+        dependentVariableData <- as.numeric(stats::na.omit(area_data_frame[!is.na(area_data_frame[,independent_variable]),burdenValue]))
+        independent_variableData <- as.numeric(stats::na.omit(area_data_frame[  ,independent_variable]))
 
         if(sum(is.na(dependentVariableData)>0) | sum(is.na(independent_variableData)))
         {

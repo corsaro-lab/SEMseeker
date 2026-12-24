@@ -15,6 +15,7 @@ assoc_model_apply(
   independent_variable,
   samples_sql_condition,
   inference_detail = NULL,
+  blocks_per_worker = 20L,
   ...
 )
 }
@@ -40,6 +41,15 @@ assoc_model_apply(
 \item{inference_detail}{one row of the inference specification, carrying the
 per-request fields (scope, aggregation, transformation_x) that the model
 call needs; NULL falls back to the defaults}
+
+\item{blocks_per_worker}{positive integer, how many blocks of areas each
+worker receives in the per-area loop. One block per worker leaves the
+workers that drew cheap areas idle while one block of expensive areas
+(adaptive permutations) runs on; more blocks let a free worker take the
+next one. Each block costs about 15 ms of dispatch, so 20 keeps that cost
+to seconds on a table of twenty thousand areas. The value does not change
+the results: the random seed of an area depends on its position in the
+loop, not on its block.}
 
 \item{...}{extra parameters}
 }
